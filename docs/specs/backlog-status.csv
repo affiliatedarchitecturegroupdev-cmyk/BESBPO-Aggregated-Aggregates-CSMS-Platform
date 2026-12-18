@@ -9,18 +9,18 @@ FND-007,done,2026-12-18,2026-12-18,,,,"Playwright: customer checkout E2E, staff 
 FND-008,done,,2026-12-18,,,,"app_settings table, admin settings API and console form"
 CAT-001,done,,2026-12-18,,,,"Products/classes API, department filter, search, specs"
 CAT-002,in_progress,,,,,,LIKE search only; typo tolerance pending
-CAT-003,todo,,,,,,Imagery policy pending owner assets
+CAT-003,done,,2026-12-18,,,,"Product/class image upload to R2 with type and 2 MB limits, shared class fallback, audit; cards stay text-only until assets exist"
 CAT-004,in_progress,,,,,,product_specs table and API; R2 datasheets pending
-CAT-005,todo,,,,,,Merchandising rules engine pending
+CAT-005,done,,2026-12-18,,,,"merchandising_rails data table + engine for best sellers, new arrivals, monthly budget and recently viewed; API tests prove rows drive output"
 WEB-001,done,,2026-12-18,,,,"Feed shell, header, bottom nav, cart strip"
 WEB-002,done,,2026-12-18,,,,Product card with indicative monthly estimate
 WEB-003,done,,2026-12-18,,,,Specs sheet with spec rows and add form
-WEB-004,in_progress,,,,,,Marketing rail and bundles; full rails pending
+WEB-004,in_progress,,,,,,"Home renders data-driven best/new/budget/recent rails plus project bundles; other-ways-to-shop composition pending"
 WEB-005,done,,2026-12-18,,,,Ecosystem footer with five platforms
 WEB-006,in_progress,,,,,,Chat bubble opens a static panel; WhatsApp assistant pending
 WEB-007,done,,2026-12-18,,,,Coverage checker with nine towns
 WEB-008,in_progress,,,,,,English full; isiZulu and Afrikaans hero only
-WEB-009,todo,,,,,,Accessibility audit not run yet
+WEB-009,done,,2026-12-18,,,,"Axe WCAG 2.2 AA on 11 reference screens plus specs dialog, skip-link focus order, 44 px targets, reduced motion"
 PAC-001,done,,2026-12-18,,,,Cart cookie with quantity and labour mode
 PAC-002,done,,2026-12-18,,,,Server-side quote pricing through fee engine
 PAC-003,in_progress,,,,,,Bundle recipes; QS completeness tiers pending
@@ -68,7 +68,7 @@ SUP-005,in_progress,,,,,,Support page; WhatsApp number pending approval
 SEC-001,in_progress,2026-12-18,,,,,"Rate limits, CSRF guard, CSP/security headers, body cap, secrets scan and dependency audit gate live; remaining T1/T2/T14 depend on AUTH-001/002 and SUP-004"
 SEC-002,todo,,,,,,Penetration test pending
 QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
-QA-002,in_progress,2026-12-18,,,,,"Playwright: customer approve journey, decline API scenario, staff console, 24 system checks and 11 visual baselines; cancel and supplier-pay journeys pending"
+QA-002,in_progress,,,,,,"Playwright: customer approve journey, decline API scenario, staff console, 27 system checks, 11 visual baselines and 17 accessibility checks; cancel and supplier-pay journeys pending"
 QA-003,todo,,,,,,Load test pending
 OPS-001,todo,,,,,,Runbooks pending
 GRW-001,todo,,,,,,Reviews and ratings pending

@@ -4,6 +4,7 @@ interface Props {
 }
 const { cartCount = 0 } = Astro.props;
 ---
+<aside aria-label="Support">
 <a
   href="/support"
   class:list={['fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-seam text-limestone shadow-lg', cartCount > 0 ? 'bottom-[136px] md:bottom-16' : 'bottom-[84px] md:bottom-16']}
@@ -14,3 +15,4 @@ const { cartCount = 0 } = Astro.props;
     <path d="M8 10h8M8 14h5" />
   </svg>
 </a>
+</aside>

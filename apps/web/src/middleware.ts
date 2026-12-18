@@ -21,6 +21,17 @@ const isCrossSite = (request: Request, url: URL): boolean => {
   }
 };
 
+const apiOrigin = (() => {
+  try {
+    if (import.meta.env.API_URL) return new URL(import.meta.env.API_URL).origin;
+    return import.meta.env.DEV ? "http://127.0.0.1:8787" : "";
+  } catch {
+    return "";
+  }
+})();
+
+const imageSources = ["'self'", "data:", "https:", ...(apiOrigin.startsWith("http:") ? [apiOrigin] : [])];
+
 const headers = (secure: boolean): Record<string, string> => ({
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
@@ -34,7 +45,7 @@ const headers = (secure: boolean): Record<string, string> => ({
     "frame-ancestors 'none'",
     "object-src 'none'",
     "form-action 'self'",
-    "img-src 'self' data: https:",
+    `img-src ${imageSources.join(" ")}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "script-src 'self' 'unsafe-inline'",

@@ -184,8 +184,17 @@ export const productSchema = z.object({
   pargoEligible: z.boolean(),
   department: z.string(),
   imageKey: z.string().nullable().optional(),
+  classImageKey: z.string().nullable().optional(),
 });
 export type Product = z.infer<typeof productSchema>;
+
+export const merchRailSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["best_sellers", "new_arrivals", "budget", "recently_viewed"]),
+  title: z.string(),
+  items: z.array(productSchema),
+});
+export type MerchRail = z.infer<typeof merchRailSchema>;
 
 export const quoteSchema = z.object({
   id: z.string(),

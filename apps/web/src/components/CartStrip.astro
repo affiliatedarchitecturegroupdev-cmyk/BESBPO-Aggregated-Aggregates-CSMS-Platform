@@ -8,6 +8,7 @@ interface Props {
 }
 const { totalCents, monthlyCents, count } = Astro.props;
 ---
+<aside aria-label="Cart summary">
 <a
   href="/cart"
   class="fixed inset-x-0 bottom-[68px] z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-2 md:bottom-0"
@@ -16,3 +17,4 @@ const { totalCents, monthlyCents, count } = Astro.props;
   <span class="small">{count} item{count === 1 ? '' : 's'} · <span class="money text-basalt">{formatRand(totalCents)}</span> financed</span>
   <span class="text-sm font-semibold text-seam">from {formatRand(monthlyCents)} / month* →</span>
 </a>
+</aside>

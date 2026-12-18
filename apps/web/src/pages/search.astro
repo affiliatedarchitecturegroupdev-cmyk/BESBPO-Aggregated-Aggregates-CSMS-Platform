@@ -15,7 +15,7 @@ const count = cartCount(cart);
 ---
 <Base title={q ? `Search: ${q}` : 'Search'} noindex>
   <Header cartCount={count} />
-  <main id="main" class="mx-auto max-w-6xl px-4 pb-10">
+  <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-10">
     <h1 class="mt-5 font-display text-2xl">{q ? `Results for “${q}”` : 'Search the catalogue'}</h1>
     {q && <p class="small mt-1">{result.items.length} products. {result.offline ? 'Sample catalogue (API offline).' : ''}</p>}
     {!q && <p class="small mt-1">Type a product, a class or a project in the search box above.</p>}

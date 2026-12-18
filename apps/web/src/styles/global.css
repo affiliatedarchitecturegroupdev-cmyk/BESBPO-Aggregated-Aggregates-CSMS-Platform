@@ -51,6 +51,9 @@
   .chip {
     @apply inline-flex items-center rounded border border-line bg-white px-2 py-0.5 text-[13px] leading-5 text-basalt;
   }
+  .chip-action {
+    @apply min-h-[44px] px-3;
+  }
   .card {
     @apply rounded-card border border-line bg-white;
   }

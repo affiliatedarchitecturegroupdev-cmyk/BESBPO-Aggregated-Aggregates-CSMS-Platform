@@ -1,6 +1,10 @@
+import { INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS } from "@csms/domain";
+
+export { INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS };
+
 import { applyUplift, computeFees, DEFAULT_CONFIG, indicativeInstalmentCents } from "@csms/fee-engine";
 import fixtureJson from "../data/catalogue.json";
-import { api } from "./api.ts";
+import { api, assetUrl } from "./api.ts";
 
 export interface SpecRow {
   label: string;
@@ -19,6 +23,7 @@ export interface Product {
   pargoEligible: boolean;
   specs: SpecRow[];
   related: string[];
+  imageUrl: string | null;
 }
 
 interface Fixture {
@@ -42,10 +47,6 @@ export const bundles = fixture.bundles;
 export const templates = fixture.templates;
 export const towns = fixture.towns;
 export const languages = fixture.languages;
-
-/** Prototype default: 14.75% over 48 months, always labelled indicative (decision D20). */
-export const INDICATIVE_RATE_PERCENT = 14.75;
-export const INDICATIVE_TERM_MONTHS = 48;
 
 export interface CardPrice {
   totalCents: number;
@@ -77,6 +78,8 @@ interface ApiProduct {
   pargoEligible: boolean;
   specs?: SpecRow[];
   related?: ApiProduct[];
+  imageKey?: string | null;
+  classImageKey?: string | null;
 }
 
 const toProduct = (row: ApiProduct): Product => ({
@@ -92,6 +95,7 @@ const toProduct = (row: ApiProduct): Product => ({
   pargoEligible: row.pargoEligible,
   specs: row.specs ?? [],
   related: (row.related ?? []).map((item) => item.id),
+  imageUrl: assetUrl(row.imageKey ?? row.classImageKey),
 });
 
 const filterFixture = (opts: { dept?: string; className?: string; q?: string; limit?: number }): Product[] => {
@@ -133,6 +137,24 @@ export async function getProduct(id: string): Promise<{ product: Product; relate
       .map((relatedId) => fixture.products.find((item) => item.id === relatedId))
       .filter((item): item is Product => Boolean(item));
     return { product, related, offline: true };
+  }
+}
+
+export interface MerchRail {
+  id: string;
+  kind: "best_sellers" | "new_arrivals" | "budget" | "recently_viewed";
+  title: string;
+  items: Product[];
+}
+
+export async function getRails(recent: string[] = []): Promise<MerchRail[]> {
+  const params = new URLSearchParams();
+  if (recent.length > 0) params.set("recent", recent.slice(0, 8).join(","));
+  try {
+    const data = await api<{ items: (Omit<MerchRail, "items"> & { items: ApiProduct[] })[] }>(`/v1/catalogue/rails?${params.toString()}`);
+    return data.items.map((rail) => ({ ...rail, items: rail.items.map(toProduct) }));
+  } catch {
+    return [];
   }
 }
 

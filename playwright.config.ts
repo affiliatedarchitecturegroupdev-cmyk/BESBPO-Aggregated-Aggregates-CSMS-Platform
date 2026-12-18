@@ -32,6 +32,11 @@ export default defineConfig({
       testMatch: /visual\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: web, viewport: { width: 1440, height: 1000 } },
     },
+    {
+      name: "accessibility",
+      testMatch: /accessibility\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: web },
+    },
   ],
   webServer: [
     {

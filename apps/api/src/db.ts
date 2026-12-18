@@ -43,6 +43,7 @@ export interface ProductRow {
   id: string;
   class_id: string;
   class_name?: string;
+  class_image_key?: string | null;
   supplier_id: string | null;
   name: string;
   spec: string | null;
@@ -69,6 +70,7 @@ export const mapProduct = (row: ProductRow): ProductDto => ({
   pargoEligible: Boolean(row.pargo_eligible),
   department: row.department,
   imageKey: row.image_key,
+  classImageKey: row.class_image_key ?? null,
 });
 
 /** The customer/staff row must exist before any FK that points at users. */

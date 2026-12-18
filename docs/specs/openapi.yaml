@@ -17,7 +17,8 @@ components:
   schemas:
     ErrorCode:
       type: string
-      enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, credit_declined, lender_unavailable, internal_error]
+      enum:
+        [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, credit_declined, lender_unavailable, internal_error]
     ErrorEnvelope:
       type: object
       required: [error]
@@ -26,7 +27,7 @@ components:
           type: object
           required: [code]
           properties:
-            code: { $ref: '#/components/schemas/ErrorCode' }
+            code: { $ref: "#/components/schemas/ErrorCode" }
             message: { type: string }
             reference: { type: string }
     Cents:
@@ -35,10 +36,38 @@ components:
       description: "Amount in cents"
     OrderState:
       type: string
-      enum: [draft, quoted, credit_pending, credit_approved, funds_received, suppliers_ordered, in_delivery, delivered, closed, credit_declined, cancelled, unwinding]
+      enum:
+        [
+          draft,
+          quoted,
+          credit_pending,
+          credit_approved,
+          funds_received,
+          suppliers_ordered,
+          in_delivery,
+          delivered,
+          closed,
+          credit_declined,
+          cancelled,
+          unwinding,
+        ]
     LoanState:
       type: string
-      enum: [draft, intent_created, bank_checked, offers_ready, accepted, loan_created, funds_received, unwinding, closed, declined, abandoned, failed]
+      enum:
+        [
+          draft,
+          intent_created,
+          bank_checked,
+          offers_ready,
+          accepted,
+          loan_created,
+          funds_received,
+          unwinding,
+          closed,
+          declined,
+          abandoned,
+          failed,
+        ]
     StaffRole:
       type: string
       enum: [agent, manager, finance, mgmt, qs]
@@ -71,23 +100,35 @@ components:
         lines:
           type: array
           maxItems: 200
-          items: { $ref: '#/components/schemas/PriceLine' }
-        surchargeMode: { $ref: '#/components/schemas/SurchargeMode' }
+          items: { $ref: "#/components/schemas/PriceLine" }
+        surchargeMode: { $ref: "#/components/schemas/SurchargeMode" }
         upliftPercent: { type: number, minimum: 0, maximum: 100 }
     FeeBreakdown:
       type: object
-      required: [materialsCents, labourCents, surchargeBaseCents, surchargeCents, consultationFeeCents, subtotalCents, orchestrationFeeCents, totalCents, surchargeEffectivePercent, limit]
+      required:
+        [
+          materialsCents,
+          labourCents,
+          surchargeBaseCents,
+          surchargeCents,
+          consultationFeeCents,
+          subtotalCents,
+          orchestrationFeeCents,
+          totalCents,
+          surchargeEffectivePercent,
+          limit,
+        ]
       properties:
-        materialsCents: { $ref: '#/components/schemas/Cents' }
-        labourCents: { $ref: '#/components/schemas/Cents' }
-        surchargeBaseCents: { $ref: '#/components/schemas/Cents' }
-        surchargeCents: { $ref: '#/components/schemas/Cents' }
-        consultationFeeCents: { $ref: '#/components/schemas/Cents' }
-        subtotalCents: { $ref: '#/components/schemas/Cents' }
-        orchestrationFeeCents: { $ref: '#/components/schemas/Cents' }
-        totalCents: { $ref: '#/components/schemas/Cents' }
+        materialsCents: { $ref: "#/components/schemas/Cents" }
+        labourCents: { $ref: "#/components/schemas/Cents" }
+        surchargeBaseCents: { $ref: "#/components/schemas/Cents" }
+        surchargeCents: { $ref: "#/components/schemas/Cents" }
+        consultationFeeCents: { $ref: "#/components/schemas/Cents" }
+        subtotalCents: { $ref: "#/components/schemas/Cents" }
+        orchestrationFeeCents: { $ref: "#/components/schemas/Cents" }
+        totalCents: { $ref: "#/components/schemas/Cents" }
         surchargeEffectivePercent: { type: number }
-        limit: { $ref: '#/components/schemas/FeeLimit' }
+        limit: { $ref: "#/components/schemas/FeeLimit" }
     PricedLine:
       type: object
       required: [productId, name, unit, quantity, unitPriceCents, lineCents, labourInLoan]
@@ -96,8 +137,8 @@ components:
         name: { type: string }
         unit: { type: string }
         quantity: { type: integer }
-        unitPriceCents: { $ref: '#/components/schemas/Cents' }
-        lineCents: { $ref: '#/components/schemas/Cents' }
+        unitPriceCents: { $ref: "#/components/schemas/Cents" }
+        lineCents: { $ref: "#/components/schemas/Cents" }
         labourInLoan: { type: boolean }
     PriceResponse:
       type: object
@@ -105,8 +146,8 @@ components:
       properties:
         lines:
           type: array
-          items: { $ref: '#/components/schemas/PricedLine' }
-        breakdown: { $ref: '#/components/schemas/FeeBreakdown' }
+          items: { $ref: "#/components/schemas/PricedLine" }
+        breakdown: { $ref: "#/components/schemas/FeeBreakdown" }
     Address:
       type: object
       required: [line1, town, province]
@@ -124,8 +165,8 @@ components:
           type: array
           minItems: 1
           maxItems: 200
-          items: { $ref: '#/components/schemas/PriceLine' }
-        labourMode: { $ref: '#/components/schemas/LabourMode' }
+          items: { $ref: "#/components/schemas/PriceLine" }
+        labourMode: { $ref: "#/components/schemas/LabourMode" }
     Customer:
       type: object
       required: [email]
@@ -138,27 +179,35 @@ components:
       required: [quoteId, address]
       properties:
         quoteId: { type: string, minLength: 1 }
-        address: { $ref: '#/components/schemas/Address' }
+        address: { $ref: "#/components/schemas/Address" }
         deliveryMethod:
-          allOf: [{ $ref: '#/components/schemas/DeliveryMethod' }]
+          allOf: [{ $ref: "#/components/schemas/DeliveryMethod" }]
           default: delivery
         referrerCode: { type: string, maxLength: 40 }
-        customer: { $ref: '#/components/schemas/Customer' }
+        customer: { $ref: "#/components/schemas/Customer" }
     TransitionRequest:
       type: object
       required: [to]
       properties:
-        to: { $ref: '#/components/schemas/OrderState' }
+        to: { $ref: "#/components/schemas/OrderState" }
     UnwindInput:
       type: object
-      required: [materialsPaidToSuppliersCents, unspentFundsCents, returnableSharePercent, handlingFeePercent, resaleRecoveryPercent, cancellationPenaltyCents]
+      required:
+        [
+          materialsPaidToSuppliersCents,
+          unspentFundsCents,
+          returnableSharePercent,
+          handlingFeePercent,
+          resaleRecoveryPercent,
+          cancellationPenaltyCents,
+        ]
       properties:
-        materialsPaidToSuppliersCents: { $ref: '#/components/schemas/Cents' }
-        unspentFundsCents: { $ref: '#/components/schemas/Cents' }
+        materialsPaidToSuppliersCents: { $ref: "#/components/schemas/Cents" }
+        unspentFundsCents: { $ref: "#/components/schemas/Cents" }
         returnableSharePercent: { type: number, minimum: 0, maximum: 100 }
         handlingFeePercent: { type: number, minimum: 0, maximum: 100 }
         resaleRecoveryPercent: { type: number, minimum: 0, maximum: 100 }
-        cancellationPenaltyCents: { $ref: '#/components/schemas/Cents' }
+        cancellationPenaltyCents: { $ref: "#/components/schemas/Cents" }
     OfferAccept:
       type: object
       required: [offerId, termMonths, insuranceAccepted]
@@ -197,26 +246,37 @@ components:
         id: { type: string }
         classId: { type: string }
         className: { type: string }
-        supplierId: { type: [string, 'null'] }
+        supplierId: { type: [string, "null"] }
         name: { type: string }
-        spec: { type: [string, 'null'] }
+        spec: { type: [string, "null"] }
         unit: { type: string }
         step: { type: integer }
-        basePriceCents: { $ref: '#/components/schemas/Cents' }
+        basePriceCents: { $ref: "#/components/schemas/Cents" }
         heavy: { type: boolean }
         pargoEligible: { type: boolean }
         department: { type: string }
-        imageKey: { type: [string, 'null'] }
+        imageKey: { type: [string, "null"] }
+        classImageKey: { type: [string, "null"] }
+    MerchRail:
+      type: object
+      required: [id, kind, title, items]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [best_sellers, new_arrivals, budget, recently_viewed] }
+        title: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Product" }
     Quote:
       type: object
       required: [id, status, labourMode, breakdown, lockedAt, expiresAt, createdAt]
       properties:
         id: { type: string }
-        status: { $ref: '#/components/schemas/QuoteStatus' }
-        labourMode: { $ref: '#/components/schemas/LabourMode' }
-        breakdown: { $ref: '#/components/schemas/FeeBreakdown' }
-        lockedAt: { type: [string, 'null'] }
-        expiresAt: { type: [string, 'null'] }
+        status: { $ref: "#/components/schemas/QuoteStatus" }
+        labourMode: { $ref: "#/components/schemas/LabourMode" }
+        breakdown: { $ref: "#/components/schemas/FeeBreakdown" }
+        lockedAt: { type: [string, "null"] }
+        expiresAt: { type: [string, "null"] }
         createdAt: { type: string }
     OrderSummary:
       type: object
@@ -224,8 +284,8 @@ components:
       properties:
         id: { type: string }
         orderRef: { type: string }
-        state: { $ref: '#/components/schemas/OrderState' }
-        totalCents: { $ref: '#/components/schemas/Cents' }
+        state: { $ref: "#/components/schemas/OrderState" }
+        totalCents: { $ref: "#/components/schemas/Cents" }
         createdAt: { type: string }
         updatedAt: { type: string }
 paths:
@@ -233,22 +293,101 @@ paths:
     get:
       summary: Liveness
       responses:
-        '200': { description: ok }
+        "200": { description: ok }
   /v1/catalogue/products:
     get:
       summary: List products
       parameters:
         - { name: dept, in: query, schema: { type: string } }
       responses:
-        '200': { description: items }
+        "200": { description: items }
   /v1/catalogue/products/{id}:
     get:
       summary: Product detail incl. spec rows and related
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: product }
-        '404': { description: not found }
+        "200": { description: product }
+        "404": { description: not found }
+  /v1/catalogue/rails:
+    get:
+      summary: Active merchandising rails
+      parameters:
+        - { name: recent, in: query, schema: { type: string }, description: Comma-separated recently viewed product IDs }
+      responses:
+        "200":
+          description: rails
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/MerchRail" }
+  /v1/catalogue/products/{id}/image:
+    post:
+      summary: Upload or replace a product image in R2
+      security: [{ staffJwt: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "201":
+          description: uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageKey]
+                properties:
+                  imageKey: { type: string }
+        "415": { description: unsupported image type }
+  /v1/catalogue/classes/{id}/image:
+    post:
+      summary: Upload or replace a shared product-class image in R2
+      security: [{ staffJwt: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "201":
+          description: uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageKey]
+                properties:
+                  imageKey: { type: string }
+  /v1/catalogue/images/{key}:
+    get:
+      summary: Serve an R2 image (public, immutable cache)
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: image bytes
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "404": { description: not found }
   /v1/quotes/price:
     post:
       summary: Stateless pricing via fee engine
@@ -256,13 +395,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PriceRequest' }
+            schema: { $ref: "#/components/schemas/PriceRequest" }
       responses:
-        '200':
+        "200":
           description: breakdown
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PriceResponse' }
+              schema: { $ref: "#/components/schemas/PriceResponse" }
   /v1/quotes:
     post:
       summary: Create and lock a quote (30-day price lock)
@@ -271,13 +410,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/QuoteCreate' }
+            schema: { $ref: "#/components/schemas/QuoteCreate" }
       responses:
-        '201':
+        "201":
           description: locked quote
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Quote' }
+              schema: { $ref: "#/components/schemas/Quote" }
   /v1/orders:
     post:
       summary: Create order from locked quote
@@ -286,13 +425,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/OrderCreate' }
+            schema: { $ref: "#/components/schemas/OrderCreate" }
       responses:
-        '201':
+        "201":
           description: order with orderRef
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/OrderSummary' }
+              schema: { $ref: "#/components/schemas/OrderSummary" }
   /v1/orders/{id}/transition:
     post:
       summary: Move order state (409 if illegal)
@@ -300,10 +439,10 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/TransitionRequest' }
+            schema: { $ref: "#/components/schemas/TransitionRequest" }
       responses:
-        '200': { description: ok }
-        '409': { description: conflict }
+        "200": { description: ok }
+        "409": { description: conflict }
   /v1/orders/{ref}/cancel-estimate:
     post:
       summary: Unwind estimate (policy draft)
@@ -311,29 +450,29 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/UnwindInput' }
+            schema: { $ref: "#/components/schemas/UnwindInput" }
       responses:
-        '200': { description: estimate }
+        "200": { description: estimate }
   /v1/loans/{orderId}/start:
     post:
       summary: Consent then create lender intent; money guard first
       responses:
-        '200': { description: lenderRef }
+        "200": { description: lenderRef }
   /v1/loans/{orderId}/bank-status:
     get:
       responses:
-        '200': { description: status flags }
+        "200": { description: status flags }
   /v1/loans/{orderId}/offers:
     get:
       summary: All offers; terms 6 to 72 months always returned for display
       responses:
-        '200': { description: offers }
+        "200": { description: offers }
   /v1/loans/{orderId}/offer-detail:
     get:
       parameters:
         - { name: term, in: query, schema: { type: integer, minimum: 6, maximum: 72 } }
       responses:
-        '200': { description: detail }
+        "200": { description: detail }
   /v1/loans/{orderId}/accept:
     post:
       summary: Never retried blindly; check status after timeout
@@ -341,24 +480,24 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/OfferAccept' }
+            schema: { $ref: "#/components/schemas/OfferAccept" }
       responses:
-        '200': { description: loan reference }
+        "200": { description: loan reference }
   /v1/loans/{orderId}/status:
     get:
       responses:
-        '200': { description: state }
+        "200": { description: state }
   /v1/webhooks/lender:
     post:
       summary: Only if Nedbank offers webhooks; triggers the same status check as polling
       responses:
-        '202': { description: accepted }
+        "202": { description: accepted }
   /v1/admin/applications:
     get:
       security: [{ staffJwt: [] }]
       summary: Applications queue
       responses:
-        '200': { description: items }
+        "200": { description: items }
   /v1/admin/orders/{id}/funds-received:
     post:
       security: [{ staffJwt: [] }]
@@ -367,10 +506,10 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/FundsReceived' }
+            schema: { $ref: "#/components/schemas/FundsReceived" }
       responses:
-        '200': { description: recorded }
-        '403': { description: forbidden }
+        "200": { description: recorded }
+        "403": { description: forbidden }
   /v1/admin/supplier-payments:
     post:
       security: [{ staffJwt: [] }]
@@ -379,9 +518,9 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SupplierPaymentPrepare' }
+            schema: { $ref: "#/components/schemas/SupplierPaymentPrepare" }
       responses:
-        '201': { description: prepared }
+        "201": { description: prepared }
   /v1/admin/settings:
     put:
       security: [{ staffJwt: [] }]
@@ -390,6 +529,6 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SettingsWrite' }
+            schema: { $ref: "#/components/schemas/SettingsWrite" }
       responses:
-        '200': { description: saved }
+        "200": { description: saved }

@@ -11,6 +11,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0001_init.sql"));
   db.exec(read("../migrations/0002_specs_coverage_delivery.sql"));
   db.exec(read("../migrations/0003_jobs.sql"));
+  db.exec(read("../migrations/0004_merchandising.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -28,6 +29,14 @@ test("migrations and seed produce the full sample catalogue", () => {
   assert.equal(count(db, "SELECT COUNT(*) AS n FROM templates"), 7);
   assert.equal(count(db, "SELECT COUNT(*) AS n FROM suppliers"), 3);
   assert.equal(count(db, "SELECT COUNT(*) AS n FROM settings"), 4);
+  db.close();
+});
+
+test("merchandising rails are data rows and every product has an arrival date", () => {
+  const db = fresh();
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM merchandising_rails"), 5);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM merchandising_rails WHERE active=1"), 5);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM products WHERE created_at IS NULL"), 0);
   db.close();
 });
 
