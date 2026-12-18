@@ -23,6 +23,11 @@ export default defineConfig({
     { name: "customer", testMatch: /customer\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: web } },
     { name: "staff", testMatch: /staff\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: consoleApp } },
     {
+      name: "system",
+      testMatch: /(status|security|decisions)\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: web },
+    },
+    {
       name: "visual",
       testMatch: /visual\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: web, viewport: { width: 1440, height: 1000 } },

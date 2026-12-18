@@ -285,3 +285,187 @@ test("every response carries a request reference", async () => {
   const response = await app.request("/health", {}, makeEnv());
   assert.ok(response.headers.get("x-request-id"));
 });
+
+test("security headers are present and request bodies are capped", async () => {
+  const env = makeEnv();
+  const response = await app.request("/health", {}, env);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.ok(response.headers.get("x-request-id"));
+
+  const oversized = await app.request(
+    "/v1/quotes/price",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lines: [{ productId: "tile", quantity: 1, padding: "x".repeat(70_000) }] }),
+    },
+    env,
+  );
+  assert.equal(oversized.status, 413);
+});
+
+test("cross-site writes are rejected before a route runs", async () => {
+  const env = makeEnv();
+  const body = JSON.stringify({ lines: [{ productId: "tile", quantity: 1, labourInLoan: false }] });
+
+  const crossOrigin = await app.request(
+    "/v1/quotes/price",
+    { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body },
+    env,
+  );
+  assert.equal(crossOrigin.status, 403);
+  assert.equal(((await crossOrigin.json()) as { error: { code: string } }).error.code, "forbidden");
+
+  const crossSite = await app.request(
+    "/v1/quotes/price",
+    { method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" }, body },
+    env,
+  );
+  assert.equal(crossSite.status, 403);
+
+  const formPost = await app.request(
+    "/v1/quotes/price",
+    { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "productId=tile" },
+    env,
+  );
+  assert.equal(formPost.status, 415);
+});
+
+test("rate limits stop a request flood and advertise the retry window", async () => {
+  const env = makeEnv();
+  const headers = { "cf-connecting-ip": "203.0.113.9" };
+  let last = await app.request("/health", { headers }, env);
+  for (let i = 0; i < 299; i += 1) last = await app.request("/health", { headers }, env);
+  assert.equal(last.status, 200);
+  assert.equal(last.headers.get("x-ratelimit-remaining"), "0");
+
+  const blocked = await app.request("/health", { headers }, env);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+  assert.equal(((await blocked.json()) as { error: { code: string } }).error.code, "rate_limited");
+});
+
+test("decline and no-record scenarios drive the decision states", async () => {
+  const declineEnv = makeEnv();
+  declineEnv.LENDER_SCENARIO = "decline";
+  const token = await customerToken();
+  const declinedOrder = await createOrder(declineEnv, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(
+    `/v1/loans/${declinedOrder.order.orderRef}/start`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    declineEnv,
+  );
+  await app.request(`/v1/loans/${declinedOrder.order.orderRef}/bank-status`, { headers: { authorization: `Bearer ${token}` } }, declineEnv);
+  const declined = await app.request(
+    `/v1/loans/${declinedOrder.order.orderRef}/offers`,
+    { headers: { authorization: `Bearer ${token}` } },
+    declineEnv,
+  );
+  assert.equal(declined.status, 409);
+  assert.equal(((await declined.json()) as { error: { code: string } }).error.code, "credit_declined");
+  const declinedDetail = await app.request(
+    `/v1/orders/${declinedOrder.order.orderRef}`,
+    { headers: { authorization: `Bearer ${token}` } },
+    declineEnv,
+  );
+  const declinedBody = (await declinedDetail.json()) as { order: { state: string }; loan: { state: string } };
+  assert.equal(declinedBody.order.state, "credit_declined");
+  assert.equal(declinedBody.loan.state, "declined");
+
+  await app.request("/v1/dev/lender-scenario", json({ scenario: "approve" }), declineEnv);
+  const reopened = await app.request(
+    `/v1/loans/${declinedOrder.order.orderRef}/offers`,
+    { headers: { authorization: `Bearer ${token}` } },
+    declineEnv,
+  );
+  assert.equal(reopened.status, 409);
+  assert.equal(((await reopened.json()) as { error: { code: string } }).error.code, "credit_declined");
+  const lateAccept = await app.request(
+    `/v1/loans/${declinedOrder.order.orderRef}/accept`,
+    json({ offerId: "MOCK-UNSECURED", termMonths: 36, insuranceAccepted: true }, token),
+    declineEnv,
+  );
+  assert.equal(lateAccept.status, 409);
+  assert.equal(((await lateAccept.json()) as { error: { code: string } }).error.code, "credit_declined");
+
+  const pendingEnv = makeEnv();
+  pendingEnv.LENDER_SCENARIO = "no_record";
+  const pendingOrder = await createOrder(pendingEnv, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(
+    `/v1/loans/${pendingOrder.order.orderRef}/start`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    pendingEnv,
+  );
+  const bank = await app.request(
+    `/v1/loans/${pendingOrder.order.orderRef}/bank-status`,
+    { headers: { authorization: `Bearer ${token}` } },
+    pendingEnv,
+  );
+  const bankBody = (await bank.json()) as { hasRecord: boolean; loanState: string };
+  assert.equal(bankBody.hasRecord, false);
+  assert.equal(bankBody.loanState, "intent_created");
+  const blockedOffers = await app.request(
+    `/v1/loans/${pendingOrder.order.orderRef}/offers`,
+    { headers: { authorization: `Bearer ${token}` } },
+    pendingEnv,
+  );
+  assert.equal(blockedOffers.status, 409);
+  assert.equal(((await blockedOffers.json()) as { error: { code: string } }).error.code, "conflict");
+});
+
+test("the mock scenario switch is available outside production only", async () => {
+  const env = makeEnv();
+  const set = await app.request("/v1/dev/lender-scenario", json({ scenario: "blocked" }), env);
+  assert.equal(set.status, 200);
+  assert.equal(((await set.json()) as { scenario: string }).scenario, "blocked");
+
+  const production = { ...makeEnv(), ENVIRONMENT: "production" };
+  const denied = await app.request("/v1/dev/lender-scenario", json({ scenario: "approve" }), production);
+  assert.equal(denied.status, 404);
+});
+
+test("a blocked bank profile declines the order at the bank-status step", async () => {
+  const env = makeEnv();
+  env.LENDER_SCENARIO = "blocked";
+  const token = await customerToken();
+  const created = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(`/v1/loans/${created.order.orderRef}/start`, { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  const bank = await app.request(`/v1/loans/${created.order.orderRef}/bank-status`, { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(bank.status, 200);
+  const body = (await bank.json()) as { isBlocked: boolean; loanState: string };
+  assert.equal(body.isBlocked, true);
+  assert.equal(body.loanState, "declined");
+
+  const detail = await app.request(`/v1/orders/${created.order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const detailBody = (await detail.json()) as { order: { state: string }; loan: { state: string } };
+  assert.equal(detailBody.order.state, "credit_declined");
+  assert.equal(detailBody.loan.state, "declined");
+});
+
+test("a timeout after the lender accepted is reconciled, and a repeat accept is idempotent", async () => {
+  const env = makeEnv();
+  env.LENDER_SCENARIO = "timeout_after_accept";
+  const token = await customerToken();
+  const created = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(`/v1/loans/${created.order.orderRef}/start`, { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  const accept = await app.request(
+    `/v1/loans/${created.order.orderRef}/accept`,
+    json({ offerId: "MOCK-UNSECURED", termMonths: 36, insuranceAccepted: true }, token),
+    env,
+  );
+  assert.equal(accept.status, 200);
+  const first = (await accept.json()) as { loanRef: string; state: string };
+  assert.equal(first.state, "loan_created");
+
+  const repeat = await app.request(
+    `/v1/loans/${created.order.orderRef}/accept`,
+    json({ offerId: "MOCK-UNSECURED", termMonths: 36, insuranceAccepted: true }, token),
+    env,
+  );
+  assert.equal(repeat.status, 200);
+  const second = (await repeat.json()) as { loanRef: string; idempotent: boolean };
+  assert.equal(second.idempotent, true);
+  assert.equal(second.loanRef, first.loanRef);
+});

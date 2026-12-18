@@ -21,7 +21,7 @@ How work moves from the master pack to a merged, measured change. Humans approve
 2. **Read before writing.** Task row, its spec, the prototype screen, and the packages it touches. Write down the acceptance line you will prove.
 3. **Test first for logic.** Fee engine vectors, state transitions, schemas, API routes. UI-only changes need a manual check at 390 px and 1280 px.
 4. **Implement the smallest change.** No drive-by refactors. No new dependency without a reason in the PR.
-5. **Verify.** `pnpm test`, `pnpm typecheck`, `pnpm build`. Run the journey end to end against the local API when the change touches checkout, orders, loans or payments.
+5. **Verify.** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm schemas:check`, `pnpm secrets:scan`, `pnpm audit:deps`, `pnpm build`, `pnpm e2e`. Run the journey end to end against the local API when the change touches checkout, orders, loans or payments.
 6. **Measure.** `pnpm metrics` (snapshot files and LoC), `pnpm progress` (regenerate progress), append a row to `docs/INCREMENT_LOG.md`, update `backlog-status.csv`.
 7. **Stop at the human gate.** Open the PR with files changed, LoC actual versus estimate, test evidence, and the acceptance line. A human approves the merge.
 

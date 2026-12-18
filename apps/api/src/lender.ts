@@ -5,12 +5,13 @@ import {
   type LenderPort,
   type LoanState,
   MockLender,
+  type MockScenario,
   type Offer,
   type OfferDetail,
 } from "@csms/lender-port";
 import type { Env } from "./env.ts";
 
-const mock = new MockLender("approve");
+const lenders = new WeakMap<Env, LenderPort>();
 
 /**
  * Nedbank adapter placeholder. The sandbox contract, OAuth2 client and fee data are outstanding
@@ -54,5 +55,19 @@ class NedbankLender implements LenderPort {
 
 /** The only factory the routes may use. The lender is reached through LenderPort and nothing else. */
 export function makeLender(env: Env): LenderPort {
-  return (env.LENDER ?? "mock") === "mock" ? mock : new NedbankLender(env);
+  let lender = lenders.get(env);
+  if (!lender) {
+    lender = (env.LENDER ?? "mock") === "mock" ? new MockLender(env.LENDER_SCENARIO ?? "approve") : new NedbankLender(env);
+    lenders.set(env, lender);
+  }
+  return lender;
+}
+
+/** Development and test only. Production never exposes the mock scenario switch. */
+export function setMockScenario(env: Env, scenario: MockScenario): boolean {
+  if ((env.LENDER ?? "mock") !== "mock" || env.ENVIRONMENT === "production") return false;
+  const lender = makeLender(env);
+  if (!(lender instanceof MockLender)) return false;
+  lender.setScenario(scenario);
+  return true;
 }

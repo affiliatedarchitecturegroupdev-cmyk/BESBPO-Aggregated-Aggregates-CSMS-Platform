@@ -1,0 +1,133 @@
+{
+  "reviewedAt": "2026-12-18",
+  "reviewBy": "2027-03-31",
+  "owner": "Platform security",
+  "advisories": [
+    {
+      "id": "GHSA-26w7-cxv4-gfx2",
+      "module": "astro",
+      "severity": "critical",
+      "reason": "Image optimization is disabled with the noop service; no AVIF or other image transforms run.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-2pvr-wf23-7pc7",
+      "module": "astro",
+      "severity": "high",
+      "reason": "Output is server-rendered; no prerendered error page fetches a request-controlled URL.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-8hv8-536x-4wqp",
+      "module": "astro",
+      "severity": "high",
+      "reason": "No user-controlled named slots are used; re-review before adding dynamic slots.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-f88m-g3jw-g9cj",
+      "module": "sharp",
+      "severity": "high",
+      "reason": "sharp is reachable only through the disabled Astro image optimizer.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-rgj7-g3m4-5g8c",
+      "module": "sharp",
+      "severity": "high",
+      "reason": "sharp is reachable only through the disabled Astro image optimizer.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-wq5f-xc86-pv6w",
+      "module": "sharp",
+      "severity": "high",
+      "reason": "sharp is reachable only through the disabled Astro image optimizer.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "module": "zod",
+      "severity": "high",
+      "reason": "Request bodies are capped at 64 KB by the API body-limit middleware before schema parsing.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-f269-vfmq-vjvj",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-vrm6-8vpv-qv8q",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-v9p9-hfj2-hcw8",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-4cwx-7wf7-3272",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-rfgv-xxqx-mfg5",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-4w7w-5xrc-9h26",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-2m5v-pch6-74hx",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-qrxm-fqhp-jwvm",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-vxpw-j846-p89q",
+      "module": "undici",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-96hv-2xvq-fx4p",
+      "module": "ws",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "module": "ws",
+      "severity": "high",
+      "reason": "Transitive through wrangler/miniflare for local tooling; not in the deployed Worker bundle.",
+      "reviewBy": "2027-03-31"
+    }
+  ]
+}

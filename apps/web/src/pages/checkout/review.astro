@@ -6,7 +6,7 @@ import CheckoutSteps from "../../components/CheckoutSteps.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
 import Base from "../../layouts/Base.astro";
-import { ApiError, api } from "../../lib/api.ts";
+import { ApiError, ApiOffline, api } from "../../lib/api.ts";
 import { CART_COOKIE, cartCount, readCart } from "../../lib/cart.ts";
 import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
 import { sessionToken } from "../../lib/session.ts";
@@ -59,12 +59,17 @@ if (Astro.request.method === "POST") {
       });
       writeCheckout(Astro.cookies, { ...details, offerId, term: termMonths, insurance: true });
       Astro.cookies.delete(CART_COOKIE, { path: "/" });
-      return Astro.redirect(`/orders/${details.orderRef}?placed=1`);
+      return Astro.redirect(`/checkout/decision/approved?order=${encodeURIComponent(details.orderRef)}`);
     } catch (cause) {
-      error =
-        cause instanceof ApiError
-          ? `${cause.message}${cause.reference ? ` (reference ${cause.reference})` : ""}`
-          : "The credit service is not reachable. Your order is saved; try again from the order page.";
+      if (cause instanceof ApiError && cause.code === "credit_declined") {
+        return Astro.redirect(`/checkout/decision/declined?order=${encodeURIComponent(details.orderRef)}`);
+      }
+      if (cause instanceof ApiError || cause instanceof ApiOffline) {
+        const query = new URLSearchParams({ order: details.orderRef });
+        if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
+        return Astro.redirect(`/checkout/decision/error?${query.toString()}`);
+      }
+      error = "The credit service is not reachable. Your order is saved; try again from the order page.";
     }
   }
 }

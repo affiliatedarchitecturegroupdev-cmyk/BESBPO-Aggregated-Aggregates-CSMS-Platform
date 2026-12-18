@@ -19,7 +19,8 @@ export const errorHandler: ErrorHandler<AppBindings> = (err, c) => {
   }
   if (err instanceof LenderError) {
     console.error(JSON.stringify({ level: "error", requestId: reference, code: "lender_error", lenderType: err.type }));
-    return c.json(errorEnvelope("lender_unavailable", err.message, reference), lenderStatus(err.type));
+    const code = err.type === "declined" ? "credit_declined" : "lender_unavailable";
+    return c.json(errorEnvelope(code, err.message, reference), lenderStatus(err.type));
   }
   if (c.env.ENVIRONMENT === "test") console.error(err);
   console.error(JSON.stringify({ level: "error", requestId: reference, code: "internal_error", name: err.name }));

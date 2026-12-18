@@ -32,6 +32,8 @@ pnpm dev:console       # http://localhost:4322
 
 The storefront calls the API through `PUBLIC_API_BASE` (default `http://localhost:8787`). If the API is unreachable the home page falls back to the bundled catalogue and says so.
 
+With the mock lender, switch scenarios outside production: `curl -X POST http://localhost:8787/v1/dev/lender-scenario -H 'content-type: application/json' -d '{"scenario":"decline"}'`. Allowed values are `approve`, `no_record`, `blocked`, `decline`, `timeout_after_accept` and `duplicate_accept`. Production returns 404.
+
 The API reads `SESSION_SECRET` from Cloudflare secrets in production. In development it falls back to `dev-only-change-me` when `ENVIRONMENT` is not `production`, matching the web app. Set `SESSION_SECRET` as a Wrangler secret before any deployed environment.
 
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).
@@ -40,9 +42,10 @@ Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test
 
 1. Feed at `/` with departments, search, specs sheet, indicative monthly estimate and bundle recipes.
 2. Cart at `/cart`: quantity, labour inside the loan or paid separately, fee breakdown from the fee engine.
-3. Checkout: `/checkout` (contact) → `/checkout/delivery` → `/checkout/offers` (creates quote, order and mock loan intent) → `/checkout/review` (term, insurance, funds statement) → `/orders/[ref]`.
+3. Checkout: `/checkout` (contact) → `/checkout/delivery` → `/checkout/offers` (creates quote, order and mock loan intent) → `/checkout/review` (term, insurance, funds statement) → `/checkout/decision/approved` (or pending/declined/error) → `/orders/[ref]`.
 4. Order page: timeline, accepted offer and cancellation estimate. `/orders/lookup` finds an order by reference for the signed-in customer.
-5. Account, coverage checker, projects, templates, rewards, support and four draft legal pages.
+5. Status pages: `/status/[code]` for 400/401/403/404/405/408/409/410/429/500/502/503/504 and `/maintenance`, each with a reference code and support route.
+6. Account, coverage checker, projects, templates, rewards, support and four draft legal pages.
 
 ## Staff journey (implemented)
 
@@ -69,7 +72,9 @@ pnpm typecheck         # every workspace package and app (astro check for apps)
 pnpm lint              # biome
 pnpm build             # production build of web and console
 pnpm schemas:check     # fail if generated Zod drifts from docs/specs/openapi.yaml
-pnpm e2e               # Playwright: customer finance journey, staff console, visual baselines
+pnpm secrets:scan      # fail if a tracked file looks like it holds a credential
+pnpm audit:deps        # fail on unreviewed high/critical advisories (docs/quality/audit-allowlist.json)
+pnpm e2e               # Playwright: customer finance journey, staff console, status/security/decision screens, visual baselines
 pnpm e2e:update        # refresh visual baselines after an intended UI change
 pnpm metrics           # snapshot files and LoC into .metrics/snapshots and docs/DEVELOPMENT_METRICS.md
 pnpm progress          # regenerate docs/PROGRESS.md from the backlog and status CSV
@@ -85,4 +90,4 @@ pnpm loc               # quick file/LoC table by extension
 
 ## Not done yet (highlights)
 
-Nedbank sandbox adapter (LND-003, blocked on the bank contract), Supabase Auth and 2FA, price-lock job, notifications (email and WhatsApp), supplier onboarding, remaining legal pages and cookie consent, rate limits and CSP, accessibility audit. Cloudflare projects and deploys are blocked on `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (FND-002); the templates and scripts are ready in `infra/cloudflare`. See `docs/PROGRESS.md` for the live list.
+Nedbank sandbox adapter (LND-003, blocked on the bank contract), Supabase Auth and 2FA, price-lock job, notifications (email and WhatsApp), supplier onboarding, remaining legal pages and cookie consent, accessibility audit, cancel and supplier-pay E2E journeys, external penetration test. Rate limits, CSRF guards, security headers, status pages and the secret/dependency gates are in place. Cloudflare projects and deploys are blocked on `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (FND-002); the templates and scripts are ready in `infra/cloudflare`. See `docs/PROGRESS.md` for the live list.

@@ -1,0 +1,9 @@
+---
+import StatusPage from "../components/StatusPage.astro";
+import { referenceFor, statusPages } from "../lib/status.ts";
+
+Astro.response.status = 500;
+const reference = referenceFor(Astro.url, Astro.request);
+---
+
+<StatusPage page={statusPages["500"]} reference={reference} label="500" />

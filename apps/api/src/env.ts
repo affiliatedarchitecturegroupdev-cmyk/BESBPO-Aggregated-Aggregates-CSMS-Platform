@@ -1,3 +1,4 @@
+import type { MockScenario } from "@csms/lender-port";
 import type { SessionClaims } from "@csms/shared/auth";
 
 export interface Env {
@@ -5,6 +6,7 @@ export interface Env {
   ASSETS?: R2Bucket;
   KV?: KVNamespace;
   LENDER?: "mock" | "nedbank";
+  LENDER_SCENARIO?: MockScenario;
   SESSION_SECRET?: string;
   ENVIRONMENT?: string;
   NEDBANK_CLIENT_ID?: string;

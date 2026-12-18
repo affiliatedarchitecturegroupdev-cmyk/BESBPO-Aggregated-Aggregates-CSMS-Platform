@@ -1,0 +1,60 @@
+---
+import BottomNav from "../../../components/BottomNav.astro";
+import ChatBubble from "../../../components/ChatBubble.astro";
+import CheckoutSteps from "../../../components/CheckoutSteps.astro";
+import EcosystemFooter from "../../../components/EcosystemFooter.astro";
+import Header from "../../../components/Header.astro";
+import Base from "../../../layouts/Base.astro";
+import { cartCount, readCart } from "../../../lib/cart.ts";
+import { readCheckout } from "../../../lib/checkout.ts";
+import { decisions, isDecisionState, pendingReason } from "../../../lib/decisions.ts";
+import { referenceFor } from "../../../lib/status.ts";
+
+const state = Astro.params.state ?? "";
+if (!isDecisionState(state)) return Astro.redirect("/status/404");
+const decision = decisions[state];
+const checkout = readCheckout(Astro.cookies);
+const rawOrderRef = Astro.url.searchParams.get("order") ?? checkout.orderRef;
+const orderRef = rawOrderRef && /^[A-Za-z0-9-]{4,40}$/.test(rawOrderRef) ? rawOrderRef : "";
+const reference = referenceFor(Astro.url, Astro.request);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const reason = state === "pending" ? pendingReason(Astro.url.searchParams.get("reason")) : "";
+const shownReference = state === "error" ? reference : orderRef || reference;
+const referenceLabel = state !== "error" && orderRef ? "Order" : "Support";
+const toneClass =
+  decision.tone === "ok" ? "border-ok/50 bg-ok/5" : decision.tone === "wait" ? "border-seam/50 bg-seam/5" : "border-bad/50 bg-bad/5";
+---
+
+<Base title={`${decision.title} — Aggregated Aggregates Credit`} noindex>
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{decision.title}</h1>
+    <CheckoutSteps step={5} />
+
+    <section class={`mt-4 rounded-lg border px-4 py-3 ${toneClass}`} role="status">
+      <p class="text-sm">{decision.message}</p>
+      {reason && <p class="small mt-2">{reason}</p>}
+      <p class="small mt-3">
+        {referenceLabel} reference: <span class="mono select-all">{shownReference}</span>
+      </p>
+    </section>
+
+    <section class="card mt-4 p-4">
+      <h2 class="font-display text-lg">What happens next</h2>
+      <p class="small mt-1">{decision.nextStep}</p>
+    </section>
+
+    <div class="mt-5 flex flex-wrap gap-2">
+      {orderRef && state !== "error" && <a href={`/orders/${orderRef}`} class="btn-cta">View your order</a>}
+      {state === "pending" && orderRef && <a href={`/checkout/offers?order=${orderRef}&check=1`} class="btn-ghost">Check again</a>}
+      {state === "declined" && <a href="/projects" class="btn-ghost">Try a smaller basket</a>}
+      {state === "error" && orderRef && <a href={`/checkout/offers?order=${orderRef}`} class="btn-ghost">Try the credit step again</a>}
+      <a href={`/support?ref=${encodeURIComponent(shownReference)}`} class="btn-ghost">Contact support</a>
+      <a href="/" class="btn-ghost">Back to the feed</a>
+    </div>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>
