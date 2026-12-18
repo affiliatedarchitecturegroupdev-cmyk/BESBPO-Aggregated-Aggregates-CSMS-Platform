@@ -26,6 +26,7 @@ Source: owner messages through 2026-12-16. "Owner" is Fortune. Items marked CONF
 | D20 | 12-16 | Footer links five ecosystem platforms; real social icons (links to follow); assistant becomes chat bubble; merchandising sections added; all loan terms 6 to 72 months visible and not biased to 48 |
 | D21 | 12-16 | Increments will be packaged as zips that build on the master zip (see `increments/README.md`) |
 | D22 | 12-16 | Direct Desk and other platform documents will follow later for prototyping |
+| D23 | 12-18 | Self-host Inter, Space Grotesk and IBM Plex Mono woff2 files; no Google Fonts request; CSP allows fonts from self only |
 
 ## Still open
 

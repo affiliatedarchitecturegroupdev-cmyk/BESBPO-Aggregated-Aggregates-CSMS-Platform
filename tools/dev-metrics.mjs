@@ -17,7 +17,23 @@ const SKIP = new Set([
   "design",
   "data",
 ]);
-const SKIP_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".zip"]);
+const SKIP_EXT = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".ico",
+  ".pdf",
+  ".zip",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".mp4",
+  ".webm",
+]);
 const AREAS = [
   ["apps/api", "API"],
   ["apps/web", "Storefront"],
