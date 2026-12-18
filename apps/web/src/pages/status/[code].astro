@@ -1,0 +1,15 @@
+---
+import StatusPage from "../../components/StatusPage.astro";
+import { referenceFor, statusFor } from "../../lib/status.ts";
+
+const page = statusFor(Astro.params.code ?? "404");
+if (!page) return Astro.redirect("/status/404");
+
+Astro.response.status = page.status;
+if (page.retryAfter) Astro.response.headers.set("retry-after", String(page.retryAfter));
+if (page.status === 401) Astro.response.headers.set("www-authenticate", 'Bearer realm="csms"');
+
+const reference = referenceFor(Astro.url, Astro.request);
+---
+
+<StatusPage page={page} reference={reference} />

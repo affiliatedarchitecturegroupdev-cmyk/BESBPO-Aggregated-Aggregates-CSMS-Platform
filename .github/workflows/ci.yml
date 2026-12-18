@@ -10,6 +10,9 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm schemas:check
+      - run: pnpm secrets:scan
+      - run: pnpm audit:deps
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test            # fee-engine golden vectors MUST pass: money logic never merges red
 

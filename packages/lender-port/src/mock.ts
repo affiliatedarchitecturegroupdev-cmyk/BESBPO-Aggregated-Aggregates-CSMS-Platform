@@ -13,6 +13,12 @@ export class MockLender implements LenderPort {
     this.scenario = scenario;
     this.annualRatePercent = annualRatePercent;
   }
+  setScenario(scenario: MockScenario): void {
+    this.scenario = scenario;
+  }
+  getScenario(): MockScenario {
+    return this.scenario;
+  }
   private once<T>(key: string, f: () => T): T {
     if (this.seen.has(key)) return this.seen.get(key) as T;
     const v = f();

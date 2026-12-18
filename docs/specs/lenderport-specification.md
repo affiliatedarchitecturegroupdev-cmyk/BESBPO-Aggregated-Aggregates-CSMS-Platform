@@ -47,7 +47,7 @@ One state machine, written as a transition table so an agent can generate and te
 - **Money checks.** The loan amount must equal our total to finance, to the cent, and sit between R30 000 and R400 000; otherwise block before calling the lender. The fee engine's R42 921.30 example is a required test.
 - **Security.** Client ID and secret live only in server-side secrets, never in the browser. Tokens are cached in memory with their expiry. Log every call with `orderRef` and status, never with personal data.
 - **Funds.** Confirming that money reached Aggregated Aggregates is a human step by a sales manager or management, matched to the lender payment; the adapter never marks funds received by itself.
-- **Mock.** The mock implements all seven methods with switchable outcomes: record not found, blocked, declined, offers with and without insurance, slow creation, timeout after accept, and duplicate accept. The prototype's checkout already follows this sequence.
+- **Mock.** The mock implements all seven methods with switchable outcomes: `approve`, `no_record`, `blocked`, `decline`, `timeout_after_accept` and `duplicate_accept`. Switch it outside production with `POST /v1/dev/lender-scenario`; the route returns 404 when `LENDER=nedbank` or `ENVIRONMENT=production`. The checkout follows this sequence and maps a decline to the `credit_declined` decision screen.
 
 ## Open questions for Nedbank
 

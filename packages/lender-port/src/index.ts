@@ -19,8 +19,8 @@ export const TERMINAL_STATES: readonly LoanState[] = ["declined", "abandoned", "
 export const TRANSITIONS: Record<LoanState, readonly LoanState[]> = {
   draft: ["intent_created"],
   intent_created: ["bank_checked", "declined"],
-  bank_checked: ["offers_ready"],
-  offers_ready: ["accepted", "abandoned"],
+  bank_checked: ["offers_ready", "declined"],
+  offers_ready: ["accepted", "abandoned", "declined"],
   accepted: ["loan_created", "declined", "failed"],
   loan_created: ["funds_received"],
   funds_received: ["unwinding", "closed"],
@@ -102,4 +102,4 @@ export function pollingDelaysMs(): number[] {
   return out;
 }
 
-export { MockLender } from "./mock.ts";
+export { MockLender, type MockScenario } from "./mock.ts";

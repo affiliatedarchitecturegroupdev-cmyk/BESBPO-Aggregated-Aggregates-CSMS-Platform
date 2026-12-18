@@ -1,6 +1,6 @@
 import { canMoveOrder, type OrderState } from "@csms/domain";
 import { indicativeInstalmentCents, LOAN_TERMS } from "@csms/fee-engine";
-import { assertLoanAmount, canTransition, LenderError, type LoanState } from "@csms/lender-port";
+import { assertLoanAmount, canTransition, LenderError, type LoanState, TERMINAL_STATES } from "@csms/lender-port";
 import { errorEnvelope, offerAcceptSchema, parse } from "@csms/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -120,7 +120,13 @@ export const loans = new Hono<AppBindings>()
     const key = `${order.order_ref}:bankStatus`;
     const status = await lender.getBankStatus({ orderRef: order.order_ref, idempotencyKey: key, lenderRef: loan.lender_ref });
     await recordCall(c.env.DB, order.order_ref, "getBankStatus", key);
-    if (status.hasRecord && !status.isBlocked && status.mobileMatch && canTransition(loan.state, "bank_checked")) {
+    if (status.isBlocked) {
+      if (canTransition(loan.state, "declined")) {
+        await c.env.DB.prepare("UPDATE loans SET state=?, updated_at=? WHERE id=?").bind("declined", nowIso(), loan.id).run();
+        loan.state = "declined";
+      }
+      await moveOrder(c.env.DB, order, "credit_declined", ctx.actorId, ctx.actorRole);
+    } else if (status.hasRecord && status.mobileMatch && canTransition(loan.state, "bank_checked")) {
       await c.env.DB.prepare("UPDATE loans SET state=?, updated_at=? WHERE id=?").bind("bank_checked", nowIso(), loan.id).run();
       loan.state = "bank_checked";
     }
@@ -131,14 +137,33 @@ export const loans = new Hono<AppBindings>()
     if (ctx instanceof Response) return ctx;
     const { order, loan } = ctx;
     if (!loan.lender_ref) return c.json(errorEnvelope("conflict", "start the loan first", c.get("requestId")), 409);
+    if (TERMINAL_STATES.includes(loan.state)) {
+      const code = loan.state === "declined" ? "credit_declined" : "conflict";
+      return c.json(errorEnvelope(code, "this loan is closed", c.get("requestId")), 409);
+    }
+    if (loan.state === "draft" || loan.state === "intent_created") {
+      return c.json(errorEnvelope("conflict", "the bank check is not complete", c.get("requestId")), 409);
+    }
     const lender = makeLender(c.env);
     const key = `${order.order_ref}:offers`;
-    const offers = await lender.getOffers({
-      orderRef: order.order_ref,
-      idempotencyKey: key,
-      lenderRef: loan.lender_ref,
-      amountCents: order.total_cents,
-    });
+    let offers: Awaited<ReturnType<typeof lender.getOffers>>;
+    try {
+      offers = await lender.getOffers({
+        orderRef: order.order_ref,
+        idempotencyKey: key,
+        lenderRef: loan.lender_ref,
+        amountCents: order.total_cents,
+      });
+    } catch (error) {
+      if (error instanceof LenderError && error.type === "declined") {
+        if (canTransition(loan.state, "declined")) {
+          await c.env.DB.prepare("UPDATE loans SET state=?, updated_at=? WHERE id=?").bind("declined", nowIso(), loan.id).run();
+          loan.state = "declined";
+        }
+        await moveOrder(c.env.DB, order, "credit_declined", ctx.actorId, ctx.actorRole);
+      }
+      throw error;
+    }
     await recordCall(c.env.DB, order.order_ref, "getOffers", key);
     if (offers.length === 0) return c.json(errorEnvelope("conflict", "no offers available", c.get("requestId")), 409);
 
@@ -197,6 +222,10 @@ export const loans = new Hono<AppBindings>()
     if (ctx instanceof Response) return ctx;
     const { order, loan, actorId, actorRole } = ctx;
     if (!loan.lender_ref) return c.json(errorEnvelope("conflict", "start the loan first", c.get("requestId")), 409);
+    if (TERMINAL_STATES.includes(loan.state)) {
+      const code = loan.state === "declined" ? "credit_declined" : "conflict";
+      return c.json(errorEnvelope(code, "this loan is closed", c.get("requestId")), 409);
+    }
 
     // Never retry accept blindly: if we may already have accepted, ask the lender first (rule 4).
     if (loan.state === "accepted" || loan.state === "loan_created" || loan.state === "funds_received") {

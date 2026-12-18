@@ -17,7 +17,7 @@ components:
   schemas:
     ErrorCode:
       type: string
-      enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, lender_unavailable, internal_error]
+      enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, credit_declined, lender_unavailable, internal_error]
     ErrorEnvelope:
       type: object
       required: [error]

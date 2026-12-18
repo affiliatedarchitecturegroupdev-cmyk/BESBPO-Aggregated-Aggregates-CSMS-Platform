@@ -1,0 +1,11 @@
+---
+import StatusPage from "../components/StatusPage.astro";
+import { referenceFor, statusPages } from "../lib/status.ts";
+
+const page = statusPages.maintenance;
+Astro.response.status = page.status;
+if (page.retryAfter) Astro.response.headers.set("retry-after", String(page.retryAfter));
+const reference = referenceFor(Astro.url, Astro.request);
+---
+
+<StatusPage page={page} reference={reference} label="maintenance" />

@@ -29,6 +29,8 @@
     "action": "node tools/log-action.mjs",
     "schemas:generate": "node tools/generate-schemas.mjs",
     "schemas:check": "node tools/generate-schemas.mjs --check",
+    "secrets:scan": "node tools/scan-secrets.mjs",
+    "audit:deps": "node tools/audit-deps.mjs",
     "e2e": "playwright test",
     "e2e:update": "playwright test --update-snapshots",
     "dev": "pnpm --parallel --filter @csms/api --filter @csms/web --filter @csms/console dev",

@@ -33,8 +33,10 @@ Typecheck and tests pass; new behaviour has tests; screens match `design/wirefra
 ## Toolchain and gates
 
 - Node 22 + pnpm 10 (use `corepack pnpm` if `pnpm` is not on PATH). `pnpm dev` runs API, storefront and console together.
-- Run before every PR: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm schemas:check`, `pnpm build`, `pnpm e2e`.
+- Run before every PR: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm schemas:check`, `pnpm secrets:scan`, `pnpm audit:deps`, `pnpm build`, `pnpm e2e`.
+- `pnpm secrets:scan` fails on credentials in tracked files. `pnpm audit:deps` fails on high/critical advisories unless reviewed in `docs/quality/audit-allowlist.json`; every entry needs a reason, owner and review date.
 - The OpenAPI file is the contract. Edit `docs/specs/openapi.yaml`, run `pnpm schemas:generate`, commit the generated file; `schemas:check` fails on drift.
+- Mock lender scenarios: `POST /v1/dev/lender-scenario` with `approve`, `no_record`, `blocked`, `decline`, `timeout_after_accept` or `duplicate_accept`. It returns 404 in production or when `LENDER=nedbank`. Never add a production path that switches lender behaviour.
 - Playwright starts all three apps and resets the local D1 database. Visual baselines are in `e2e/visual.spec.ts-snapshots`; refresh only with `pnpm e2e:update` and explain the change in the PR.
 - Cloudflare: templates live in `infra/cloudflare`. `pnpm cf:bootstrap` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `pnpm deploy:dev|staging|production` deploys after bootstrap. The manual deploy workflow is `.github/workflows/deploy.yml`.
 

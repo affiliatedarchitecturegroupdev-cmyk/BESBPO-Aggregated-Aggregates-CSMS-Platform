@@ -1,6 +1,6 @@
 // Generated from docs/specs/openapi.yaml by tools/generate-schemas.mjs. Do not edit by hand.
 import { z } from "zod";
-export const ERROR_CODE_VALUES = ["invalid_request", "unauthorised", "forbidden", "not_found", "conflict", "rate_limited", "lender_unavailable", "internal_error"] as const;
+export const ERROR_CODE_VALUES = ["invalid_request", "unauthorised", "forbidden", "not_found", "conflict", "rate_limited", "credit_declined", "lender_unavailable", "internal_error"] as const;
 export type ErrorCode = (typeof ERROR_CODE_VALUES)[number];
 export const errorCodeSchema = z.enum(ERROR_CODE_VALUES);
 

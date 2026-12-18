@@ -6,7 +6,7 @@ import CheckoutSteps from "../../components/CheckoutSteps.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
 import Base from "../../layouts/Base.astro";
-import { ApiError, api } from "../../lib/api.ts";
+import { ApiError, ApiOffline, api } from "../../lib/api.ts";
 import { cartCount, readCart } from "../../lib/cart.ts";
 import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
 import { sessionToken } from "../../lib/session.ts";
@@ -28,6 +28,7 @@ const token = sessionToken(Astro.cookies);
 
 let error = "";
 let offersData: OffersResponse | null = null;
+let createdOrderRef = "";
 const orderRef = Astro.url.searchParams.get("order") ?? details.orderRef;
 
 if (Astro.request.method === "POST") {
@@ -50,21 +51,52 @@ if (Astro.request.method === "POST") {
         deliveryMethod: details.deliveryMethod,
       }),
     });
+    createdOrderRef = order.orderRef;
     await api(`/v1/loans/${order.orderRef}/start`, { method: "POST", token });
-    await api(`/v1/loans/${order.orderRef}/bank-status`, { token });
+    const bank = await api<{ hasRecord: boolean; isBlocked: boolean; mobileMatch: boolean }>(`/v1/loans/${order.orderRef}/bank-status`, {
+      token,
+    });
     writeCheckout(Astro.cookies, { ...details, orderRef: order.orderRef });
+    const ref = encodeURIComponent(order.orderRef);
+    if (bank.isBlocked) return Astro.redirect(`/checkout/decision/declined?order=${ref}&reason=bank_blocked`);
+    if (!bank.hasRecord) return Astro.redirect(`/checkout/decision/pending?order=${ref}&reason=bank_record`);
+    if (!bank.mobileMatch) return Astro.redirect(`/checkout/decision/pending?order=${ref}&reason=mobile`);
     return Astro.redirect(`/checkout/offers?order=${order.orderRef}`);
   } catch (cause) {
-    error =
-      cause instanceof ApiError
-        ? `${cause.message}${cause.reference ? ` (reference ${cause.reference})` : ""}`
-        : "The credit service is not reachable. Start the API with pnpm dev:api and try again.";
+    const ref = createdOrderRef || orderRef;
+    if (cause instanceof ApiError && cause.code === "credit_declined") {
+      return Astro.redirect(`/checkout/decision/declined${ref ? `?order=${encodeURIComponent(ref)}` : ""}`);
+    }
+    if (cause instanceof ApiError || cause instanceof ApiOffline) {
+      const query = new URLSearchParams();
+      if (ref) query.set("order", ref);
+      if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
+      return Astro.redirect(`/checkout/decision/error${query.size ? `?${query.toString()}` : ""}`);
+    }
+    error = "The credit service is not reachable. Start the API with pnpm dev:api and try again.";
   }
 } else if (orderRef && token) {
   try {
+    if (Astro.url.searchParams.get("check") === "1") {
+      const bank = await api<{ hasRecord: boolean; isBlocked: boolean; mobileMatch: boolean }>(`/v1/loans/${orderRef}/bank-status`, {
+        token,
+      });
+      const ref = encodeURIComponent(orderRef);
+      if (bank.isBlocked) return Astro.redirect(`/checkout/decision/declined?order=${ref}&reason=bank_blocked`);
+      if (!bank.hasRecord) return Astro.redirect(`/checkout/decision/pending?order=${ref}&reason=bank_record`);
+      if (!bank.mobileMatch) return Astro.redirect(`/checkout/decision/pending?order=${ref}&reason=mobile`);
+    }
     offersData = await api<OffersResponse>(`/v1/loans/${orderRef}/offers`, { token }, 6000);
   } catch (cause) {
-    error = cause instanceof ApiError ? cause.message : "Could not load offers. The credit service is not reachable.";
+    if (cause instanceof ApiError && cause.code === "credit_declined") {
+      return Astro.redirect(`/checkout/decision/declined?order=${encodeURIComponent(orderRef)}`);
+    }
+    if (cause instanceof ApiError || cause instanceof ApiOffline) {
+      const query = new URLSearchParams({ order: orderRef });
+      if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
+      return Astro.redirect(`/checkout/decision/error?${query.toString()}`);
+    }
+    error = "Could not load offers. The credit service is not reachable.";
   }
 }
 const preferred = offersData?.terms.find((term) => term.months === 48) ?? offersData?.terms[0];

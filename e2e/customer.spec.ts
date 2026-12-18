@@ -40,6 +40,10 @@ test("customer finances a roofing bundle through to an order", async ({ page }) 
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Accept and place the order" }).click();
 
+  await expect(page).toHaveURL(/\/checkout\/decision\/approved/);
+  await expect(page.getByRole("heading", { name: "Credit approved" })).toBeVisible();
+  await expect(page.getByText(/Order reference:/)).toBeVisible();
+  await page.getByRole("link", { name: "View your order" }).click();
   await expect(page).toHaveURL(/\/orders\/AA-\d+-[A-Z0-9]+/);
   await expect(page.getByText(/AA-\d{8}-[A-Z0-9]+/).first()).toBeVisible();
 });
