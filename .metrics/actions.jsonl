@@ -8,3 +8,5 @@
 {"at":"2026-12-18T08:03:21.898Z","action":"verify","task":"FND-007","note":"lint/typecheck/test/schemas:check/build/e2e all green; 46 unit + 6 e2e","totals":{"files":187,"lines":10699}}
 {"at":"2026-12-18T08:04:50.963Z","action":"correct","task":"FND-004","note":"Task mapping fixed: FND-004 = OpenAPI->Zod schemas (done); FND-002 = Cloudflare project (blocked on credentials); FND-007 = Playwright harness (done, 11 screens)","totals":{"files":187,"lines":10699}}
 {"at":"2026-12-18T08:04:50.995Z","action":"verify","task":"FND-007","note":"11 visual baselines stable; full suite 46 unit + 14 e2e","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:12:42.987Z","action":"fix","task":"FND-007","note":"Bind wrangler/astro dev servers to 127.0.0.1; CI e2e readiness now passes","totals":{"files":187,"lines":10736}}
+{"at":"2026-12-18T08:12:43.018Z","action":"review","task":"PR-2","note":"Opened PR #2; verify and e2e jobs green; awaiting human approval","totals":{"files":187,"lines":10736}}
