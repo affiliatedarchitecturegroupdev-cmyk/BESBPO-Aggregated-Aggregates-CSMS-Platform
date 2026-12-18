@@ -10,6 +10,7 @@ function fresh(): DatabaseSync {
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(read("../migrations/0001_init.sql"));
   db.exec(read("../migrations/0002_specs_coverage_delivery.sql"));
+  db.exec(read("../migrations/0003_jobs.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -89,5 +90,14 @@ test("loan terms outside 6 to 72 months are rejected", () => {
     "INSERT INTO loans(id,order_id,amount_cents,term_months,created_at,updated_at) VALUES('l2','o1',60980,72,'2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
   ).run();
   assert.equal(count(db, "SELECT COUNT(*) AS n FROM loans WHERE term_months=72"), 1);
+  db.close();
+});
+
+test("job migration adds polling backoff state and the quote expiry index", () => {
+  const db = fresh();
+  const loanColumns = db.prepare("PRAGMA table_info(loans)").all() as { name: string }[];
+  assert.ok(loanColumns.some((column) => column.name === "poll_attempts"));
+  const indexes = db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all() as { name: string }[];
+  assert.ok(indexes.some((index) => index.name === "idx_quotes_expiry"));
   db.close();
 });

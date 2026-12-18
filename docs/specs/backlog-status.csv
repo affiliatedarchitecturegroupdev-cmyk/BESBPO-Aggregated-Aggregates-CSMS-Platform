@@ -24,7 +24,7 @@ WEB-009,todo,,,,,,Accessibility audit not run yet
 PAC-001,done,,2026-12-18,,,,Cart cookie with quantity and labour mode
 PAC-002,done,,2026-12-18,,,,Server-side quote pricing through fee engine
 PAC-003,in_progress,,,,,,Bundle recipes; QS completeness tiers pending
-PAC-004,todo,,,,,,Price lock and expiry job pending
+PAC-004,done,2026-12-18,2026-12-18,,,,30-day price lock expiry job; expired quotes are rejected; domain and API tests
 PAC-005,todo,,,,,,Wishlist and cash invoice PDF pending
 TPL-001,in_progress,,,,,,Templates listed and validated read-only; builder pending
 TPL-002,todo,,,,,,Turnkey flow pending
@@ -40,7 +40,7 @@ LND-001,done,,2026-12-18,,,,LenderPort types and money guard
 LND-002,done,2026-12-18,2026-12-18,,,,"Mock lender scenarios approve, decline, no_record, blocked, timeout_after_accept and duplicate_accept; dev-only switch outside production; API tests cover all"
 LND-003,blocked,,,,,,Nedbank sandbox contract and OAuth2 credentials outstanding (fail-closed placeholder)
 LND-004,todo,,,,,,Portal-link adapter pending sandbox
-LND-005,todo,,,,,,Polling and hourly reconciliation pending
+LND-005,done,2026-12-18,2026-12-18,,,,"Every-minute polling with 10s/2m/30m backoff, hourly full reconciliation and order state sync; tests cover a missed accept update"
 ORD-001,done,,2026-12-18,,,,Order creation with ownership and quote checks
 ORD-002,in_progress,,,,,,Order page timeline; email and WhatsApp notifications pending
 ORD-003,in_progress,,,,,,Cancellation and estimate calculator; policy draft

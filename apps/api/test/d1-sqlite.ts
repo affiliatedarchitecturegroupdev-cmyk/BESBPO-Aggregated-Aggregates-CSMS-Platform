@@ -65,6 +65,7 @@ export function freshD1(): D1Database {
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(read("../../../packages/db/migrations/0001_init.sql"));
   db.exec(read("../../../packages/db/migrations/0002_specs_coverage_delivery.sql"));
+  db.exec(read("../../../packages/db/migrations/0003_jobs.sql"));
   db.exec(read("../../../packages/db/seed.sql"));
   db.exec(read("../../../packages/db/seed_reference.sql"));
   return new D1(db) as unknown as D1Database;

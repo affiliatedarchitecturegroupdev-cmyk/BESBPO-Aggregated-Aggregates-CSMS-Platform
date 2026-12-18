@@ -16,3 +16,6 @@
 {"at":"2026-12-18T09:08:37.880Z","action":"implement","task":"LND-002","note":"Dev-only scenario switch plus tests for approve, decline, no_record, blocked, timeout and duplicate accept","totals":{"files":203,"lines":11859}}
 {"at":"2026-12-18T09:08:37.910Z","action":"verify","task":"SEC-001","note":"53 unit/integration and 38 E2E pass; lint, typecheck, schemas and audit gates green","totals":{"files":203,"lines":11859}}
 {"at":"2026-12-18T09:16:23.269Z","action":"verify","task":"SEC-001","note":"Final gates green: lint, typecheck, 53 unit/integration, 38 E2E, build, schemas, secret scan, dependency audit","totals":{"files":203,"lines":11902}}
+{"at":"2026-12-18T14:06:59.416Z","action":"implement","task":"PAC-004","note":"30-day price lock expiry job, quote expiry rejection and tests","totals":{"files":205,"lines":12094}}
+{"at":"2026-12-18T14:06:59.451Z","action":"implement","task":"LND-005","note":"Every-minute polling with backoff, hourly reconciliation and order state sync","totals":{"files":205,"lines":12094}}
+{"at":"2026-12-18T14:06:59.484Z","action":"verify","task":"PAC-004,LND-005","note":"Final gates green: lint, typecheck, 57 unit/integration, 38 E2E, build, schemas, secret scan, dependency audit","totals":{"files":205,"lines":12094}}

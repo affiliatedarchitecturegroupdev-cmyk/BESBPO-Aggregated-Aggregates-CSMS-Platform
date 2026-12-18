@@ -4,6 +4,8 @@ import { applyUplift, computeFees, DEFAULT_CONFIG } from "@csms/fee-engine";
 import { signSession } from "@csms/shared/auth";
 import type { Env } from "../src/env.ts";
 import { app } from "../src/index.ts";
+import { runPriceLockExpiry } from "../src/jobs/price-lock.ts";
+import { runPolling, runReconciliation } from "../src/jobs/reconcile.ts";
 import { freshD1 } from "./d1-sqlite.ts";
 
 const SECRET = "test-secret";
@@ -468,4 +470,89 @@ test("a timeout after the lender accepted is reconciled, and a repeat accept is 
   const second = (await repeat.json()) as { loanRef: string; idempotent: boolean };
   assert.equal(second.idempotent, true);
   assert.equal(second.loanRef, first.loanRef);
+});
+
+test("expired price locks stop accepting orders and future locks stay open", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const lines = [{ productId: "tile", quantity: 200, labourInLoan: true }];
+  const quoteResponse = await app.request("/v1/quotes", json({ lines }, token), env);
+  assert.equal(quoteResponse.status, 201);
+  const quote = (await quoteResponse.json()) as { id: string };
+
+  const futureResponse = await app.request("/v1/quotes", json({ lines }, token), env);
+  assert.equal(futureResponse.status, 201);
+  const future = (await futureResponse.json()) as { id: string };
+
+  await env.DB.prepare("UPDATE quotes SET expires_at='2000-01-01T00:00:00.000Z' WHERE id=?").bind(quote.id).run();
+  const result = await runPriceLockExpiry(env, new Date("2026-12-18T10:00:00.000Z"));
+  assert.deepEqual(result, { checked: 1, expired: 1 });
+
+  const expired = await env.DB.prepare("SELECT status FROM quotes WHERE id=?").bind(quote.id).first<{ status: string }>();
+  const open = await env.DB.prepare("SELECT status FROM quotes WHERE id=?").bind(future.id).first<{ status: string }>();
+  assert.equal(expired?.status, "expired");
+  assert.equal(open?.status, "open");
+
+  const order = await app.request(
+    "/v1/orders",
+    json({ quoteId: quote.id, address: { line1: "12 Main Road", town: "Durban", province: "KZN" } }, token),
+    env,
+  );
+  assert.equal(order.status, 409);
+  assert.equal(((await order.json()) as { error: { code: string } }).error.code, "conflict");
+});
+
+test("hourly reconciliation rescues an order after a missed accept update", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(`/v1/loans/${order.orderRef}/start`, { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  await app.request(`/v1/loans/${order.orderRef}/bank-status`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const accept = await app.request(
+    `/v1/loans/${order.orderRef}/accept`,
+    json({ offerId: "MOCK-UNSECURED", termMonths: 36, insuranceAccepted: true }, token),
+    env,
+  );
+  assert.equal(accept.status, 200);
+
+  await env.DB.prepare("UPDATE loans SET state='accepted', next_poll_at='2099-01-01T00:00:00.000Z', poll_attempts=0 WHERE order_id=?")
+    .bind(order.id)
+    .run();
+  await env.DB.prepare("UPDATE orders SET state='credit_pending' WHERE id=?").bind(order.id).run();
+
+  const result = await runReconciliation(env, new Date("2026-12-18T10:05:00.000Z"));
+  assert.equal(result.checked, 1);
+  assert.equal(result.moved, 1);
+  assert.equal(result.ordersMoved, 1);
+
+  const detail = await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const body = (await detail.json()) as { order: { state: string }; loan: { state: string } };
+  assert.equal(body.order.state, "credit_approved");
+  assert.equal(body.loan.state, "loan_created");
+
+  const audits = await env.DB.prepare("SELECT action, detail_json FROM audit_log WHERE entity='order' AND entity_id=? ORDER BY at")
+    .bind(order.id)
+    .all<{ action: string; detail_json: string | null }>();
+  assert.ok(audits.results.some((row) => row.action === "order.transition" && row.detail_json?.includes("lender_reconciliation")));
+});
+
+test("polling backs off when the lender has no new state", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await app.request(`/v1/loans/${order.orderRef}/start`, { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  await app.request(`/v1/loans/${order.orderRef}/bank-status`, { headers: { authorization: `Bearer ${token}` } }, env);
+  await app.request(`/v1/loans/${order.orderRef}/offers`, { headers: { authorization: `Bearer ${token}` } }, env);
+  await env.DB.prepare("UPDATE loans SET next_poll_at=NULL, poll_attempts=0 WHERE order_id=?").bind(order.id).run();
+
+  const now = new Date("2026-12-18T10:10:00.000Z");
+  const result = await runPolling(env, now);
+  assert.equal(result.checked, 1);
+  assert.equal(result.moved, 0);
+
+  const loan = await env.DB.prepare("SELECT poll_attempts, next_poll_at FROM loans WHERE order_id=?")
+    .bind(order.id)
+    .first<{ poll_attempts: number; next_poll_at: string }>();
+  assert.equal(loan?.poll_attempts, 1);
+  assert.equal(loan?.next_poll_at, new Date(now.getTime() + 10_000).toISOString());
 });

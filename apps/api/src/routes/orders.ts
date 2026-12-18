@@ -39,7 +39,9 @@ export const orders = new Hono<AppBindings>()
       .first<{ id: string; status: string; total_cents: number; expires_at: string | null }>();
     if (!quote) return c.json(errorEnvelope("not_found", "quote not found", c.get("requestId")), 404);
     if (quote.status === "ordered") return c.json(errorEnvelope("conflict", "quote already ordered", c.get("requestId")), 409);
-    if (quote.expires_at && quote.expires_at < nowIso()) return c.json(errorEnvelope("conflict", "quote expired", c.get("requestId")), 409);
+    if (quote.status === "expired" || (quote.expires_at && quote.expires_at < nowIso())) {
+      return c.json(errorEnvelope("conflict", "quote expired", c.get("requestId")), 409);
+    }
     if (quote.total_cents < DEFAULT_CONFIG.minLoanCents || quote.total_cents > DEFAULT_CONFIG.maxLoanCents) {
       return c.json(errorEnvelope("invalid_request", "financed total must be between R30 000 and R400 000", c.get("requestId")), 400);
     }

@@ -40,6 +40,8 @@ One state machine, written as a transition table so an agent can generate and te
 
 **Polling.** Until Nedbank confirms webhooks exist, poll `getLoanStatus` every 10 seconds for the first two minutes, then every 2 minutes for 30 minutes, then every 30 minutes up to 48 hours. A separate reconciliation job runs hourly and compares every order that is not terminal with the lender's view, so a missed update cannot leave an order stuck. If webhooks are offered, they trigger the same status check; the rest of the system does not care which fired.
 
+The Worker implements this with two cron triggers: `* * * * *` polls loans whose `next_poll_at` has passed, and `0 * * * *` runs the full reconciliation without backoff. `poll_attempts` and `next_poll_at` hold the backoff state. A lender-confirmed `loan_created` moves the order to `credit_approved`; `declined` moves it to `credit_declined`.
+
 ## Rules
 
 - **Idempotency.** Every call carries a key built from `orderRef` and the method; repeating it never creates a second loan. `acceptOffer` is the one call that must never be retried blindly: after a timeout, check `getLoanStatus` first.
