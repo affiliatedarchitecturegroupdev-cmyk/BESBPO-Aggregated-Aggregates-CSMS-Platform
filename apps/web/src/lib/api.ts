@@ -20,14 +20,18 @@ export class ApiError extends Error {
   }
 }
 
-const baseUrl = (): string => import.meta.env.API_URL ?? "http://127.0.0.1:8787";
+export const apiBaseUrl = (): string => (import.meta.env.API_URL ?? "http://127.0.0.1:8787").replace(/\/$/, "");
+
+/** R2 objects are served by the API so the bucket never needs a public hostname. */
+export const assetUrl = (key: string | null | undefined): string | null =>
+  key ? `${apiBaseUrl()}/v1/catalogue/images/${key.split("/").map(encodeURIComponent).join("/")}` : null;
 
 export async function api<T>(path: string, init: RequestInit & { token?: string } = {}, timeoutMs = 2500): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const { token, headers, ...rest } = init;
   try {
-    const response = await fetch(`${baseUrl()}${path}`, {
+    const response = await fetch(`${apiBaseUrl()}${path}`, {
       ...rest,
       signal: controller.signal,
       headers: {

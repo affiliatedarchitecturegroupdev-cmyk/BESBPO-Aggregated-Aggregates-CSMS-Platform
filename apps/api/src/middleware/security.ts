@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { AppBindings, Env } from "../env.ts";
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const IMAGE_UPLOAD = /^\/v1\/catalogue\/(?:products|classes)\/[^/]+\/image$/;
 
 /** Response headers for a JSON API. The storefront and console set their own CSP. */
 export const securityHeaders: MiddlewareHandler<AppBindings> = async (c, next) => {
@@ -41,17 +42,21 @@ export const csrfGuard: MiddlewareHandler<AppBindings> = async (c, next) => {
     }
   }
   const contentType = c.req.header("content-type");
-  if (contentType && !/^application\/(?:[^;]+\+)?json\b/i.test(contentType)) {
+  const multipartUpload = IMAGE_UPLOAD.test(new URL(c.req.url).pathname) && /^multipart\/form-data\b/i.test(contentType ?? "");
+  if (contentType && !/^application\/(?:[^;]+\+)?json\b/i.test(contentType) && !multipartUpload) {
     return c.json(errorEnvelope("invalid_request", "writes must use application/json", reference), 415);
   }
   return next();
 };
 
-/** Caps request bodies so a hostile payload cannot exhaust isolate memory. */
-export const requestBodyLimit = bodyLimit({
-  maxSize: 64 * 1024,
-  onError: (c) => c.json(errorEnvelope("invalid_request", "request body too large", c.get("requestId")), 413),
-});
+/** Caps request bodies so a hostile payload cannot exhaust isolate memory. Images get a larger, route-scoped cap. */
+export const requestBodyLimit: MiddlewareHandler<AppBindings> = (c, next) => {
+  const maxSize = IMAGE_UPLOAD.test(new URL(c.req.url).pathname) ? 2 * 1024 * 1024 : 64 * 1024;
+  return bodyLimit({
+    maxSize,
+    onError: (ctx) => ctx.json(errorEnvelope("invalid_request", "request body too large", ctx.get("requestId")), 413),
+  })(c, next);
+};
 
 type Bucket = "general" | "search" | "poll" | "write";
 

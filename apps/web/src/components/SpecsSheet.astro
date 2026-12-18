@@ -19,7 +19,7 @@ const price = cardPrice(product);
 >
   <div class="sticky top-0 flex items-center justify-between border-b border-line bg-white px-4 py-3">
     <p class="font-mono text-[11px] uppercase tracking-wide text-slate">Product class · {product.className}</p>
-    <a href="/" class="btn-ghost min-h-[36px] px-3 text-sm" aria-label="Close specs">Close</a>
+    <a id="specs-close" href="/" class="btn-ghost px-3 text-sm" aria-label="Close specs">Close</a>
   </div>
   <div class="space-y-4 px-4 pt-4">
     <h2 id="specs-title" class="font-display text-2xl">{product.name}</h2>
@@ -48,7 +48,7 @@ const price = cardPrice(product);
       <label class="label flex-1" for="quantity">Quantity ({product.unit})
         <input id="quantity" name="quantity" type="number" min={Math.max(1, product.step)} step={product.step} value={Math.max(1, product.step)} class="field mt-1" />
       </label>
-      <label class="label flex items-center gap-2 pb-3 text-sm">
+      <label class="label flex min-h-[44px] items-center gap-2 pb-3 text-sm">
         <input type="checkbox" name="labour" value="1" checked /> Include labour
       </label>
       <button type="submit" class="btn-cta w-full">Add to cart</button>
@@ -79,3 +79,34 @@ const price = cardPrice(product);
     }
   </div>
 </section>
+
+<script>
+  const dialog = document.getElementById("specs");
+  const close = document.getElementById("specs-close");
+  if (dialog) {
+    for (const child of document.body.children) {
+      if (child.id !== "specs") child.setAttribute("inert", "");
+    }
+    close?.focus();
+    const focusables = () =>
+      Array.from(dialog.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter((item) => item instanceof HTMLElement);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        window.location.href = "/";
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+</script>

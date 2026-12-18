@@ -5,11 +5,12 @@ import CartStrip from "../components/CartStrip.astro";
 import ChatBubble from "../components/ChatBubble.astro";
 import EcosystemFooter from "../components/EcosystemFooter.astro";
 import Header from "../components/Header.astro";
+import MerchRail from "../components/MerchRail.astro";
 import ProductCard from "../components/ProductCard.astro";
 import SpecsSheet from "../components/SpecsSheet.astro";
 import Base from "../layouts/Base.astro";
 import { cartCount, priceCart, readCart } from "../lib/cart.ts";
-import { bundles, departments, getProduct, INDICATIVE_RATE_PERCENT, listProducts, marketing } from "../lib/catalogue.ts";
+import { bundles, departments, getProduct, getRails, INDICATIVE_RATE_PERCENT, listProducts, marketing } from "../lib/catalogue.ts";
 
 const url = Astro.url;
 const tab = url.searchParams.get("tab") ?? "timeline";
@@ -25,6 +26,17 @@ const cartPrice = count > 0 ? await priceCart(cart) : null;
 
 const catalogue = await listProducts({ ...(tab !== "timeline" && tab !== "all" ? { dept: tab } : {}), ...(q ? { q } : {}), limit: 36 });
 const detail = productId ? await getProduct(productId) : null;
+const recentCookie = Astro.cookies.get("csms_recent")?.value ?? "";
+let recent = recentCookie
+  .split(",")
+  .map((id) => id.trim())
+  .filter((id) => /^[a-z0-9_-]{1,40}$/i.test(id))
+  .slice(0, 8);
+if (detail) {
+  recent = [detail.product.id, ...recent.filter((id) => id !== detail.product.id)].slice(0, 8);
+  Astro.cookies.set("csms_recent", recent.join(","), { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+}
+const rails = await getRails(recent);
 
 const hero = {
   en: {
@@ -48,8 +60,8 @@ const tabs = [
 ---
 <Base>
   <Header cartCount={count} />
-  <main id="main" class="mx-auto max-w-6xl px-4 pb-8">
-    <section class="mt-3 overflow-x-auto" aria-label="How credit shopping works">
+  <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-8">
+    <section class="mt-3 overflow-x-auto" aria-label="How credit shopping works" tabindex="0">
       <div class="flex snap-x snap-mandatory gap-3">
         <article class="min-w-[85%] snap-start rounded-card bg-basalt p-5 text-limestone md:min-w-[420px]">
           <h1 class="font-display text-2xl leading-7">{hero.h}</h1>
@@ -77,7 +89,7 @@ const tabs = [
         tabs.map((item) => (
           <a
             href={`/?tab=${item.id}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
-            class:list={['chip whitespace-nowrap', tab === item.id ? 'border-basalt bg-basalt text-limestone' : '']}
+            class:list={['chip chip-action whitespace-nowrap', tab === item.id ? 'border-basalt bg-basalt text-limestone' : '']}
             aria-current={tab === item.id ? 'page' : undefined}
           >
             {item.label}
@@ -85,6 +97,8 @@ const tabs = [
         ))
       }
     </nav>
+
+    {rails.length > 0 && <section aria-label="Merchandising">{rails.map((rail) => <MerchRail rail={rail} />)}</section>}
 
     <div class="masonry mt-4">
       {

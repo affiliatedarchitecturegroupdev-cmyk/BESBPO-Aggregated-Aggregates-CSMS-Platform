@@ -10,7 +10,13 @@ import { freshD1 } from "./d1-sqlite.ts";
 
 const SECRET = "test-secret";
 
-const makeEnv = (): Env => ({ DB: freshD1(), LENDER: "mock", SESSION_SECRET: SECRET, ENVIRONMENT: "test" });
+const makeEnv = (overrides: Partial<Env> = {}): Env => ({
+  DB: freshD1(),
+  LENDER: "mock",
+  SESSION_SECRET: SECRET,
+  ENVIRONMENT: "test",
+  ...overrides,
+});
 const customerToken = () => signSession({ sub: "cust_1", role: "customer", email: "customer@example.com", name: "Test Customer" }, SECRET);
 const staffToken = (role: "agent" | "manager" | "finance" | "mgmt" | "qs") =>
   signSession({ sub: `staff_${role}`, role, email: `${role}@example.com` }, SECRET);
@@ -555,4 +561,127 @@ test("polling backs off when the lender has no new state", async () => {
     .first<{ poll_attempts: number; next_poll_at: string }>();
   assert.equal(loan?.poll_attempts, 1);
   assert.equal(loan?.next_poll_at, new Date(now.getTime() + 10_000).toISOString());
+});
+
+class FakeR2 {
+  store = new Map<string, { bytes: ArrayBuffer; contentType: string }>();
+  async put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown> {
+    this.store.set(key, { bytes: value, contentType: options?.httpMetadata?.contentType ?? "application/octet-stream" });
+    return {};
+  }
+  async get(key: string): Promise<unknown> {
+    const item = this.store.get(key);
+    if (!item) return null;
+    return {
+      body: item.bytes,
+      size: item.bytes.byteLength,
+      httpMetadata: { contentType: item.contentType },
+      httpEtag: '"test"',
+    };
+  }
+  async delete(key: string): Promise<void> {
+    this.store.delete(key);
+  }
+}
+
+const imageForm = (type = "image/png") => {
+  const form = new FormData();
+  form.set("image", new File([new Uint8Array([137, 80, 78, 71])], "sample.png", { type }));
+  return form;
+};
+
+test("merchandising rails are driven by rows and cover best sellers, new arrivals, budget and recent views", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  await createOrder(env, token, [{ productId: "ibr", quantity: 60, labourInLoan: true }]);
+
+  const response = await app.request("/v1/catalogue/rails?recent=tile,brick", {}, env);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as { items: { id: string; kind: string; title: string; items: { id: string }[] }[] };
+  const kinds = body.items.map((rail) => rail.kind);
+  assert.ok(kinds.includes("best_sellers"));
+  assert.ok(kinds.includes("new_arrivals"));
+  assert.equal(kinds.filter((kind) => kind === "budget").length, 2);
+  assert.ok(kinds.includes("recently_viewed"));
+
+  const best = body.items.find((rail) => rail.kind === "best_sellers");
+  assert.equal(best?.items[0]?.id, "ibr");
+  const recent = body.items.find((rail) => rail.kind === "recently_viewed");
+  assert.deepEqual(
+    recent?.items.map((item) => item.id),
+    ["tile", "brick"],
+  );
+
+  await env.DB.prepare("UPDATE merchandising_rails SET title='Team picks' WHERE id='rail_best'").run();
+  const renamed = (await (await app.request("/v1/catalogue/rails", {}, env)).json()) as { items: { title: string }[] };
+  assert.ok(renamed.items.some((rail) => rail.title === "Team picks"));
+});
+
+test("product and class images upload to R2, serve back, and fall back by class", async () => {
+  const assets = new FakeR2();
+  const env = makeEnv({ ASSETS: assets as unknown as R2Bucket });
+  const manager = await staffToken("manager");
+  const mgmt = await staffToken("mgmt");
+
+  const classUpload = await app.request(
+    "/v1/catalogue/classes/c010/image",
+    { method: "POST", headers: { authorization: `Bearer ${mgmt}` }, body: imageForm() },
+    env,
+  );
+  assert.equal(classUpload.status, 201);
+  const classKey = ((await classUpload.json()) as { imageKey: string }).imageKey;
+  assert.match(classKey, /^classes\/c010\//);
+
+  const fallback = (await (await app.request("/v1/catalogue/products/brick", {}, env)).json()) as {
+    imageKey: string | null;
+    classImageKey: string;
+  };
+  assert.equal(fallback.imageKey, null);
+  assert.equal(fallback.classImageKey, classKey);
+
+  const productUpload = await app.request(
+    "/v1/catalogue/products/brick/image",
+    { method: "POST", headers: { authorization: `Bearer ${manager}` }, body: imageForm() },
+    env,
+  );
+  assert.equal(productUpload.status, 201);
+  const productKey = ((await productUpload.json()) as { imageKey: string }).imageKey;
+  assert.match(productKey, /^products\/brick\//);
+
+  const image = await app.request(`/v1/catalogue/images/${productKey}`, {}, env);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.equal(image.headers.get("cross-origin-resource-policy"), "cross-origin");
+  assert.equal((await image.arrayBuffer()).byteLength, 4);
+
+  const auditRow = await env.DB.prepare("SELECT action FROM audit_log WHERE action='product.image_updated'").first<{ action: string }>();
+  assert.equal(auditRow?.action, "product.image_updated");
+});
+
+test("image upload validates storage, file type and permissions", async () => {
+  const manager = await staffToken("manager");
+  const noStorage = makeEnv();
+  const missing = await app.request(
+    "/v1/catalogue/products/tile/image",
+    { method: "POST", headers: { authorization: `Bearer ${manager}` }, body: imageForm() },
+    noStorage,
+  );
+  assert.equal(missing.status, 503);
+
+  const assets = new FakeR2();
+  const env = makeEnv({ ASSETS: assets as unknown as R2Bucket });
+  const badType = await app.request(
+    "/v1/catalogue/products/tile/image",
+    { method: "POST", headers: { authorization: `Bearer ${manager}` }, body: imageForm("text/plain") },
+    env,
+  );
+  assert.equal(badType.status, 415);
+
+  const finance = await staffToken("finance");
+  const forbidden = await app.request(
+    "/v1/catalogue/products/tile/image",
+    { method: "POST", headers: { authorization: `Bearer ${finance}` }, body: imageForm() },
+    env,
+  );
+  assert.equal(forbidden.status, 403);
 });

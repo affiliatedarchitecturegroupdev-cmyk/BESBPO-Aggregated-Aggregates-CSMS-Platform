@@ -1,10 +1,40 @@
 import { errorEnvelope } from "@csms/shared";
 import { Hono } from "hono";
-import { mapProduct, type ProductRow } from "../db.ts";
-import type { AppBindings } from "../env.ts";
+import { audit, mapProduct, type ProductRow } from "../db.ts";
+import type { AppBindings, Env } from "../env.ts";
+import { loadRails } from "../merchandising.ts";
+import { actor, requireAction, requireManagement } from "../middleware/auth.ts";
 
 interface ProductWithSpecs extends ProductRow {
   specs?: { label: string; value: string }[];
+}
+
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+async function readImage(c: Parameters<typeof actor>[0]): Promise<{ bytes: ArrayBuffer; ext: string; contentType: string } | Response> {
+  const form = await c.req.parseBody();
+  const file = form.image;
+  if (!(file instanceof File)) {
+    return c.json(errorEnvelope("invalid_request", "image file is required", c.get("requestId")), 400);
+  }
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) return c.json(errorEnvelope("invalid_request", "image must be JPEG, PNG, WebP or AVIF", c.get("requestId")), 415);
+  if (file.size > MAX_IMAGE_BYTES) {
+    return c.json(errorEnvelope("invalid_request", "image must be 2 MB or smaller", c.get("requestId")), 413);
+  }
+  return { bytes: await file.arrayBuffer(), ext, contentType: file.type };
+}
+
+async function storeImage(env: Env, key: string, bytes: ArrayBuffer, contentType: string): Promise<boolean> {
+  if (!env.ASSETS) return false;
+  await env.ASSETS.put(key, bytes, { httpMetadata: { contentType } });
+  return true;
 }
 
 export const catalogue = new Hono<AppBindings>()
@@ -30,7 +60,7 @@ export const catalogue = new Hono<AppBindings>()
       const like = `%${q}%`;
       args.push(like, like, like);
     }
-    const sql = `SELECT p.*, c.name AS class_name FROM products p JOIN product_classes c ON c.id=p.class_id
+    const sql = `SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id
       WHERE ${where.join(" AND ")} ORDER BY p.department, p.name LIMIT ? OFFSET ?`;
     const rows = await c.env.DB.prepare(sql)
       .bind(...args, limit, offset)
@@ -48,7 +78,7 @@ export const catalogue = new Hono<AppBindings>()
   .get("/products/:id", async (c) => {
     const id = c.req.param("id");
     const row = await c.env.DB.prepare(
-      "SELECT p.*, c.name AS class_name FROM products p JOIN product_classes c ON c.id=p.class_id WHERE p.id=? AND p.active=1",
+      "SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id WHERE p.id=? AND p.active=1",
     )
       .bind(id)
       .first<ProductWithSpecs>();
@@ -59,7 +89,7 @@ export const catalogue = new Hono<AppBindings>()
         .bind(id)
         .all<{ label: string; value: string }>(),
       c.env.DB.prepare(
-        `SELECT p.*, c.name AS class_name FROM product_relations r
+        `SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM product_relations r
          JOIN products p ON p.id=r.related_id JOIN product_classes c ON c.id=p.class_id
          WHERE r.product_id=? AND p.active=1 LIMIT 8`,
       )
@@ -67,4 +97,78 @@ export const catalogue = new Hono<AppBindings>()
         .all<ProductRow>(),
     ]);
     return c.json({ ...mapProduct(row), specs: specs.results, related: related.results.map(mapProduct) });
+  })
+  .get("/rails", async (c) => {
+    const recent = (c.req.query("recent") ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => /^[a-z0-9_-]{1,40}$/i.test(id))
+      .slice(0, 8);
+    return c.json({ items: await loadRails(c.env.DB, recent) });
+  })
+  .get("/images/*", async (c) => {
+    const key = c.req.path.slice(c.req.path.indexOf("/images/") + "/images/".length);
+    if (!/^(?:products|classes)\/[a-z0-9_-]+\/[a-z0-9-]+\.(?:jpg|png|webp|avif)$/i.test(key) || key.includes("..")) {
+      return c.json(errorEnvelope("not_found", "image not found", c.get("requestId")), 404);
+    }
+    const object = await c.env.ASSETS?.get(key);
+    if (!object) return c.json(errorEnvelope("not_found", "image not found", c.get("requestId")), 404);
+    const headers = new Headers({
+      "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
+      "cache-control": "public, max-age=86400, immutable",
+      "content-length": String(object.size),
+      "cross-origin-resource-policy": "cross-origin",
+    });
+    if (object.httpEtag) headers.set("etag", object.httpEtag);
+    return new Response(object.body, { headers });
+  })
+  .post("/products/:id/image", requireAction("image"), async (c) => {
+    const id = c.req.param("id");
+    const existing = await c.env.DB.prepare("SELECT id, image_key FROM products WHERE id=?")
+      .bind(id)
+      .first<{ id: string; image_key: string | null }>();
+    if (!existing) return c.json(errorEnvelope("not_found", "product not found", c.get("requestId")), 404);
+    const image = await readImage(c);
+    if (image instanceof Response) return image;
+    const key = `products/${id}/${crypto.randomUUID()}.${image.ext}`;
+    if (!(await storeImage(c.env, key, image.bytes, image.contentType))) {
+      return c.json(errorEnvelope("internal_error", "image storage is not configured", c.get("requestId")), 503);
+    }
+    await c.env.DB.prepare("UPDATE products SET image_key=? WHERE id=?").bind(key, id).run();
+    if (existing.image_key) await c.env.ASSETS?.delete(existing.image_key);
+    const who = actor(c);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "product.image_updated",
+      entity: "product",
+      entityId: id,
+      detail: { imageKey: key },
+    });
+    return c.json({ imageKey: key }, 201);
+  })
+  .post("/classes/:id/image", requireManagement, async (c) => {
+    const id = c.req.param("id");
+    const existing = await c.env.DB.prepare("SELECT id, image_key FROM product_classes WHERE id=?")
+      .bind(id)
+      .first<{ id: string; image_key: string | null }>();
+    if (!existing) return c.json(errorEnvelope("not_found", "class not found", c.get("requestId")), 404);
+    const image = await readImage(c);
+    if (image instanceof Response) return image;
+    const key = `classes/${id}/${crypto.randomUUID()}.${image.ext}`;
+    if (!(await storeImage(c.env, key, image.bytes, image.contentType))) {
+      return c.json(errorEnvelope("internal_error", "image storage is not configured", c.get("requestId")), 503);
+    }
+    await c.env.DB.prepare("UPDATE product_classes SET image_key=? WHERE id=?").bind(key, id).run();
+    if (existing.image_key) await c.env.ASSETS?.delete(existing.image_key);
+    const who = actor(c);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "class.image_updated",
+      entity: "product_class",
+      entityId: id,
+      detail: { imageKey: key },
+    });
+    return c.json({ imageKey: key }, 201);
   });

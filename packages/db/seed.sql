@@ -201,3 +201,6 @@ INSERT OR IGNORE INTO product_relations(product_id,related_id) VALUES('paint','r
 INSERT OR IGNORE INTO product_relations(product_id,related_id) VALUES('panel','inv');
 INSERT OR IGNORE INTO product_relations(product_id,related_id) VALUES('panel','batt');
 INSERT OR IGNORE INTO product_relations(product_id,related_id) VALUES('panel','mount');
+
+-- Deterministic demo dates so new-arrival rails are meaningful before real launch data exists.
+UPDATE products SET created_at = datetime('2026-12-01', '+' || (rowid % 17) || ' days') WHERE created_at IS NULL;

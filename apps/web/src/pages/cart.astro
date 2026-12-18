@@ -22,7 +22,7 @@ const rows = [
 ---
 <Base title="Your cart — Aggregated Aggregates Credit">
   <Header cartCount={count} />
-  <main id="main" class="mx-auto max-w-3xl px-4 pb-10">
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
     <h1 class="mt-5 font-display text-2xl">Your project cart</h1>
     <p class="small mt-1">Every price below is calculated on the server by the fee engine. The browser only displays it.</p>
 
@@ -113,7 +113,7 @@ const rows = [
               </a>
             </div>
             <form method="post" action="/api/cart/clear" class="mt-3">
-              <button type="submit" class="text-sm text-slate underline">Empty the cart</button>
+              <button type="submit" class="inline-flex min-h-[44px] items-center text-sm text-slate underline">Empty the cart</button>
             </form>
           </section>
         </>

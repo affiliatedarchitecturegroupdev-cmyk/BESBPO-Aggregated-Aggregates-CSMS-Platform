@@ -30,6 +30,8 @@ export const ORDER_TRANSITIONS: Record<OrderState, readonly OrderState[]> = {
 export const canMoveOrder = (from: OrderState, to: OrderState): boolean => ORDER_TRANSITIONS[from].includes(to);
 
 export const PRICE_LOCK_DAYS = 30;
+export const INDICATIVE_RATE_PERCENT = 14.75;
+export const INDICATIVE_TERM_MONTHS = 48;
 export const isQuoteLocked = (quotedAtMs: number, nowMs: number): boolean => nowMs - quotedAtMs <= PRICE_LOCK_DAYS * 86_400_000;
 
 export type Role = "agent" | "manager" | "finance" | "mgmt" | "qs";
@@ -50,12 +52,13 @@ export type Action =
   | "validate"
   | "validate_final"
   | "suspend"
-  | "price";
+  | "price"
+  | "image";
 
 /** Mirrors the console prototype. Funds-received recording ('funds_received') is deliberately NOT here: see canRecordFunds. */
 export const ROLE_ACTIONS: Record<Role, readonly Action[]> = {
-  agent: ["view", "note", "nudge", "invoice", "cash"],
-  manager: ["view", "note", "nudge", "invoice", "cash", "status", "approveeft", "assign", "moderate", "ads", "pay_approve"],
+  agent: ["view", "note", "nudge", "invoice", "cash", "image"],
+  manager: ["view", "note", "nudge", "invoice", "cash", "status", "approveeft", "assign", "moderate", "ads", "pay_approve", "image"],
   finance: ["view", "note", "prepareeft", "payprepare"],
   mgmt: [
     "view",
@@ -72,6 +75,7 @@ export const ROLE_ACTIONS: Record<Role, readonly Action[]> = {
     "moderate",
     "suspend",
     "price",
+    "image",
   ],
   qs: ["view", "note", "validate", "validate_final"],
 };

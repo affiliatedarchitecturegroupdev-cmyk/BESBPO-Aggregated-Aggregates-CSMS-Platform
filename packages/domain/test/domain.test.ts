@@ -31,6 +31,8 @@ test("two-person payment rule", () => {
   assert.equal(canApprovePayment("manager", "u2", "u1"), true);
   assert.equal(canApprovePayment("finance", "u2", "u1"), false);
   assert.equal(can("qs", "validate_final"), true);
+  assert.equal(can("agent", "image"), true);
+  assert.equal(can("finance", "image"), false);
 });
 test("price lock is 30 days", () => {
   const d = 86_400_000;
