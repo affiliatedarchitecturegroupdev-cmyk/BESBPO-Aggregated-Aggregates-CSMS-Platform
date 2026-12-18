@@ -68,6 +68,9 @@ pnpm test              # fee engine, domain tables, shared schemas, API integrat
 pnpm typecheck         # every workspace package and app (astro check for apps)
 pnpm lint              # biome
 pnpm build             # production build of web and console
+pnpm schemas:check     # fail if generated Zod drifts from docs/specs/openapi.yaml
+pnpm e2e               # Playwright: customer finance journey, staff console, visual baselines
+pnpm e2e:update        # refresh visual baselines after an intended UI change
 pnpm metrics           # snapshot files and LoC into .metrics/snapshots and docs/DEVELOPMENT_METRICS.md
 pnpm progress          # regenerate docs/PROGRESS.md from the backlog and status CSV
 pnpm loc               # quick file/LoC table by extension
@@ -82,4 +85,4 @@ pnpm loc               # quick file/LoC table by extension
 
 ## Not done yet (highlights)
 
-Nedbank sandbox adapter (LND-003, blocked on the bank contract), Supabase Auth and 2FA, price-lock job, notifications (email and WhatsApp), supplier onboarding, remaining legal pages and cookie consent, rate limits and CSP, Playwright journeys, accessibility audit. See `docs/PROGRESS.md` for the live list.
+Nedbank sandbox adapter (LND-003, blocked on the bank contract), Supabase Auth and 2FA, price-lock job, notifications (email and WhatsApp), supplier onboarding, remaining legal pages and cookie consent, rate limits and CSP, accessibility audit. Cloudflare projects and deploys are blocked on `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (FND-002); the templates and scripts are ready in `infra/cloudflare`. See `docs/PROGRESS.md` for the live list.

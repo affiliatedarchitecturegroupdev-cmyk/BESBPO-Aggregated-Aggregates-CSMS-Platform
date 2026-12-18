@@ -1,11 +1,11 @@
 id,status,started_at,completed_at,pr,actual_files,actual_loc,notes
 FND-001,done,,2026-12-18,,,,"Monorepo, workspaces, biome, CI-ready scripts"
-FND-002,in_progress,,,,,,Local wrangler config; dev/staging/prod projects not created yet
+FND-002,blocked,2026-12-18,,,,,"Templates, bootstrap/deploy scripts, manual workflow and dry-run deploy ready; needs CLOUDFLARE_API_TOKEN/ACCOUNT_ID to create D1/KV/R2 and deploy dev/staging/prod"
 FND-003,done,,2026-12-18,,,,"Migrations 0001-0002, idempotent seeds, db:reset script"
-FND-004,in_progress,,,,,,Zod schemas in packages/shared; not generated from openapi.yaml
+FND-004,done,2026-12-18,2026-12-18,,,,openapi.yaml v0.2.0 (30 schemas) generates Zod via tools/generate-schemas.mjs; schemas:check in CI; contract tests added
 FND-005,done,,2026-12-18,,,,packages/design-tokens with Tailwind preset
 FND-006,done,,2026-12-18,,,,Request-id structured logging in apps/api
-FND-007,todo,,,,,,No Playwright harness yet
+FND-007,done,2026-12-18,2026-12-18,,,,"Playwright: customer checkout E2E, staff console smoke, 11 visual reference screens; e2e job in CI"
 FND-008,done,,2026-12-18,,,,"app_settings table, admin settings API and console form"
 CAT-001,done,,2026-12-18,,,,"Products/classes API, department filter, search, specs"
 CAT-002,in_progress,,,,,,LIKE search only; typo tolerance pending

@@ -30,6 +30,14 @@ Typecheck and tests pass; new behaviour has tests; screens match `design/wirefra
 3. Open a PR using `agents/pr-template.md`. Stop at the human gate.
 4. If the spec and prototype disagree, the spec wins; if the spec is silent, ask the product owner in the PR, do not guess.
 
+## Toolchain and gates
+
+- Node 22 + pnpm 10 (use `corepack pnpm` if `pnpm` is not on PATH). `pnpm dev` runs API, storefront and console together.
+- Run before every PR: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm schemas:check`, `pnpm build`, `pnpm e2e`.
+- The OpenAPI file is the contract. Edit `docs/specs/openapi.yaml`, run `pnpm schemas:generate`, commit the generated file; `schemas:check` fails on drift.
+- Playwright starts all three apps and resets the local D1 database. Visual baselines are in `e2e/visual.spec.ts-snapshots`; refresh only with `pnpm e2e:update` and explain the change in the PR.
+- Cloudflare: templates live in `infra/cloudflare`. `pnpm cf:bootstrap` needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `pnpm deploy:dev|staging|production` deploys after bootstrap. The manual deploy workflow is `.github/workflows/deploy.yml`.
+
 ## Where truth lives
 
 | Question | File |

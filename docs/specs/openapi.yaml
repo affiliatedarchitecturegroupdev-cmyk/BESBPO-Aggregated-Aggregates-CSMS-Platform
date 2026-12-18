@@ -1,33 +1,395 @@
 openapi: 3.1.0
-info: { title: CSMS API, version: 0.1.0, description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money." }
-servers: [{ url: https://api.credit.aggregated.besbpo.co.za }]
+info:
+  title: CSMS API
+  version: 0.2.0
+  description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
+servers:
+  - url: https://api.credit.aggregated.besbpo.co.za
 components:
-  securitySchemes: { customerJwt: { type: http, scheme: bearer }, staffJwt: { type: http, scheme: bearer, description: "Staff hostname only, 2FA enforced" } }
+  securitySchemes:
+    customerJwt:
+      type: http
+      scheme: bearer
+    staffJwt:
+      type: http
+      scheme: bearer
+      description: "Staff hostname only, 2FA enforced"
   schemas:
-    Error: { type: object, required: [error], properties: { error: { type: object, required: [code], properties: { code: { type: string, enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, lender_unavailable, internal_error] }, message: { type: string }, reference: { type: string } } } } }
-    Cents: { type: integer, minimum: 0, description: "Amount in cents" }
-    PriceLine: { type: object, required: [productId, quantity, labourInLoan], properties: { productId: { type: string }, quantity: { type: integer, minimum: 1 }, labourInLoan: { type: boolean } } }
-    FeeBreakdown: { type: object, properties: { materialsCents: { $ref: '#/components/schemas/Cents' }, labourCents: { $ref: '#/components/schemas/Cents' }, surchargeCents: { $ref: '#/components/schemas/Cents' }, consultationFeeCents: { $ref: '#/components/schemas/Cents' }, orchestrationFeeCents: { $ref: '#/components/schemas/Cents' }, totalCents: { $ref: '#/components/schemas/Cents' }, limit: { type: string, enum: [ok, below_minimum, above_maximum, empty] } } }
-    OrderState: { type: string, enum: [draft, quoted, credit_pending, credit_approved, funds_received, suppliers_ordered, in_delivery, delivered, closed, credit_declined, cancelled, unwinding] }
-    LoanState: { type: string, enum: [draft, intent_created, bank_checked, offers_ready, accepted, loan_created, funds_received, unwinding, closed, declined, abandoned, failed] }
+    ErrorCode:
+      type: string
+      enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, lender_unavailable, internal_error]
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message: { type: string }
+            reference: { type: string }
+    Cents:
+      type: integer
+      minimum: 0
+      description: "Amount in cents"
+    OrderState:
+      type: string
+      enum: [draft, quoted, credit_pending, credit_approved, funds_received, suppliers_ordered, in_delivery, delivered, closed, credit_declined, cancelled, unwinding]
+    LoanState:
+      type: string
+      enum: [draft, intent_created, bank_checked, offers_ready, accepted, loan_created, funds_received, unwinding, closed, declined, abandoned, failed]
+    StaffRole:
+      type: string
+      enum: [agent, manager, finance, mgmt, qs]
+    FeeLimit:
+      type: string
+      enum: [ok, below_minimum, above_maximum, empty]
+    DeliveryMethod:
+      type: string
+      enum: [delivery, collect]
+    LabourMode:
+      type: string
+      enum: [inside_loan, paid_separately]
+    QuoteStatus:
+      type: string
+      enum: [open, locked, expired, ordered]
+    SurchargeMode:
+      type: string
+      enum: [flat, tiered]
+    PriceLine:
+      type: object
+      required: [productId, quantity, labourInLoan]
+      properties:
+        productId: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 10000 }
+        labourInLoan: { type: boolean }
+    PriceRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/PriceLine' }
+        surchargeMode: { $ref: '#/components/schemas/SurchargeMode' }
+        upliftPercent: { type: number, minimum: 0, maximum: 100 }
+    FeeBreakdown:
+      type: object
+      required: [materialsCents, labourCents, surchargeBaseCents, surchargeCents, consultationFeeCents, subtotalCents, orchestrationFeeCents, totalCents, surchargeEffectivePercent, limit]
+      properties:
+        materialsCents: { $ref: '#/components/schemas/Cents' }
+        labourCents: { $ref: '#/components/schemas/Cents' }
+        surchargeBaseCents: { $ref: '#/components/schemas/Cents' }
+        surchargeCents: { $ref: '#/components/schemas/Cents' }
+        consultationFeeCents: { $ref: '#/components/schemas/Cents' }
+        subtotalCents: { $ref: '#/components/schemas/Cents' }
+        orchestrationFeeCents: { $ref: '#/components/schemas/Cents' }
+        totalCents: { $ref: '#/components/schemas/Cents' }
+        surchargeEffectivePercent: { type: number }
+        limit: { $ref: '#/components/schemas/FeeLimit' }
+    PricedLine:
+      type: object
+      required: [productId, name, unit, quantity, unitPriceCents, lineCents, labourInLoan]
+      properties:
+        productId: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        quantity: { type: integer }
+        unitPriceCents: { $ref: '#/components/schemas/Cents' }
+        lineCents: { $ref: '#/components/schemas/Cents' }
+        labourInLoan: { type: boolean }
+    PriceResponse:
+      type: object
+      required: [lines, breakdown]
+      properties:
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/PricedLine' }
+        breakdown: { $ref: '#/components/schemas/FeeBreakdown' }
+    Address:
+      type: object
+      required: [line1, town, province]
+      properties:
+        line1: { type: string, minLength: 3, maxLength: 120 }
+        suburb: { type: string, maxLength: 80 }
+        town: { type: string, minLength: 2, maxLength: 80 }
+        province: { type: string, minLength: 2, maxLength: 60 }
+        postalCode: { type: string, maxLength: 10 }
+    QuoteCreate:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: '#/components/schemas/PriceLine' }
+        labourMode: { $ref: '#/components/schemas/LabourMode' }
+    Customer:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+        name: { type: string, maxLength: 120 }
+        mobile: { type: string, maxLength: 30 }
+    OrderCreate:
+      type: object
+      required: [quoteId, address]
+      properties:
+        quoteId: { type: string, minLength: 1 }
+        address: { $ref: '#/components/schemas/Address' }
+        deliveryMethod:
+          allOf: [{ $ref: '#/components/schemas/DeliveryMethod' }]
+          default: delivery
+        referrerCode: { type: string, maxLength: 40 }
+        customer: { $ref: '#/components/schemas/Customer' }
+    TransitionRequest:
+      type: object
+      required: [to]
+      properties:
+        to: { $ref: '#/components/schemas/OrderState' }
+    UnwindInput:
+      type: object
+      required: [materialsPaidToSuppliersCents, unspentFundsCents, returnableSharePercent, handlingFeePercent, resaleRecoveryPercent, cancellationPenaltyCents]
+      properties:
+        materialsPaidToSuppliersCents: { $ref: '#/components/schemas/Cents' }
+        unspentFundsCents: { $ref: '#/components/schemas/Cents' }
+        returnableSharePercent: { type: number, minimum: 0, maximum: 100 }
+        handlingFeePercent: { type: number, minimum: 0, maximum: 100 }
+        resaleRecoveryPercent: { type: number, minimum: 0, maximum: 100 }
+        cancellationPenaltyCents: { $ref: '#/components/schemas/Cents' }
+    OfferAccept:
+      type: object
+      required: [offerId, termMonths, insuranceAccepted]
+      properties:
+        offerId: { type: string, minLength: 1 }
+        termMonths: { type: integer, minimum: 6, maximum: 72 }
+        insuranceAccepted: { type: boolean }
+    FundsReceived:
+      type: object
+      required: [amountCents, bankReference]
+      properties:
+        amountCents: { type: integer, minimum: 1 }
+        bankReference: { type: string, minLength: 1, maxLength: 80 }
+    SupplierPaymentPrepare:
+      type: object
+      required: [supplierOrderId, amountCents, dueBy]
+      properties:
+        supplierOrderId: { type: string, minLength: 1 }
+        amountCents: { type: integer, minimum: 1 }
+        dueBy: { type: string, minLength: 1 }
+    SupplierPaymentApprove:
+      type: object
+      required: [paymentId]
+      properties:
+        paymentId: { type: string, minLength: 1 }
+    SettingsWrite:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 80 }
+        value: {}
+    Product:
+      type: object
+      required: [id, classId, name, unit, step, basePriceCents, heavy, pargoEligible, department]
+      properties:
+        id: { type: string }
+        classId: { type: string }
+        className: { type: string }
+        supplierId: { type: [string, 'null'] }
+        name: { type: string }
+        spec: { type: [string, 'null'] }
+        unit: { type: string }
+        step: { type: integer }
+        basePriceCents: { $ref: '#/components/schemas/Cents' }
+        heavy: { type: boolean }
+        pargoEligible: { type: boolean }
+        department: { type: string }
+        imageKey: { type: [string, 'null'] }
+    Quote:
+      type: object
+      required: [id, status, labourMode, breakdown, lockedAt, expiresAt, createdAt]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/QuoteStatus' }
+        labourMode: { $ref: '#/components/schemas/LabourMode' }
+        breakdown: { $ref: '#/components/schemas/FeeBreakdown' }
+        lockedAt: { type: [string, 'null'] }
+        expiresAt: { type: [string, 'null'] }
+        createdAt: { type: string }
+    OrderSummary:
+      type: object
+      required: [id, orderRef, state, totalCents, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orderRef: { type: string }
+        state: { $ref: '#/components/schemas/OrderState' }
+        totalCents: { $ref: '#/components/schemas/Cents' }
+        createdAt: { type: string }
+        updatedAt: { type: string }
 paths:
-  /health: { get: { summary: Liveness, responses: { '200': { description: ok } } } }
-  /v1/catalogue/products: { get: { summary: List products, parameters: [{ name: dept, in: query, schema: { type: string } }], responses: { '200': { description: items } } } }
-  /v1/catalogue/products/{id}: { get: { summary: Product detail incl. spec rows and related, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: product }, '404': { description: not found } } } }
+  /health:
+    get:
+      summary: Liveness
+      responses:
+        '200': { description: ok }
+  /v1/catalogue/products:
+    get:
+      summary: List products
+      parameters:
+        - { name: dept, in: query, schema: { type: string } }
+      responses:
+        '200': { description: items }
+  /v1/catalogue/products/{id}:
+    get:
+      summary: Product detail incl. spec rows and related
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: product }
+        '404': { description: not found }
   /v1/quotes/price:
-    post: { summary: Stateless pricing via fee engine, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [lines], properties: { lines: { type: array, items: { $ref: '#/components/schemas/PriceLine' } }, surchargeMode: { type: string, enum: [flat, tiered] }, upliftPercent: { type: number } } } } } }, responses: { '200': { description: breakdown, content: { application/json: { schema: { $ref: '#/components/schemas/FeeBreakdown' } } } } } }
-  /v1/quotes: { post: { summary: Create and lock a quote (30-day price lock), security: [{ customerJwt: [] }], responses: { '201': { description: locked quote } } } }
-  /v1/orders: { post: { summary: Create order from locked quote, security: [{ customerJwt: [] }], responses: { '201': { description: order with orderRef } } } }
-  /v1/orders/{id}/transition: { post: { summary: Move order state (409 if illegal), responses: { '200': { description: ok }, '409': { description: conflict } } } }
-  /v1/orders/{ref}/cancel-estimate: { post: { summary: Unwind estimate (policy draft), responses: { '200': { description: estimate } } } }
-  /v1/loans/{orderId}/start: { post: { summary: Consent then create lender intent; money guard first, responses: { '200': { description: lenderRef } } } }
-  /v1/loans/{orderId}/bank-status: { get: { responses: { '200': { description: status flags } } } }
-  /v1/loans/{orderId}/offers: { get: { summary: All offers; terms 6 to 72 months always returned for display, responses: { '200': { description: offers } } } }
-  /v1/loans/{orderId}/offer-detail: { get: { parameters: [{ name: term, in: query, schema: { type: integer, minimum: 6, maximum: 72 } }], responses: { '200': { description: detail } } } }
-  /v1/loans/{orderId}/accept: { post: { summary: Never retried blindly; check status after timeout, responses: { '200': { description: loan reference } } } }
-  /v1/loans/{orderId}/status: { get: { responses: { '200': { description: state } } } }
-  /v1/webhooks/lender: { post: { summary: Only if Nedbank offers webhooks; triggers the same status check as polling, responses: { '202': { description: accepted } } } }
-  /v1/admin/applications: { get: { security: [{ staffJwt: [] }], summary: Applications queue, responses: { '200': { description: items } } } }
-  /v1/admin/orders/{id}/funds-received: { post: { security: [{ staffJwt: [] }], summary: Manager or management only; matched to lender payment, responses: { '200': { description: recorded }, '403': { description: forbidden } } } }
-  /v1/admin/supplier-payments: { post: { security: [{ staffJwt: [] }], summary: Prepare payment; approval by a different person, responses: { '201': { description: prepared } } } }
-  /v1/admin/settings: { put: { security: [{ staffJwt: [] }], summary: Management only; audited, responses: { '200': { description: saved } } } }
+    post:
+      summary: Stateless pricing via fee engine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceRequest' }
+      responses:
+        '200':
+          description: breakdown
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceResponse' }
+  /v1/quotes:
+    post:
+      summary: Create and lock a quote (30-day price lock)
+      security: [{ customerJwt: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteCreate' }
+      responses:
+        '201':
+          description: locked quote
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+  /v1/orders:
+    post:
+      summary: Create order from locked quote
+      security: [{ customerJwt: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderCreate' }
+      responses:
+        '201':
+          description: order with orderRef
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderSummary' }
+  /v1/orders/{id}/transition:
+    post:
+      summary: Move order state (409 if illegal)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200': { description: ok }
+        '409': { description: conflict }
+  /v1/orders/{ref}/cancel-estimate:
+    post:
+      summary: Unwind estimate (policy draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnwindInput' }
+      responses:
+        '200': { description: estimate }
+  /v1/loans/{orderId}/start:
+    post:
+      summary: Consent then create lender intent; money guard first
+      responses:
+        '200': { description: lenderRef }
+  /v1/loans/{orderId}/bank-status:
+    get:
+      responses:
+        '200': { description: status flags }
+  /v1/loans/{orderId}/offers:
+    get:
+      summary: All offers; terms 6 to 72 months always returned for display
+      responses:
+        '200': { description: offers }
+  /v1/loans/{orderId}/offer-detail:
+    get:
+      parameters:
+        - { name: term, in: query, schema: { type: integer, minimum: 6, maximum: 72 } }
+      responses:
+        '200': { description: detail }
+  /v1/loans/{orderId}/accept:
+    post:
+      summary: Never retried blindly; check status after timeout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferAccept' }
+      responses:
+        '200': { description: loan reference }
+  /v1/loans/{orderId}/status:
+    get:
+      responses:
+        '200': { description: state }
+  /v1/webhooks/lender:
+    post:
+      summary: Only if Nedbank offers webhooks; triggers the same status check as polling
+      responses:
+        '202': { description: accepted }
+  /v1/admin/applications:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Applications queue
+      responses:
+        '200': { description: items }
+  /v1/admin/orders/{id}/funds-received:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Manager or management only; matched to lender payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FundsReceived' }
+      responses:
+        '200': { description: recorded }
+        '403': { description: forbidden }
+  /v1/admin/supplier-payments:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Prepare payment; approval by a different person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierPaymentPrepare' }
+      responses:
+        '201': { description: prepared }
+  /v1/admin/settings:
+    put:
+      security: [{ staffJwt: [] }]
+      summary: Management only; audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsWrite' }
+      responses:
+        '200': { description: saved }

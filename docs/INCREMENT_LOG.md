@@ -8,6 +8,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 | 1 | 2026-12-18 | Live API wiring, dev secret fallback, supplier seeds, tracking model | FND-003, SUP-001, SUP-002, CON-003, SUP-003, LND-002 | 166 | 9,602 | +3 | +691 | 14 pass | Storefront and console now read the live API. Added `ENVIRONMENT` and dev-only session fallback, seeded suppliers, made seeds idempotent, added `docs/PROGRESS.md`, `docs/DEVELOPMENT_METRICS.md`, `docs/AGENTIC_DEVELOPMENT.md` and `tools/dev-metrics.mjs`, `tools/progress.mjs`. |
 | 2 | 2026-12-18 | Financed-amount guard, lint gate green, API test | ORD-001, QA-001 | 166 | 9,634 | 0 | +32 | 15 pass (5 shared, 10 API) | Orders reject financed totals outside R30 000–R400 000 with a reference. Biome scoped to source and made green. |
 
+| 3 | 2026-12-18 | Contract-first schemas, Cloudflare deploy pipeline, Playwright E2E + visual baselines | FND-002, FND-004, FND-007, QA-001 | 187 | 10,736 | +21 | +1,102 | 46 unit + 14 E2E pass | `docs/specs/openapi.yaml` v0.2.0 (30 schemas) generates Zod via `tools/generate-schemas.mjs`; `schemas:check` guards drift. `infra/cloudflare` templates + bootstrap/deploy scripts; manual deploy workflow. Playwright covers the customer finance journey, manager/management console and 11 visual reference screens. Metrics now count E2E, infra and CI. FND-002 blocked on Cloudflare credentials. |
+
 ## How to add a row
 
 1. Finish and verify the task.

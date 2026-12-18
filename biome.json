@@ -49,7 +49,8 @@
       "!**/.wrangler/**",
       "!**/.astro/**",
       "!**/dist/**",
-      "!**/node_modules/**"
+      "!**/node_modules/**",
+      "!**/generated/**"
     ]
   },
   "vcs": {

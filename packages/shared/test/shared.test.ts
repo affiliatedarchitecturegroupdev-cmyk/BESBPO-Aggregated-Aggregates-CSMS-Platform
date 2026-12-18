@@ -1,7 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bearerToken, signSession, verifySession } from "../src/auth.ts";
-import { errorEnvelope, orderCreateSchema, parse, priceRequestSchema } from "../src/index.ts";
+import {
+  ERROR_CODE_VALUES,
+  ERROR_CODES,
+  errorEnvelope,
+  errorEnvelopeSchema,
+  LOAN_STATE_VALUES,
+  LOAN_STATES,
+  ORDER_STATE_VALUES,
+  ORDER_STATES,
+  orderCreateSchema,
+  parse,
+  priceRequestSchema,
+  ROLES,
+  STAFF_ROLE_VALUES,
+} from "../src/index.ts";
 
 test("price request accepts a valid cart and rejects a fractional quantity", () => {
   const ok = parse(priceRequestSchema, { lines: [{ productId: "tile", quantity: 2, labourInLoan: true }] });
@@ -34,4 +48,29 @@ test("session token round-trips and is bound to the secret", async () => {
 test("expired session is rejected", async () => {
   const token = await signSession({ sub: "cust-1", role: "customer" }, "secret", -1);
   assert.deepEqual(await verifySession(token, "secret"), { ok: false, reason: "expired" });
+});
+
+test("generated enums match the API contract", () => {
+  assert.deepEqual(ERROR_CODES, [...ERROR_CODE_VALUES]);
+  assert.deepEqual(ORDER_STATES, [...ORDER_STATE_VALUES]);
+  assert.deepEqual(LOAN_STATES, [...LOAN_STATE_VALUES]);
+  assert.deepEqual(ROLES, [...STAFF_ROLE_VALUES]);
+});
+
+test("generated order schema defaults delivery and rejects a bad email", () => {
+  const base = {
+    quoteId: "q_1",
+    address: { line1: "12 Main Road", town: "Durban", province: "KZN" },
+  };
+  const accepted = orderCreateSchema.safeParse(base);
+  assert.equal(accepted.success, true);
+  if (accepted.success) assert.equal(accepted.data.deliveryMethod, "delivery");
+
+  const rejected = orderCreateSchema.safeParse({ ...base, customer: { email: "not-an-email" } });
+  assert.equal(rejected.success, false);
+});
+
+test("generated error envelope only accepts contract error codes", () => {
+  assert.equal(errorEnvelopeSchema.safeParse({ error: { code: "conflict" } }).success, true);
+  assert.equal(errorEnvelopeSchema.safeParse({ error: { code: "teapot" } }).success, false);
 });
