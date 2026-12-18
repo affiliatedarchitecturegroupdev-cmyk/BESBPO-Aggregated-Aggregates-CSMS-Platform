@@ -1,0 +1,218 @@
+{
+  "at": "2026-12-18T14:06:44.363Z",
+  "label": "Increment 5: price lock expiry and lender polling",
+  "commit": "cce8951",
+  "branch": "main",
+  "totals": {
+    "files": 205,
+    "lines": 12094
+  },
+  "byArea": {
+    "API": {
+      "files": 25,
+      "lines": 2268,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 21,
+          "lines": 2198
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 60,
+      "lines": 3021,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".astro": {
+          "files": 36,
+          "lines": 1992
+        },
+        ".ts": {
+          "files": 16,
+          "lines": 859
+        },
+        ".js": {
+          "files": 1,
+          "lines": 23
+        },
+        ".css": {
+          "files": 1,
+          "lines": 87
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 25,
+      "lines": 1236,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 7,
+          "lines": 177
+        },
+        ".astro": {
+          "files": 11,
+          "lines": 948
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 31,
+      "lines": 1804,
+      "byExt": {
+        ".sql": {
+          "files": 5,
+          "lines": 358
+        },
+        ".json": {
+          "files": 12,
+          "lines": 403
+        },
+        ".ts": {
+          "files": 12,
+          "lines": 1009
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 13,
+      "lines": 936,
+      "byExt": {
+        ".mjs": {
+          "files": 11,
+          "lines": 781
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 7,
+      "lines": 301,
+      "byExt": {
+        ".ts": {
+          "files": 7,
+          "lines": 301
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 271,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 182
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 34,
+      "lines": 2188,
+      "byExt": {
+        ".md": {
+          "files": 29,
+          "lines": 1350
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 310
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 395
+        }
+      }
+    }
+  }
+}

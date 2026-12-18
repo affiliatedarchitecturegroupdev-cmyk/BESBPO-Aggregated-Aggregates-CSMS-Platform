@@ -1,10 +1,9 @@
+import { PRICE_LOCK_DAYS } from "@csms/domain";
 import { errorEnvelope, parse, priceRequestSchema, quoteCreateSchema } from "@csms/shared";
 import { Hono } from "hono";
 import { newId, nowIso, upsertUser } from "../db.ts";
 import type { AppBindings } from "../env.ts";
 import { priceLines } from "../pricing.ts";
-
-const PRICE_LOCK_DAYS = 30;
 
 export const quotes = new Hono<AppBindings>()
   .post("/price", async (c) => {

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppBindings, Env } from "./env.ts";
-import { runReconciliation } from "./jobs/reconcile.ts";
+import { runPriceLockExpiry } from "./jobs/price-lock.ts";
+import { runPolling, runReconciliation } from "./jobs/reconcile.ts";
 import { attachSession } from "./middleware/auth.ts";
 import { errorHandler } from "./middleware/errors.ts";
 import { requestId } from "./middleware/request-id.ts";
@@ -32,11 +33,16 @@ app.route("/v1/dev", dev);
 app.notFound((c) => c.json({ error: { code: "not_found", reference: c.get("requestId") } }, 404));
 app.onError(errorHandler);
 
+export async function runScheduledJobs(env: Env, cron = "") {
+  const [quotes, loans] = await Promise.all([runPriceLockExpiry(env), cron === "0 * * * *" ? runReconciliation(env) : runPolling(env)]);
+  return { quotes, loans };
+}
+
 export default {
   fetch: app.fetch,
-  // Hourly reconciliation of every non-terminal loan against the lender's view (decision D17).
-  scheduled: (_event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
-    ctx.waitUntil(runReconciliation(env));
+  // Every-minute polling with backoff; the top-of-hour run reconciles every non-terminal loan (D17).
+  scheduled: (event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
+    ctx.waitUntil(runScheduledJobs(env, event.cron));
   },
 };
 
