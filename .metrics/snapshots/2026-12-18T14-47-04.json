@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-18T14:38:41.761Z",
+  "at": "2026-12-18T14:47:04.631Z",
   "label": "Increment 6: catalogue imagery, merchandising rails, accessibility",
-  "commit": "fd13698",
-  "branch": "main",
+  "commit": "0370551",
+  "branch": "feat/cat-003-005-web-009",
   "totals": {
     "files": 209,
-    "lines": 12860
+    "lines": 12864
   },
   "byArea": {
     "API": {
@@ -152,11 +152,11 @@
     },
     "E2E": {
       "files": 8,
-      "lines": 425,
+      "lines": 429,
       "byExt": {
         ".ts": {
           "files": 8,
-          "lines": 425
+          "lines": 429
         }
       }
     },

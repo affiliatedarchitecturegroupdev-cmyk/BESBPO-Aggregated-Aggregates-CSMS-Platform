@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  // Remote fonts make baselines depend on Google Fonts availability; block them so layout is deterministic.
+  await page.route(/fonts\.(?:googleapis|gstatic)\.com/, (route) => route.abort());
+});
+
 const snap = async (page: Page, name: string) => {
   await page.locator("h1").first().waitFor();
   await page.waitForLoadState("networkidle");
