@@ -1,0 +1,32 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base title="Support — Aggregated Aggregates Credit">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Talk to a person</h1>
+    <p class="small mt-2">
+      The WhatsApp assistant answers order questions and hands you to the sales desk. The WhatsApp Business account is awaiting Meta approval, so the
+      button is not live yet. Until then use the order lookup and the sales desk.
+    </p>
+    <div class="card mt-4 space-y-3 p-4">
+      <a href="/orders/lookup" class="btn-seam w-full">Look up an order</a>
+      <a href="/coverage" class="btn-ghost w-full">Check delivery coverage</a>
+      <a href="https://aggregated.besbpo.co.za" target="_blank" rel="noopener" class="btn-ghost w-full">Contact the group</a>
+    </div>
+    <p class="small mt-4">
+      Never send your ID number, bank statements or payslips to CSMS. Nedbank collects what it needs inside its own secure application.
+    </p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

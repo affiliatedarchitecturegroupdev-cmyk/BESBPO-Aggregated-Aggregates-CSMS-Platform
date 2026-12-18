@@ -1,0 +1,16 @@
+---
+interface Props {
+  cartCount?: number;
+}
+const { cartCount = 0 } = Astro.props;
+---
+<a
+  href="/support"
+  class:list={['fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-seam text-limestone shadow-lg', cartCount > 0 ? 'bottom-[136px] md:bottom-16' : 'bottom-[84px] md:bottom-16']}
+  aria-label="Chat with the WhatsApp assistant"
+>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.5A9 9 0 1 1 21 12z" />
+    <path d="M8 10h8M8 14h5" />
+  </svg>
+</a>

@@ -1,0 +1,79 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+if (!token) return Astro.redirect("/account");
+const session = await readSession(Astro.cookies);
+
+interface OrderSummary {
+  id: string;
+  orderRef: string;
+  state: string;
+  totalCents: number;
+  createdAt: string;
+}
+let items: OrderSummary[] = [];
+let error = "";
+try {
+  items = (await api<{ items: OrderSummary[] }>("/v1/orders", { token }, 5000)).items;
+} catch (cause) {
+  error = cause instanceof ApiError ? cause.message : "The order service is not reachable.";
+}
+const labels: Record<string, string> = {
+  quoted: "Quoted",
+  credit_pending: "Credit check",
+  credit_approved: "Credit approved",
+  funds_received: "Funds received",
+  suppliers_ordered: "Suppliers ordered",
+  in_delivery: "In delivery",
+  delivered: "Delivered",
+  closed: "Closed",
+  credit_declined: "Declined",
+  cancelled: "Cancelled",
+  unwinding: "Unwinding",
+};
+---
+<Base title="Your orders — Aggregated Aggregates Credit" noindex>
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Your orders</h1>
+    <p class="small mt-1">{session?.email}</p>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+    {
+      items.length === 0 && !error ? (
+        <div class="card mt-4 p-4">
+          <p class="font-display text-lg">No orders yet.</p>
+          <a href="/" class="btn-seam mt-3">Start a project</a>
+        </div>
+      ) : (
+        <ul class="mt-4 space-y-2">
+          {items.map((order) => (
+            <li class="card p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="mono text-sm">{order.orderRef}</p>
+                  <p class="small">{new Date(order.createdAt).toLocaleDateString('en-ZA')} · {labels[order.state] ?? order.state}</p>
+                </div>
+                <p class="money">{formatRand(order.totalCents)}</p>
+              </div>
+              <a href={`/orders/${order.orderRef}`} class="btn-ghost mt-3 w-full text-sm">Open order</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+function fresh(): DatabaseSync {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys=ON");
+  db.exec(read("../migrations/0001_init.sql"));
+  db.exec(read("../migrations/0002_specs_coverage_delivery.sql"));
+  db.exec(read("../seed.sql"));
+  db.exec(read("../seed_reference.sql"));
+  return db;
+}
+
+const count = (db: DatabaseSync, sql: string): number => Number((db.prepare(sql).get() as { n: number }).n);
+
+test("migrations and seed produce the full sample catalogue", () => {
+  const db = fresh();
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM products"), 115);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM product_classes"), 65);
+  assert.ok(count(db, "SELECT COUNT(*) AS n FROM product_specs") > 10);
+  assert.ok(count(db, "SELECT COUNT(*) AS n FROM product_relations") > 10);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM coverage_towns"), 9);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM templates"), 7);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM suppliers"), 3);
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM settings"), 4);
+  db.close();
+});
+
+test("money is stored as integer cents and products keep their department", () => {
+  const db = fresh();
+  const row = db.prepare("SELECT base_price_cents, department FROM products WHERE id='tile'").get() as {
+    base_price_cents: number;
+    department: string;
+  };
+  assert.equal(row.base_price_cents, 18900);
+  assert.equal(row.department, "decor");
+  db.close();
+});
+
+test("a product cannot reference a missing class", () => {
+  const db = fresh();
+  assert.throws(() =>
+    db.prepare("INSERT INTO products(id,class_id,name,unit,base_price_cents,department) VALUES('x','nope','X','each',100,'bm')").run(),
+  );
+  db.close();
+});
+
+function minimalOrder(db: DatabaseSync): void {
+  db.exec(`
+    INSERT INTO users(id,auth_id,email,created_at) VALUES('u1','u1','u1@example.com','2026-12-17T00:00:00Z');
+    INSERT INTO users(id,auth_id,email,created_at) VALUES('u2','u2','u2@example.com','2026-12-17T00:00:00Z');
+    INSERT INTO quotes(id,user_id,materials_cents,labour_cents,surcharge_cents,consultation_fee_cents,orchestration_fee_cents,total_cents,fee_config_json,created_at)
+      VALUES('q1','u1',1000,0,80,59900,0,60980,'{}','2026-12-17T00:00:00Z');
+    INSERT INTO orders(id,order_ref,quote_id,user_id,state,total_cents,created_at,updated_at)
+      VALUES('o1','AA-20261217-AAAAA','q1','u1','credit_approved',60980,'2026-12-17T00:00:00Z','2026-12-17T00:00:00Z');
+    INSERT INTO suppliers(id,legal_name) VALUES('s1','Supplier');
+    INSERT INTO supplier_orders(id,order_id,supplier_id,amount_cents) VALUES('so1','o1','s1',50000);
+  `);
+}
+
+test("two-person rule is enforced by the database, not only the API", () => {
+  const db = fresh();
+  minimalOrder(db);
+  db.prepare(
+    "INSERT INTO supplier_payments(id,supplier_order_id,amount_cents,prepared_by,due_by) VALUES('p1','so1',50000,'u1','2026-12-18T00:00:00Z')",
+  ).run();
+  assert.throws(() => db.prepare("UPDATE supplier_payments SET approved_by='u1' WHERE id='p1'").run());
+  db.prepare("UPDATE supplier_payments SET approved_by='u2' WHERE id='p1'").run();
+  const row = db.prepare("SELECT approved_by FROM supplier_payments WHERE id='p1'").get() as { approved_by: string };
+  assert.equal(row.approved_by, "u2");
+  db.close();
+});
+
+test("loan terms outside 6 to 72 months are rejected", () => {
+  const db = fresh();
+  minimalOrder(db);
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO loans(id,order_id,amount_cents,term_months,created_at,updated_at) VALUES('l1','o1',60980,5,'2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare(
+    "INSERT INTO loans(id,order_id,amount_cents,term_months,created_at,updated_at) VALUES('l2','o1',60980,72,'2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
+  ).run();
+  assert.equal(count(db, "SELECT COUNT(*) AS n FROM loans WHERE term_months=72"), 1);
+  db.close();
+});

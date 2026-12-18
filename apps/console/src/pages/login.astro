@@ -1,0 +1,76 @@
+---
+import "@csms/design-tokens/tokens.css";
+import "../styles/console.css";
+import type { SessionClaims } from "@csms/shared/auth";
+import { field } from "../lib/http.ts";
+import { readSession, writeSession } from "../lib/session.ts";
+
+const existing = await readSession(Astro.cookies);
+if (existing && existing.role !== "customer") return Astro.redirect("/");
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const email = field(form, "email", 160).toLowerCase();
+  const role = field(form, "role", 20);
+  const roles = ["agent", "manager", "finance", "mgmt", "qs"];
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !roles.includes(role)) return Astro.redirect("/login?error=1");
+  const claims: SessionClaims = { sub: `staff_${role}`, role: role as SessionClaims["role"], email };
+  await writeSession(Astro.cookies, claims);
+  return Astro.redirect("/");
+}
+const error = Astro.url.searchParams.get("error");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sign in — CSMS console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="grid min-h-screen place-items-center px-4">
+    <main class="w-full max-w-md">
+      <div class="mb-5 flex items-center gap-2">
+        <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="15" y="2" width="10" height="6" fill="#C08A34"></rect>
+          <rect x="12" y="9.5" width="16" height="6" fill="#1C1B1A"></rect>
+          <rect x="9" y="17" width="22" height="6" fill="#1C1B1A"></rect>
+          <rect x="6" y="24.5" width="28" height="6" fill="#1C1B1A"></rect>
+          <rect x="3" y="32" width="34" height="6" fill="#1C1B1A"></rect>
+        </svg>
+        <div>
+          <h1 class="font-display text-xl">CSMS console</h1>
+          <p class="font-mono text-[11px] uppercase tracking-wide text-slate">Staff only</p>
+        </div>
+      </div>
+      <form method="post" class="card space-y-3 p-4">
+        {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter a valid email and role.</p>}
+        <div>
+          <label class="label" for="email">Work email</label>
+          <input id="email" name="email" type="email" class="field" required autocomplete="email" />
+        </div>
+        <div>
+          <label class="label" for="role">Demo role</label>
+          <select id="role" name="role" class="field" required>
+            <option value="agent">Agent</option>
+            <option value="manager">Sales manager</option>
+            <option value="finance">Finance</option>
+            <option value="mgmt">Management</option>
+            <option value="qs">Quantity surveyor</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary w-full">Enter the console</button>
+        <p class="small text-[12px] text-slate">
+          DEMO ONLY: this role picker exists so the screens can be tested. Production uses Supabase Auth with roles set by management (task AUTH-001).
+          Permissions are still enforced by the API, not by this picker.
+        </p>
+      </form>
+    </main>
+  </body>
+</html>

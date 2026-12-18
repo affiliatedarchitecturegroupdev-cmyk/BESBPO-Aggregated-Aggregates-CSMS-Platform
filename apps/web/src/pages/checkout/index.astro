@@ -1,0 +1,70 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import CheckoutSteps from "../../components/CheckoutSteps.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
+import { field } from "../../lib/http.ts";
+import { ensureCustomer } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+if (count === 0) return Astro.redirect("/cart");
+
+const error = Astro.url.searchParams.get("error");
+const details = readCheckout(Astro.cookies);
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const email = field(form, "email", 160).toLowerCase();
+  const name = field(form, "name", 80);
+  const mobile = field(form, "mobile", 20);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return Astro.redirect("/checkout?error=email");
+  if (name.length < 2) return Astro.redirect("/checkout?error=name");
+  await ensureCustomer(Astro.cookies, email, name);
+  writeCheckout(Astro.cookies, { ...details, email, name, mobile });
+  return Astro.redirect("/checkout/delivery");
+}
+---
+<Base title="Checkout — contact details">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Checkout affordability</h1>
+    <CheckoutSteps step={1} />
+    <p class="small mt-3">We need an email to send the order and the Nedbank application link. We do not ask for an ID number, bank details or payslips.</p>
+
+    {
+      error && (
+        <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
+          {error === 'email' ? 'Enter a valid email address.' : error === 'name' ? 'Enter your full name.' : 'Please start the checkout again.'}
+        </p>
+      )
+    }
+
+    <form method="post" class="card mt-4 space-y-4 p-4">
+      <div>
+        <label class="label" for="name">Full name</label>
+        <input id="name" name="name" class="field" autocomplete="name" required minlength="2" value={details.name} />
+      </div>
+      <div>
+        <label class="label" for="email">Email</label>
+        <input id="email" name="email" type="email" class="field" autocomplete="email" required value={details.email} />
+      </div>
+      <div>
+        <label class="label" for="mobile">Mobile (optional, for delivery updates)</label>
+        <input id="mobile" name="mobile" type="tel" class="field" autocomplete="tel" inputmode="tel" value={details.mobile} />
+      </div>
+      <button type="submit" class="btn-cta w-full">Continue to delivery</button>
+      <p class="small">
+        By continuing you agree to the <a href="/terms-and-conditions" class="underline">terms and conditions</a> and the
+        <a href="/privacy-policy" class="underline">privacy policy</a>.
+      </p>
+    </form>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

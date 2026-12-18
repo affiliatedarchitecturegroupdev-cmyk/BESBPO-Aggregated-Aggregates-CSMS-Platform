@@ -1,0 +1,139 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import CheckoutSteps from "../../components/CheckoutSteps.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { CART_COOKIE, cartCount, readCart } from "../../lib/cart.ts";
+import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+interface OrderDetail {
+  order: { orderRef: string; state: string; totalCents: number; deliveryMethod: string };
+  lines: { description: string; quantity: number; unit_price_cents: number; line_cents: number }[];
+  loan: { state: string; amount_cents: number } | null;
+}
+
+const details = readCheckout(Astro.cookies);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+if (!details.orderRef || !token) return Astro.redirect("/checkout");
+
+let error = "";
+let detail: OrderDetail | null = null;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const offerRaw = String(form.get("offer") ?? "");
+  const insuranceAccepted = form.get("insurance") === "1";
+  let offerId = details.offerId;
+  let termMonths = details.term;
+
+  if (offerRaw) {
+    const [rawId = "", rawTerm = ""] = offerRaw.split(":");
+    const parsedTerm = Number(rawTerm);
+    if (!rawId || !Number.isInteger(parsedTerm) || parsedTerm < 6 || parsedTerm > 72) {
+      error = "Choose a term to continue.";
+    } else {
+      offerId = rawId;
+      termMonths = parsedTerm;
+      writeCheckout(Astro.cookies, { ...details, offerId, term: termMonths });
+    }
+  }
+
+  if (!error && !offerId) {
+    error = "Choose a term first.";
+  } else if (!error && !insuranceAccepted) {
+    if (offerRaw) return Astro.redirect("/checkout/review");
+    error = "Accept the insurance terms to continue.";
+  } else if (!error) {
+    try {
+      await api(`/v1/loans/${details.orderRef}/accept`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ offerId, termMonths, insuranceAccepted: true }),
+      });
+      writeCheckout(Astro.cookies, { ...details, offerId, term: termMonths, insurance: true });
+      Astro.cookies.delete(CART_COOKIE, { path: "/" });
+      return Astro.redirect(`/orders/${details.orderRef}?placed=1`);
+    } catch (cause) {
+      error =
+        cause instanceof ApiError
+          ? `${cause.message}${cause.reference ? ` (reference ${cause.reference})` : ""}`
+          : "The credit service is not reachable. Your order is saved; try again from the order page.";
+    }
+  }
+}
+
+try {
+  detail = await api<OrderDetail>(`/v1/orders/${details.orderRef}`, { token }, 5000);
+} catch (cause) {
+  if (!error) error = cause instanceof ApiError ? cause.message : "Could not load the order summary.";
+}
+---
+<Base title="Checkout — review and accept">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Review and accept</h1>
+    <CheckoutSteps step={4} />
+
+    {
+      error && (
+        <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
+          {error}
+        </p>
+      )
+    }
+
+    {
+      detail && (
+        <>
+          <section class="card mt-4 p-4">
+            <p class="small">Order {detail.order.orderRef}</p>
+            <p class="money mt-1 text-2xl">{formatRand(detail.order.totalCents)}</p>
+            <p class="small mt-1">{detail.order.deliveryMethod === 'collect' ? 'Collect from the branch' : 'Delivered to site'}</p>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">What you are financing</h2>
+            <ul class="mt-2 divide-y divide-line">
+              {detail.lines.map((line) => (
+                <li class="flex justify-between gap-3 py-2">
+                  <span class="text-sm">
+                    {line.description} <span class="small">× {line.quantity}</span>
+                  </span>
+                  <span class="mono">{formatRand(line.line_cents)}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="small mt-3">
+              The consultation fee, project surcharge and orchestration fee are already inside the total. Your Nedbank agreement lists the rate,
+              instalment, initiation fee and insurance separately.
+            </p>
+          </section>
+
+          <form method="post" class="card mt-4 space-y-3 p-4">
+            <input type="hidden" name="offer" value={`${details.offerId}:${details.term}`} />
+            <p class="text-sm">Chosen term: <b>{details.term} months</b>. <a href="/checkout/offers" class="underline">Change term</a></p>
+            <label class="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="insurance" value="1" required class="mt-1" />
+              <span>I have read the insurance summary and accept that credit life insurance is included in the Nedbank offer.</span>
+            </label>
+            <button type="submit" class="btn-cta w-full">Accept and place the order</button>
+            <p class="small">
+              By accepting you enter a credit agreement with Nedbank, not with CSMS. CSMS places the supplier orders and pays suppliers within 24 hours of
+              funds received.
+            </p>
+          </form>
+        </>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

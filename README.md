@@ -1,0 +1,85 @@
+# CSMS — Credit Social Media Sales platform
+
+Aggregated Aggregates (Besbpo Group Pty Ltd) · `credit.aggregated.besbpo.co.za`
+
+A Nedbank-financed, card-based, credit-only shopping app for building materials, home improvement and installed projects. Customers build a project, see an indicative instalment, choose a Nedbank term, accept an offer and track the order. Staff run applications, funds, supplier payments, reports and settings from a separate console.
+
+## What is in the repo
+
+| Path | Purpose | Stack |
+| --- | --- | --- |
+| `apps/api` | Catalogue, pricing, quotes, orders, loans, supplier payments, admin, webhooks | Hono on Cloudflare Workers, D1, R2, KV |
+| `apps/web` | Customer storefront and checkout | Astro 5 (SSR) + Tailwind |
+| `apps/console` | Staff console (separate host in production) | Astro 5 (SSR) + Tailwind |
+| `packages/fee-engine` | The only place money is computed: uplift, surcharges, instalments | TypeScript, golden vectors |
+| `packages/domain` | Order and loan state machines, roles and permissions | TypeScript |
+| `packages/shared` | Zod request/response schemas, error codes, signed sessions | TypeScript |
+| `packages/lender-port` | `LenderPort` contract and mock lender | TypeScript |
+| `packages/db` | D1 migrations and sample seeds | SQL |
+| `docs` | Specs, backlog, progress, metrics, legal drafts, quality | Markdown |
+
+## Run it locally
+
+Requires Node 22.18+, pnpm 10, and network access for the first install.
+
+```bash
+pnpm install
+pnpm db:reset          # apply migrations, seed catalogue and reference data (idempotent)
+pnpm dev:api           # http://localhost:8787  (/health, /v1/*)
+pnpm dev:web           # http://localhost:4321
+pnpm dev:console       # http://localhost:4322
+```
+
+The storefront calls the API through `PUBLIC_API_BASE` (default `http://localhost:8787`). If the API is unreachable the home page falls back to the bundled catalogue and says so.
+
+The API reads `SESSION_SECRET` from Cloudflare secrets in production. In development it falls back to `dev-only-change-me` when `ENVIRONMENT` is not `production`, matching the web app. Set `SESSION_SECRET` as a Wrangler secret before any deployed environment.
+
+Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).
+
+## Customer journey (implemented)
+
+1. Feed at `/` with departments, search, specs sheet, indicative monthly estimate and bundle recipes.
+2. Cart at `/cart`: quantity, labour inside the loan or paid separately, fee breakdown from the fee engine.
+3. Checkout: `/checkout` (contact) → `/checkout/delivery` → `/checkout/offers` (creates quote, order and mock loan intent) → `/checkout/review` (term, insurance, funds statement) → `/orders/[ref]`.
+4. Order page: timeline, accepted offer and cancellation estimate. `/orders/lookup` finds an order by reference for the signed-in customer.
+5. Account, coverage checker, projects, templates, rewards, support and four draft legal pages.
+
+## Staff journey (implemented)
+
+- `/login` → dashboard with pipeline counts.
+- `/applications` queue; `/orders` list and `/orders/[id]` detail.
+- Funds received: sales manager or management only (CON-003).
+- Supplier orders and supplier payments: finance prepares, a different manager approves (SUP-003).
+- `/reports` for pipeline, funds and payment exposure; `/settings` management-only writes; `/audit` trail.
+
+## Rules that must not break
+
+1. Money is integer cents and only `packages/fee-engine` computes it.
+2. No identity documents, FICA data, card numbers or customer bank details are stored or logged.
+3. The lender is reached only through `LenderPort`. Never retry `acceptOffer` blindly; check `getLoanStatus` first.
+4. Every staff mutation writes `audit_log`.
+5. Legal copy is a draft until a South African attorney signs it off (`DRAFT: legal review`).
+6. Sample prices, rates and suppliers are samples, not facts.
+
+## Quality and tracking
+
+```bash
+pnpm test              # fee engine, domain tables, shared schemas, API integration tests
+pnpm typecheck         # every workspace package and app (astro check for apps)
+pnpm lint              # biome
+pnpm build             # production build of web and console
+pnpm metrics           # snapshot files and LoC into .metrics/snapshots and docs/DEVELOPMENT_METRICS.md
+pnpm progress          # regenerate docs/PROGRESS.md from the backlog and status CSV
+pnpm loc               # quick file/LoC table by extension
+```
+
+- Backlog: `docs/specs/backlog-tasks.csv` (86 tasks, P0–P3).
+- Status: `docs/specs/backlog-status.csv` (done / in_progress / blocked / todo with notes).
+- Progress: `docs/PROGRESS.md` (generated).
+- Growth: `docs/DEVELOPMENT_METRICS.md` (generated, one row per increment).
+- Increment history: `docs/INCREMENT_LOG.md`.
+- Method: `docs/AGENTIC_DEVELOPMENT.md` and `AGENTS.md`.
+
+## Not done yet (highlights)
+
+Nedbank sandbox adapter (LND-003, blocked on the bank contract), Supabase Auth and 2FA, price-lock job, notifications (email and WhatsApp), supplier onboarding, remaining legal pages and cookie consent, rate limits and CSP, Playwright journeys, accessibility audit. See `docs/PROGRESS.md` for the live list.

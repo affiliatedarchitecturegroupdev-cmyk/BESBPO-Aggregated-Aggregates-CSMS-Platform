@@ -1,0 +1,43 @@
+{
+  "name": "csms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @csms/api dev",
+    "dev:web": "pnpm --filter @csms/web dev",
+    "dev:console": "pnpm --filter @csms/console dev",
+    "build": "pnpm --filter @csms/web build && pnpm --filter @csms/console build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "biome check apps packages tools",
+    "format": "biome format --write apps packages tools",
+    "db:migrate": "pnpm --filter @csms/api exec wrangler d1 migrations apply csms --local",
+    "db:seed": "pnpm --filter @csms/api exec wrangler d1 execute csms --local --file ../../packages/db/seed.sql && pnpm --filter @csms/api exec wrangler d1 execute csms --local --file ../../packages/db/seed_reference.sql",
+    "db:reset": "pnpm db:migrate && pnpm db:seed",
+    "loc": "node tools/count-loc.mjs",
+    "manifest": "node tools/manifest.mjs",
+    "metrics": "node tools/dev-metrics.mjs snapshot",
+    "metrics:report": "node tools/dev-metrics.mjs report",
+    "progress": "node tools/progress.mjs",
+    "increment:make": "node tools/make-increment.mjs",
+    "increment:apply": "node tools/apply-increment.mjs",
+    "action": "node tools/log-action.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2",
+    "@types/node": "^26.6.12",
+    "typescript": "^5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "workerd"
+    ]
+  }
+}

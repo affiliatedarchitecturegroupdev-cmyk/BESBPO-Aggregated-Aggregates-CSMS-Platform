@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #f2efe9;
+    color: #1c1b1a;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  :focus-visible {
+    outline: 3px solid #2c4a5e;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold;
+  }
+  .btn-cta {
+    @apply btn bg-ochre text-basalt hover:brightness-95;
+  }
+  .btn-seam {
+    @apply btn bg-seam text-limestone hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply btn border border-seam bg-transparent text-seam hover:bg-seam/5;
+  }
+  .chip {
+    @apply inline-flex items-center rounded border border-line bg-white px-2 py-0.5 text-[13px] leading-5 text-basalt;
+  }
+  .card {
+    @apply rounded-card border border-line bg-white;
+  }
+  .money {
+    @apply font-display font-bold tabular-nums;
+  }
+  .mono {
+    @apply font-mono text-[13px] tabular-nums;
+  }
+  .small {
+    @apply text-[13px] leading-[18px] text-slate;
+  }
+  .field {
+    @apply min-h-[44px] w-full rounded-lg border border-line bg-white px-3 text-base text-basalt;
+  }
+  .label {
+    @apply mb-1 block text-[13px] font-semibold text-basalt;
+  }
+  .masonry {
+    column-gap: 14px;
+  }
+  @media (min-width: 760px) {
+    .masonry {
+      column-count: 3;
+    }
+  }
+  @media (min-width: 1180px) {
+    .masonry {
+      column-count: 4;
+    }
+  }
+  .masonry > * {
+    break-inside: avoid;
+    margin-bottom: 14px;
+  }
+}

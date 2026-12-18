@@ -1,0 +1,298 @@
+import { canApprovePayment, canMoveOrder, type OrderState, type Role } from "@csms/domain";
+import {
+  errorEnvelope,
+  fundsReceivedSchema,
+  parse,
+  settingsWriteSchema,
+  supplierPaymentApproveSchema,
+  supplierPaymentPrepareSchema,
+} from "@csms/shared";
+import { Hono } from "hono";
+import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../db.ts";
+import type { AppBindings } from "../env.ts";
+import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
+
+export const admin = new Hono<AppBindings>()
+  .use("*", requireStaff)
+  .get("/applications", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare(
+      `SELECT o.id, o.order_ref, o.state, o.total_cents, o.created_at, u.email, u.full_name, l.state AS loan_state
+       FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN loans l ON l.order_id=o.id
+       WHERE o.state IN ('credit_pending','credit_approved') ORDER BY o.created_at ASC LIMIT 100`,
+    ).all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/orders", requireAction("view"), async (c) => {
+    const state = c.req.query("state");
+    const q = c.req.query("q");
+    const where = ["1=1"];
+    const args: string[] = [];
+    if (state) {
+      where.push("o.state=?");
+      args.push(state);
+    }
+    if (q) {
+      where.push("(o.order_ref LIKE ? OR u.email LIKE ?)");
+      args.push(`%${q}%`, `%${q}%`);
+    }
+    const rows = await c.env.DB.prepare(
+      `SELECT o.id, o.order_ref, o.state, o.total_cents, o.created_at, o.updated_at, u.email, u.full_name, l.state AS loan_state
+       FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN loans l ON l.order_id=o.id
+       WHERE ${where.join(" AND ")} ORDER BY o.created_at DESC LIMIT 100`,
+    )
+      .bind(...args)
+      .all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/orders/:id", requireAction("view"), async (c) => {
+    const id = c.req.param("id");
+    const order = await c.env.DB.prepare(
+      "SELECT o.*, u.email, u.full_name, u.mobile FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=? OR o.order_ref=?",
+    )
+      .bind(id, id)
+      .first<Record<string, unknown>>();
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    const orderId = String(order.id);
+    const [lines, loan, auditRows, payments] = await Promise.all([
+      c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id")
+        .bind(String(order.quote_id))
+        .all<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT * FROM loans WHERE order_id=?").bind(orderId).first<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT at, actor_role, action, detail_json FROM audit_log WHERE entity='order' AND entity_id=? ORDER BY at ASC")
+        .bind(orderId)
+        .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT sp.id, sp.amount_cents, sp.prepared_by, sp.approved_by, sp.paid_at, sp.due_by, so.id AS supplier_order_id, s.legal_name
+         FROM supplier_payments sp JOIN supplier_orders so ON so.id=sp.supplier_order_id JOIN suppliers s ON s.id=so.supplier_id
+         WHERE so.order_id=? ORDER BY sp.due_by`,
+      )
+        .bind(orderId)
+        .all<Record<string, unknown>>(),
+    ]);
+    return c.json({ order, lines: lines.results, loan, timeline: auditRows.results, payments: payments.results });
+  })
+  .post("/orders/:id/funds-received", requireAction("status"), async (c) => {
+    const parsed = parse(fundsReceivedSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const claims = c.get("claims");
+    const who = actor(c);
+    const role = claims?.role as Role;
+    // Decision D12: only sales managers and management record funds received.
+    if (!claims || (role !== "manager" && role !== "mgmt")) {
+      return c.json(errorEnvelope("forbidden", "only a sales manager or management may record funds received", c.get("requestId")), 403);
+    }
+    const order = await c.env.DB.prepare("SELECT id, order_ref, state, total_cents FROM orders WHERE id=? OR order_ref=?")
+      .bind(c.req.param("id"), c.req.param("id"))
+      .first<{ id: string; order_ref: string; state: OrderState; total_cents: number }>();
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (order.state !== "credit_approved") {
+      return c.json(
+        errorEnvelope("conflict", `funds can only be recorded after credit approval (order is ${order.state})`, c.get("requestId")),
+        409,
+      );
+    }
+    if (parsed.value.amountCents !== order.total_cents) {
+      return c.json(errorEnvelope("conflict", "amount must match the order total to the cent", c.get("requestId")), 409);
+    }
+    const at = nowIso();
+    await upsertUser(c.env.DB, { id: who.id ?? "unknown", ...(claims.email ? { email: claims.email } : {}), role });
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        "INSERT INTO funds_receipts (id, order_id, amount_cents, recorded_by, bank_reference, received_at) VALUES (?,?,?,?,?,?)",
+      ).bind(newId("fund"), order.id, parsed.value.amountCents, who.id, parsed.value.bankReference, at),
+      c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind("funds_received", at, order.id),
+    ]);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "order.funds_received",
+      entity: "order",
+      entityId: order.id,
+      detail: { orderRef: order.order_ref, amountCents: parsed.value.amountCents, bankReference: parsed.value.bankReference },
+    });
+    return c.json({ ok: true, state: "funds_received", receivedAt: at });
+  })
+  .post("/orders/:id/supplier-orders", requireAction("status"), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { supplierId?: string; amountCents?: number } | null;
+    if (!body?.supplierId || !Number.isInteger(body.amountCents) || (body.amountCents ?? 0) <= 0) {
+      return c.json(errorEnvelope("invalid_request", "supplierId and a positive amountCents are required", c.get("requestId")), 400);
+    }
+    const order = await c.env.DB.prepare("SELECT id, order_ref, state FROM orders WHERE id=? OR order_ref=?")
+      .bind(c.req.param("id"), c.req.param("id"))
+      .first<{ id: string; order_ref: string; state: OrderState }>();
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (order.state !== "funds_received" && order.state !== "suppliers_ordered") {
+      return c.json(
+        errorEnvelope("conflict", `supplier orders need funds received first (order is ${order.state})`, c.get("requestId")),
+        409,
+      );
+    }
+    const supplier = await c.env.DB.prepare("SELECT id, status FROM suppliers WHERE id=?")
+      .bind(body.supplierId)
+      .first<{ id: string; status: string }>();
+    if (!supplier) return c.json(errorEnvelope("not_found", "supplier not found", c.get("requestId")), 404);
+    if (supplier.status !== "active") return c.json(errorEnvelope("conflict", "supplier is not active", c.get("requestId")), 409);
+    const id = newId("so");
+    const who = actor(c);
+    await c.env.DB.prepare("INSERT INTO supplier_orders (id, order_id, supplier_id, state, amount_cents) VALUES (?,?,?,?,?)")
+      .bind(id, order.id, supplier.id, "placed", body.amountCents)
+      .run();
+    if (order.state === "funds_received" && canMoveOrder(order.state, "suppliers_ordered")) {
+      await c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind("suppliers_ordered", nowIso(), order.id).run();
+      await audit(c.env.DB, {
+        actorId: who.id,
+        actorRole: who.role,
+        action: "order.transition",
+        entity: "order",
+        entityId: order.id,
+        detail: { from: order.state, to: "suppliers_ordered" },
+      });
+    }
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "supplier_order.placed",
+      entity: "supplier_order",
+      entityId: id,
+      detail: { orderRef: order.order_ref, supplierId: supplier.id, amountCents: body.amountCents },
+    });
+    return c.json({ id, state: "placed", amountCents: body.amountCents }, 201);
+  })
+  .get("/supplier-payments", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare(
+      `SELECT sp.id, sp.amount_cents, sp.prepared_by, sp.approved_by, sp.due_by, sp.paid_at, so.order_id, o.order_ref, s.legal_name
+       FROM supplier_payments sp JOIN supplier_orders so ON so.id=sp.supplier_order_id
+       JOIN orders o ON o.id=so.order_id JOIN suppliers s ON s.id=so.supplier_id
+       ORDER BY sp.due_by ASC LIMIT 100`,
+    ).all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .post("/supplier-payments", async (c) => {
+    const claims = c.get("claims");
+    const who = actor(c);
+    const role = claims?.role as Role;
+    if (!claims || (role !== "finance" && role !== "mgmt")) {
+      return c.json(errorEnvelope("forbidden", "finance or management prepares supplier payments", c.get("requestId")), 403);
+    }
+    const parsed = parse(supplierPaymentPrepareSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const dueBy = new Date(parsed.value.dueBy);
+    if (Number.isNaN(dueBy.getTime())) return c.json(errorEnvelope("invalid_request", "dueBy must be a date", c.get("requestId")), 400);
+    // Decision D07: suppliers are paid within 24 hours of funds received.
+    if (dueBy.getTime() > Date.now() + 24 * 3_600_000) {
+      return c.json(errorEnvelope("invalid_request", "due date must be within 24 hours", c.get("requestId")), 400);
+    }
+    const so = await c.env.DB.prepare("SELECT id, amount_cents FROM supplier_orders WHERE id=?")
+      .bind(parsed.value.supplierOrderId)
+      .first<{ id: string; amount_cents: number }>();
+    if (!so) return c.json(errorEnvelope("not_found", "supplier order not found", c.get("requestId")), 404);
+    if (parsed.value.amountCents !== so.amount_cents) {
+      return c.json(errorEnvelope("conflict", "payment must equal the supplier order amount", c.get("requestId")), 409);
+    }
+    const id = newId("pay");
+    await upsertUser(c.env.DB, { id: who.id ?? "unknown", ...(claims.email ? { email: claims.email } : {}), role });
+    await c.env.DB.prepare("INSERT INTO supplier_payments (id, supplier_order_id, amount_cents, prepared_by, due_by) VALUES (?,?,?,?,?)")
+      .bind(id, so.id, parsed.value.amountCents, who.id, dueBy.toISOString())
+      .run();
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "supplier_payment.prepared",
+      entity: "supplier_payment",
+      entityId: id,
+      detail: { supplierOrderId: so.id, amountCents: parsed.value.amountCents },
+    });
+    return c.json({ id, state: "prepared" }, 201);
+  })
+  .post("/supplier-payments/:id/approve", async (c) => {
+    const claims = c.get("claims");
+    const who = actor(c);
+    const role = claims?.role as Role;
+    if (!claims) return c.json(errorEnvelope("unauthorised", "staff session required", c.get("requestId")), 401);
+    const parsed = parse(supplierPaymentApproveSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const payment = await c.env.DB.prepare("SELECT id, prepared_by, approved_by, amount_cents FROM supplier_payments WHERE id=?")
+      .bind(c.req.param("id"))
+      .first<{ id: string; prepared_by: string; approved_by: string | null; amount_cents: number }>();
+    if (!payment) return c.json(errorEnvelope("not_found", "payment not found", c.get("requestId")), 404);
+    if (payment.approved_by) return c.json(errorEnvelope("conflict", "payment already approved", c.get("requestId")), 409);
+    // Two-person rule: the approver must differ from the preparer.
+    if (!canApprovePayment(role, who.id ?? "", payment.prepared_by)) {
+      return c.json(errorEnvelope("forbidden", "a different manager must approve this payment", c.get("requestId")), 403);
+    }
+    await c.env.DB.prepare("UPDATE supplier_payments SET approved_by=? WHERE id=?").bind(who.id, payment.id).run();
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "supplier_payment.approved",
+      entity: "supplier_payment",
+      entityId: payment.id,
+      detail: { amountCents: payment.amount_cents },
+    });
+    return c.json({ ok: true, approvedBy: who.id });
+  })
+  .get("/suppliers", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare(
+      "SELECT id, legal_name, status, order_channel, bank_verified_at FROM suppliers ORDER BY legal_name",
+    ).all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/templates", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare("SELECT id, name, status, validated_role, validated_at FROM templates ORDER BY name").all<
+      Record<string, unknown>
+    >();
+    return c.json({ items: rows.results });
+  })
+  .get("/reports", requireAction("view"), async (c) => {
+    const [states, loans, funds, payments, apps] = await Promise.all([
+      c.env.DB.prepare(
+        "SELECT state, COUNT(*) AS n, COALESCE(SUM(total_cents),0) AS total_cents FROM orders GROUP BY state ORDER BY state",
+      ).all<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT state, COUNT(*) AS n FROM loans GROUP BY state ORDER BY state").all<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS total_cents FROM funds_receipts").first<
+        Record<string, unknown>
+      >(),
+      c.env.DB.prepare("SELECT COUNT(*) AS pending FROM supplier_payments WHERE approved_by IS NULL").first<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE state IN ('credit_pending','credit_approved')").first<
+        Record<string, unknown>
+      >(),
+    ]);
+    return c.json({
+      ordersByState: states.results,
+      loansByState: loans.results,
+      fundsReceived: funds,
+      supplierPaymentsAwaitingApproval: payments?.pending ?? 0,
+      openApplications: apps?.n ?? 0,
+      generatedAt: nowIso(),
+    });
+  })
+  .get("/audit", requireAction("view"), async (c) => {
+    const limit = Math.min(Number(c.req.query("limit") ?? 100) || 100, 500);
+    const rows = await c.env.DB.prepare(
+      "SELECT at, actor_role, action, entity, entity_id, detail_json FROM audit_log ORDER BY at DESC LIMIT ?",
+    )
+      .bind(limit)
+      .all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/settings", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare("SELECT key, value_json, updated_by, updated_at FROM settings ORDER BY key").all<
+      Record<string, unknown>
+    >();
+    return c.json({ items: rows.results });
+  })
+  .put("/settings", requireManagement, async (c) => {
+    const parsed = parse(settingsWriteSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const who = actor(c);
+    await writeSetting(c.env.DB, parsed.value.key, parsed.value.value, who.id ?? "unknown");
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "setting.updated",
+      entity: "setting",
+      entityId: parsed.value.key,
+      detail: { key: parsed.value.key },
+    });
+    return c.json({ ok: true, key: parsed.value.key, value: await readSetting(c.env.DB, parsed.value.key) });
+  });

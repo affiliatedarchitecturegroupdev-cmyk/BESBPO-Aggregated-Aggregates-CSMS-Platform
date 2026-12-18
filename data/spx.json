@@ -1,0 +1,126 @@
+{
+ "brick": [
+  [
+   "Standard",
+   "SANS 227"
+  ],
+  [
+   "Weight",
+   "About 3.1 kg each"
+  ],
+  [
+   "Coverage",
+   "About 110 per m² of wall"
+  ],
+  [
+   "Pallet",
+   "500 per pallet"
+  ]
+ ],
+ "cement": [
+  [
+   "Standard",
+   "SANS 50197-1 CEM II"
+  ],
+  [
+   "Bag",
+   "50 kg"
+  ],
+  [
+   "Coverage",
+   "About 8 bags per m² of slab at 100 mm (guide)"
+  ],
+  [
+   "Storage",
+   "Keep dry, use within 3 months"
+  ]
+ ],
+ "ibr": [
+  [
+   "Profile",
+   "IBR, 0.5 mm Z200 galvanised"
+  ],
+  [
+   "Length",
+   "6 m sheet"
+  ],
+  [
+   "Cover width",
+   "686 mm"
+  ],
+  [
+   "Fixing",
+   "Roof screws, about 6 per sheet"
+  ]
+ ],
+ "sand": [
+  [
+   "Type",
+   "Building sand"
+  ],
+  [
+   "Sold by",
+   "m³ load"
+  ],
+  [
+   "Use",
+   "Plaster and bricklaying mixes"
+  ]
+ ],
+ "paver": [
+  [
+   "Type",
+   "Concrete paver"
+  ],
+  [
+   "Thickness",
+   "50 mm for foot traffic, 60 mm for light vehicles"
+  ],
+  [
+   "Coverage",
+   "About 45 per m²"
+  ]
+ ],
+ "rebar": [
+  [
+   "Standard",
+   "SANS 920"
+  ],
+  [
+   "Length",
+   "6 m bar"
+  ],
+  [
+   "Use",
+   "Slabs, beams, footings"
+  ]
+ ],
+ "panel": [
+  [
+   "Power",
+   "550 W, mono"
+  ],
+  [
+   "Warranty",
+   "Product and performance warranty from supplier"
+  ],
+  [
+   "Fixing",
+   "Needs mounting kit"
+  ]
+ ],
+ "fridge": [
+  [
+   "Capacity",
+   "400 L"
+  ],
+  [
+   "Energy label",
+   "Check supplier datasheet"
+  ],
+  [
+   "Warranty",
+   "Manufacturer warranty"
+  ]
+ ]
+}

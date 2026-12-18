@@ -1,0 +1,63 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+interface Reports {
+  ordersByState: { state: string; n: number; total_cents: number }[];
+  loansByState: { state: string; n: number }[];
+  fundsReceived: { n: number; total_cents: number };
+  supplierPaymentsAwaitingApproval: number;
+  openApplications: number;
+  generatedAt: string;
+}
+let reports: Reports | null = null;
+let error = "";
+try {
+  reports = await api<Reports>("/v1/admin/reports", { token });
+} catch (cause) {
+  error = describe(cause);
+}
+---
+<Console title="Reports" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {
+    reports && (
+      <>
+        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="card p-4"><p class="label">Open applications</p><p class="money text-2xl">{reports.openApplications}</p></div>
+          <div class="card p-4"><p class="label">Funds received</p><p class="money text-2xl">{formatRand(Number(reports.fundsReceived.total_cents))}</p><p class="small">{reports.fundsReceived.n} receipts</p></div>
+          <div class="card p-4"><p class="label">Payments awaiting approval</p><p class="money text-2xl">{reports.supplierPaymentsAwaitingApproval}</p></div>
+          <div class="card p-4"><p class="label">Generated</p><p class="text-sm">{new Date(reports.generatedAt).toLocaleString('en-ZA')}</p></div>
+        </section>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Orders by state</h2>
+            <table class="table mt-2">
+              <thead><tr><th>State</th><th>Orders</th><th>Value</th></tr></thead>
+              <tbody>
+                {reports.ordersByState.map((row) => (
+                  <tr><td>{row.state}</td><td class="mono">{row.n}</td><td class="mono">{formatRand(Number(row.total_cents))}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Loans by state</h2>
+            <table class="table mt-2">
+              <thead><tr><th>State</th><th>Loans</th></tr></thead>
+              <tbody>
+                {reports.loansByState.map((row) => <tr><td>{row.state}</td><td class="mono">{row.n}</td></tr>)}
+              </tbody>
+            </table>
+            <p class="small mt-3">These numbers come from the order and loan tables. The analytics and ad-reporting screens are Phase 2 (GRW-001).</p>
+          </section>
+        </div>
+      </>
+    )
+  }
+</Console>

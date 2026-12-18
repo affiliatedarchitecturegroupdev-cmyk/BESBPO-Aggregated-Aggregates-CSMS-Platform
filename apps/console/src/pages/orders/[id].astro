@@ -1,0 +1,199 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../../layouts/Console.astro";
+import { api, describe } from "../../lib/api.ts";
+import { field } from "../../lib/http.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+interface Detail {
+  order: {
+    id: string;
+    order_ref: string;
+    state: string;
+    total_cents: number;
+    delivery_method: string;
+    created_at: string;
+    email: string;
+    full_name: string | null;
+    mobile: string | null;
+  };
+  lines: { description: string; quantity: number; line_cents: number }[];
+  loan: { state: string; lender_ref: string | null; loan_ref: string | null; term_months: number | null; amount_cents: number } | null;
+  timeline: { at: string; actor_role: string; action: string; detail_json: string | null }[];
+  payments: { id: string; amount_cents: number; prepared_by: string; approved_by: string | null; due_by: string; legal_name: string }[];
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const id = Astro.params.id ?? "";
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  try {
+    if (intent === "funds") {
+      const amountCents = Math.round(Number(form.get("amountRand") ?? 0) * 100);
+      await api(`/v1/admin/orders/${id}/funds-received`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ amountCents, bankReference: field(form, "bankReference", 80) }),
+      });
+      notice = "Funds received recorded. The order moved to funds received.";
+    } else if (intent === "supplier") {
+      const amountCents = Math.round(Number(form.get("amountRand") ?? 0) * 100);
+      await api(`/v1/admin/orders/${id}/supplier-orders`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ supplierId: field(form, "supplierId", 40), amountCents }),
+      });
+      notice = "Supplier order placed.";
+    } else if (intent === "approve") {
+      const paymentId = field(form, "paymentId", 40);
+      await api(`/v1/admin/supplier-payments/${paymentId}/approve`, { method: "POST", token, body: JSON.stringify({ paymentId }) });
+      notice = "Payment approved. The approver is different from the preparer.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let detail: Detail | null = null;
+let suppliers: { id: string; legal_name: string; status: string }[] = [];
+try {
+  detail = await api<Detail>(`/v1/admin/orders/${id}`, { token });
+  suppliers = (await api<{ items: { id: string; legal_name: string; status: string }[] }>("/v1/admin/suppliers", { token })).items;
+} catch (cause) {
+  if (!error) error = describe(cause);
+}
+const canRecordFunds = staff.role === "manager" || staff.role === "mgmt";
+---
+<Console title={detail ? `Order ${detail.order.order_ref}` : 'Order'} staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  {
+    detail && (
+      <>
+        <div class="grid gap-3 lg:grid-cols-3">
+          <section class="card p-4 lg:col-span-2">
+            <p class="label">Customer</p>
+            <p class="font-display text-lg">{detail.order.full_name ?? '—'}</p>
+            <p class="mono">{detail.order.email}{detail.order.mobile ? ` · ${detail.order.mobile}` : ''}</p>
+            <p class="small mt-2">Placed {new Date(detail.order.created_at).toLocaleString('en-ZA')} · {detail.order.delivery_method}</p>
+          </section>
+          <section class="card p-4">
+            <p class="label">Order state</p>
+            <p class="font-display text-lg">{detail.order.state}</p>
+            <p class="label mt-3">Financed total</p>
+            <p class="money text-xl">{formatRand(detail.order.total_cents)}</p>
+          </section>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Credit</h2>
+            {detail.loan ? (
+              <dl class="mt-2 divide-y divide-line">
+                <div class="flex justify-between py-2"><dt class="small">Loan state</dt><dd>{detail.loan.state}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Lender reference</dt><dd class="mono">{detail.loan.lender_ref ?? '—'}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Loan reference</dt><dd class="mono">{detail.loan.loan_ref ?? '—'}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Term</dt><dd class="mono">{detail.loan.term_months ? `${detail.loan.term_months} months` : '—'}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Amount</dt><dd class="mono">{formatRand(detail.loan.amount_cents)}</dd></div>
+              </dl>
+            ) : (
+              <p class="small mt-2">No loan started.</p>
+            )}
+          </section>
+
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Record funds received</h2>
+            <p class="small mt-1">Manager or management only (D12). The amount must match the total to the cent.</p>
+            {canRecordFunds ? (
+              <form method="post" class="mt-3 space-y-2">
+                <input type="hidden" name="intent" value="funds" />
+                <label class="label" for="amountRand">Amount (R)</label>
+                <input id="amountRand" name="amountRand" type="number" step="0.01" class="field" value={(detail.order.total_cents / 100).toFixed(2)} />
+                <label class="label" for="bankReference">Bank reference</label>
+                <input id="bankReference" name="bankReference" class="field" required />
+                <button type="submit" class="btn-primary w-full">Record funds received</button>
+              </form>
+            ) : (
+              <p class="mt-2 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm">Your role cannot record funds. Ask a sales manager.</p>
+            )}
+          </section>
+        </div>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">Supplier orders</h2>
+          <form method="post" class="mt-3 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="intent" value="supplier" />
+            <label class="label flex-1" for="supplierId">Supplier
+              <select id="supplierId" name="supplierId" class="field mt-1" required>
+                {suppliers.map((supplier) => (
+                  <option value={supplier.id} disabled={supplier.status !== 'active'}>{supplier.legal_name} ({supplier.status})</option>
+                ))}
+              </select>
+            </label>
+            <label class="label" for="supplierAmount">Amount (R)
+              <input id="supplierAmount" name="amountRand" type="number" step="0.01" class="field mt-1" value={(detail.order.total_cents / 100).toFixed(2)} />
+            </label>
+            <button type="submit" class="btn-primary">Place supplier order</button>
+          </form>
+
+          <h3 class="mt-4 font-display text-base">Payments</h3>
+          {detail.payments.length === 0 ? (
+            <p class="small mt-1">No supplier payments yet. Finance prepares; a different manager approves.</p>
+          ) : (
+            <table class="table mt-2">
+              <thead><tr><th>Supplier</th><th>Amount</th><th>Due</th><th>Prepared</th><th>Approved</th><th></th></tr></thead>
+              <tbody>
+                {detail.payments.map((payment) => (
+                  <tr>
+                    <td>{payment.legal_name}</td>
+                    <td class="mono">{formatRand(payment.amount_cents)}</td>
+                    <td class="mono">{new Date(payment.due_by).toLocaleString('en-ZA')}</td>
+                    <td class="mono">{payment.prepared_by}</td>
+                    <td class="mono">{payment.approved_by ?? '—'}</td>
+                    <td>
+                      {!payment.approved_by && (
+                        <form method="post">
+                          <input type="hidden" name="intent" value="approve" />
+                          <input type="hidden" name="paymentId" value={payment.id} />
+                          <button type="submit" class="btn-ghost text-xs">Approve</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Items</h2>
+            <ul class="mt-2 divide-y divide-line">
+              {detail.lines.map((line) => (
+                <li class="flex justify-between gap-3 py-2"><span>{line.description} × {line.quantity}</span><span class="mono">{formatRand(line.line_cents)}</span></li>
+              ))}
+            </ul>
+          </section>
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Timeline</h2>
+            <ol class="mt-2 space-y-2">
+              {detail.timeline.map((entry) => (
+                <li class="border-l-2 border-line pl-3">
+                  <p class="text-sm">{entry.action}</p>
+                  <p class="mono text-slate">{new Date(entry.at).toLocaleString('en-ZA')} · {entry.actor_role}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </>
+    )
+  }
+</Console>

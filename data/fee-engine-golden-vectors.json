@@ -1,0 +1,354 @@
+[
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    4168800,
+    793800,
+    1905120
+   ]
+  },
+  "expected": {
+   "totalCents": 10224131,
+   "surchargeCents": 741714,
+   "orchestrationFeeCents": 151095,
+   "labourCents": 2403702
+  },
+  "prototypeTotalCents": 10224131,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    3810240
+   ]
+  },
+  "expected": {
+   "totalCents": 5699458,
+   "surchargeCents": 411506,
+   "orchestrationFeeCents": 84228,
+   "labourCents": 1333584
+  },
+  "prototypeTotalCents": 5699458,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    816480,
+    278640
+   ]
+  },
+  "expected": {
+   "totalCents": 1681433,
+   "surchargeCents": 118273,
+   "orchestrationFeeCents": 24848,
+   "labourCents": 383292
+  },
+  "prototypeTotalCents": 1681433,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    12700800
+   ]
+  },
+  "expected": {
+   "totalCents": 17986167,
+   "surchargeCents": 514382,
+   "orchestrationFeeCents": 265805,
+   "labourCents": 4445280
+  },
+  "prototypeTotalCents": 17986167,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    20844000
+   ]
+  },
+  "expected": {
+   "totalCents": 29479134,
+   "surchargeCents": 844182,
+   "orchestrationFeeCents": 435652,
+   "labourCents": 7295400
+  },
+  "prototypeTotalCents": 29479134,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    4168800,
+    793800,
+    1905120
+   ]
+  },
+  "expected": {
+   "totalCents": 10224131,
+   "surchargeCents": 741714,
+   "orchestrationFeeCents": 151095,
+   "labourCents": 2403702
+  },
+  "prototypeTotalCents": 10224131,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    3810240
+   ]
+  },
+  "expected": {
+   "totalCents": 5699458,
+   "surchargeCents": 411506,
+   "orchestrationFeeCents": 84228,
+   "labourCents": 1333584
+  },
+  "prototypeTotalCents": 5699458,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    816480,
+    278640
+   ]
+  },
+  "expected": {
+   "totalCents": 1681433,
+   "surchargeCents": 118273,
+   "orchestrationFeeCents": 24848,
+   "labourCents": 383292
+  },
+  "prototypeTotalCents": 1681433,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    12700800
+   ]
+  },
+  "expected": {
+   "totalCents": 18747417,
+   "surchargeCents": 1264382,
+   "orchestrationFeeCents": 277055,
+   "labourCents": 4445280
+  },
+  "prototypeTotalCents": 18747417,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": true,
+   "lineMaterialCents": [
+    20844000
+   ]
+  },
+  "expected": {
+   "totalCents": 30240384,
+   "surchargeCents": 1594182,
+   "orchestrationFeeCents": 446902,
+   "labourCents": 7295400
+  },
+  "prototypeTotalCents": 30240384,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    4168800,
+    793800,
+    1905120
+   ]
+  },
+  "expected": {
+   "totalCents": 7589193,
+   "surchargeCents": 549418,
+   "orchestrationFeeCents": 112155,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 7589193,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    3810240
+   ]
+  },
+  "expected": {
+   "totalCents": 4237583,
+   "surchargeCents": 304819,
+   "orchestrationFeeCents": 62624,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 4237583,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    816480,
+    278640
+   ]
+  },
+  "expected": {
+   "totalCents": 1261269,
+   "surchargeCents": 87610,
+   "orchestrationFeeCents": 18639,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 1261269,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    12700800
+   ]
+  },
+  "expected": {
+   "totalCents": 13983415,
+   "surchargeCents": 1016064,
+   "orchestrationFeeCents": 206651,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 13983415,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "flat",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    20844000
+   ]
+  },
+  "expected": {
+   "totalCents": 21852158,
+   "surchargeCents": 625320,
+   "orchestrationFeeCents": 322938,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 21852158,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    4168800,
+    793800,
+    1905120
+   ]
+  },
+  "expected": {
+   "totalCents": 7589193,
+   "surchargeCents": 549418,
+   "orchestrationFeeCents": 112155,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 7589193,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    3810240
+   ]
+  },
+  "expected": {
+   "totalCents": 4237583,
+   "surchargeCents": 304819,
+   "orchestrationFeeCents": 62624,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 4237583,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    816480,
+    278640
+   ]
+  },
+  "expected": {
+   "totalCents": 1261269,
+   "surchargeCents": 87610,
+   "orchestrationFeeCents": 18639,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 1261269,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    12700800
+   ]
+  },
+  "expected": {
+   "totalCents": 13983415,
+   "surchargeCents": 1016064,
+   "orchestrationFeeCents": 206651,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 13983415,
+  "diffCents": 0
+ },
+ {
+  "scenario": {
+   "surchargeMode": "tiered",
+   "labourInLoan": false,
+   "lineMaterialCents": [
+    20844000
+   ]
+  },
+  "expected": {
+   "totalCents": 22613408,
+   "surchargeCents": 1375320,
+   "orchestrationFeeCents": 334188,
+   "labourCents": 0
+  },
+  "prototypeTotalCents": 22613408,
+  "diffCents": 0
+ }
+]

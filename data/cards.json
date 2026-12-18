@@ -1,0 +1,99 @@
+[
+ {
+  "id": "b-tiling",
+  "kind": "Bundle",
+  "title": "Bedroom floor tiling",
+  "blurb": "Tiles, adhesive, grout and spacers sized to your room.",
+  "comps": [
+   "tiling"
+  ],
+  "des": [
+   "bm",
+   "decor"
+  ],
+  "hearts": 128,
+  "comments": 14,
+  "labourOpt": true,
+  "author": null
+ },
+ {
+  "id": "b-roof",
+  "kind": "Bundle",
+  "title": "IBR roofing, 30 sheets",
+  "blurb": "Sheets, purlins and screws. 30 sheets at R588 is R17 640 before uplift.",
+  "comps": [
+   "roofing"
+  ],
+  "des": [
+   "bm"
+  ],
+  "hearts": 96,
+  "comments": 9,
+  "labourOpt": true
+ },
+ {
+  "id": "b-paving",
+  "kind": "Bundle",
+  "title": "Driveway paving",
+  "blurb": "Pavers and bedding sand for your driveway area.",
+  "comps": [
+   "paving"
+  ],
+  "des": [
+   "bm",
+   "decor"
+  ],
+  "hearts": 74,
+  "comments": 6,
+  "labourOpt": true
+ },
+ {
+  "id": "b-paint",
+  "kind": "Bundle",
+  "title": "Paint the house",
+  "blurb": "Paint, rollers and brushes. Add painters as optional labour.",
+  "comps": [
+   "painting"
+  ],
+  "des": [
+   "decor"
+  ],
+  "hearts": 51,
+  "comments": 4,
+  "labourOpt": true,
+  "sponsor": true
+ },
+ {
+  "id": "c-kitchen",
+  "kind": "Combo",
+  "title": "Kitchen makeover",
+  "blurb": "Floor tiling plus painting in one adjustable combo.",
+  "comps": [
+   "tiling",
+   "painting"
+  ],
+  "des": [
+   "decor",
+   "bm"
+  ],
+  "hearts": 342,
+  "comments": 41,
+  "labourOpt": true,
+  "author": "Thandi Builds"
+ },
+ {
+  "id": "s-garage",
+  "kind": "Full Suite",
+  "tpl": true,
+  "title": "Double garage, complete",
+  "blurb": "A full project template: slab, walls, roof, doors and motors, electrical, ceiling, storage and security. Labour is compulsory at 35%.",
+  "comps": [],
+  "des": [
+   "bm"
+  ],
+  "hearts": 203,
+  "comments": 22,
+  "labourOpt": false,
+  "labourFixed": true
+ }
+]

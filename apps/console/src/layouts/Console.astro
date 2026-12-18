@@ -1,0 +1,89 @@
+---
+import "@csms/design-tokens/tokens.css";
+import "../styles/console.css";
+import type { SessionClaims } from "@csms/shared/auth";
+
+interface Props {
+  title: string;
+  staff?: SessionClaims;
+}
+const { title, staff } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: "/", label: "Today" },
+  { href: "/applications", label: "Applications" },
+  { href: "/orders", label: "Orders" },
+  { href: "/payments", label: "Supplier payments" },
+  { href: "/templates", label: "Templates and catalogue" },
+  { href: "/reports", label: "Reports" },
+  { href: "/audit", label: "Roles and audit" },
+  { href: "/settings", label: "Settings" },
+];
+const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} — CSMS console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-seam focus:px-4 focus:py-2 focus:text-limestone">Skip to content</a>
+    <div class="mx-auto flex min-h-screen max-w-7xl flex-col md:flex-row">
+      <aside class="bg-basalt text-limestone md:w-60 md:shrink-0">
+        <div class="flex items-center gap-2 px-4 py-4">
+          <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="15" y="2" width="10" height="6" fill="#C08A34"></rect>
+            <rect x="12" y="9.5" width="16" height="6" fill="#F2EFE9"></rect>
+            <rect x="9" y="17" width="22" height="6" fill="#F2EFE9"></rect>
+            <rect x="6" y="24.5" width="28" height="6" fill="#F2EFE9"></rect>
+            <rect x="3" y="32" width="34" height="6" fill="#F2EFE9"></rect>
+          </svg>
+          <span class="font-display text-sm font-bold leading-4">CSMS <small class="block font-mono text-[10px] font-normal text-line">CONSOLE</small></span>
+        </div>
+        <nav aria-label="Console" class="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
+          {
+            nav.map((item) => (
+              <a
+                href={item.href}
+                class:list={[
+                  'whitespace-nowrap rounded-lg px-3 py-2 text-sm',
+                  isActive(item.href) ? 'bg-limestone text-basalt font-semibold' : 'text-limestone/85 hover:bg-limestone/10',
+                ]}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+        {
+          staff && (
+            <div class="mt-auto hidden border-t border-limestone/20 px-4 py-4 md:block">
+              <p class="text-sm">{staff.email}</p>
+              <p class="font-mono text-[11px] uppercase text-line">{staff.role}</p>
+              <a href="/logout" class="mt-2 inline-block text-[12px] text-line underline">Sign out</a>
+            </div>
+          )
+        }
+      </aside>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+          <h1 class="font-display text-xl">{title}</h1>
+          {staff && <p class="small font-mono text-[12px] text-slate">{staff.email} · {staff.role}</p>}
+        </header>
+        <main id="main" class="flex-1 px-4 py-5">
+          <slot />
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

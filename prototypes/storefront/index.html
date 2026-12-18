@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSMS Prototype - Aggregated Aggregates Credit</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--basalt:#1C1B1A;--lime:#F2EFE9;--slate:#6B6560;--seam:#2C4A5E;--ochre:#C08A34;--card:#FFFFFF;--line:#D9D4CB;--ok:#2F6B4F;--bad:#A3392F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--lime);color:var(--basalt);font:16px/24px Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0}
+button{font:600 16px Inter,sans-serif;cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 18px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--seam);outline-offset:2px}
+.mono{font-family:'IBM Plex Mono',monospace}
+.money{font-family:'Space Grotesk',sans-serif;font-weight:700}
+.btn-cta{background:var(--ochre);color:var(--basalt)}
+.btn-seam{background:var(--seam);color:var(--lime)}
+.btn-ghost{background:transparent;color:var(--seam);border:1px solid var(--seam)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:13px;line-height:20px;background:#fff}
+.small{font-size:13px;line-height:18px;color:var(--slate)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:var(--basalt);color:var(--lime);padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px/16px 'Space Grotesk',sans-serif}
+.brand small{display:block;font:400 11px 'IBM Plex Mono',monospace;color:#D9D4CB}
+.search{flex:1 1 220px;min-width:0;background:var(--lime);color:var(--basalt);border:0;border-radius:8px;padding:10px 14px;font:16px Inter,sans-serif}
+.hbtn{background:transparent;color:var(--lime);border:1px solid var(--lime);min-height:40px;padding:0 12px;font-size:14px}
+.protobar{background:#fff;border-bottom:1px solid var(--line);font-size:13px;padding:6px 20px;color:var(--slate)}
+</style>
+<header class="top">
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 40 40" role="img" aria-label="Aggregated Aggregates"><rect x="15" y="2" width="10" height="6" fill="#C08A34"/><rect x="12" y="9.5" width="16" height="6" fill="#F2EFE9"/><rect x="9" y="17" width="22" height="6" fill="#F2EFE9"/><rect x="6" y="24.5" width="28" height="6" fill="#F2EFE9"/><rect x="3" y="32" width="34" height="6" fill="#F2EFE9"/></svg><div>Aggregated Aggregates<small>CREDIT</small></div></div>
+ <input id="q" class="search" type="search" placeholder="Search products, projects, services" aria-label="Search">
+ <button class="hbtn" data-a="tab" data-v="coverage">Pin: <span id="townLbl">Umhlanga</span></button>
+ <button class="hbtn" data-a="demo">Prototype controls</button>
+ <button class="hbtn" data-w="open" data-v="alerts" id="bellBtn">Alerts (3)</button>
+ <button class="hbtn" data-x="open" data-v="turnkey" id="projBtn">Projects</button>
+ <button class="hbtn" data-w="open" data-v="account" id="acctBtn">Sign in</button>
+ <button class="hbtn" data-a="pac" id="pacBtn">PAC (0)</button>
+</header>
+<div class="protobar"><b>Prototype.</b> Demo data and prices are placeholders, except the IBR sheet (R588) and clay stock brick (R38 600 per 10 000) from your blueprint. No real Nedbank call is made.</div>
+
+<style>
+.banner{background:var(--seam);color:var(--lime);padding:14px 20px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.slides{flex:1 1 360px;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;display:flex;scrollbar-width:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.slide h2{font-size:20px;line-height:24px}
+.slide p{margin:2px 0 0;font-size:13px;line-height:18px;color:#E6E1D8}
+.bnav{display:flex;gap:8px;align-items:center}
+.bnav button{min-height:36px;padding:0 12px;background:transparent;border:1px solid var(--lime);color:var(--lime)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.tab{background:#fff;border:1px solid var(--line);color:var(--basalt);border-radius:4px;min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+.tab.on{background:var(--basalt);color:var(--lime);border-color:var(--basalt)}
+</style>
+<section class="banner" aria-label="How credit shopping works">
+ <div class="slides" id="slides">
+  <div class="slide"><h2>Shop on credit, powered by Nedbank</h2><p>R30 000 to R400 000 over 6 to 72 months. For salaried, permanently employed applicants with a good credit record. Subject to Nedbank's assessment.</p></div>
+  <div class="slide"><h2>Build a whole project, see the monthly cost</h2><p>Drag items, edit bundles, or just type what you need. The PAC shows your instalment live.</p></div>
+  <div class="slide"><h2>Checkout Affordability starts your application</h2><p>We prefill what Nedbank needs. Only Nedbank decides, and repayment is between you and Nedbank.</p></div>
+  <div class="slide"><h2>Approval is not delivery</h2><p>Allow 2 to 14 working days after funds reflect. Some items are made to order.</p></div>
+ </div>
+ <div class="bnav"><button data-a="slide" data-v="-1" aria-label="Previous">‹</button><button data-a="slide" data-v="1" aria-label="Next">›</button><a href="#" data-a="how" style="color:var(--lime);font-size:14px">How it works</a></div>
+</section>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+
+<style>
+main{padding:20px;max-width:1500px;margin:0 auto}
+.feed{column-width:260px;column-gap:16px}
+.fc{break-inside:avoid;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:0 0 16px;overflow:hidden}
+.fc:hover{border-color:var(--seam)}
+.ph{background:var(--seam);color:var(--lime);font-size:12px;padding:10px;display:flex;align-items:flex-end}
+.fb{padding:14px;display:flex;flex-direction:column;gap:8px}
+.tag{font:500 11px 'IBM Plex Mono',monospace;background:var(--basalt);color:var(--lime);border-radius:4px;padding:1px 8px;align-self:flex-start}
+.row{display:flex;align-items:center;gap:8px}
+.sp{justify-content:space-between}
+.act{display:flex;gap:6px;font-size:13px;color:var(--slate);align-items:center}
+.ic{background:transparent;border:1px solid var(--line);min-height:36px;min-width:36px;padding:0 8px;color:var(--basalt);font-size:13px}
+.ic.on{color:var(--bad);border-color:var(--bad)}
+.calc{background:var(--basalt);color:var(--lime)}
+.calc input[type=range]{width:100%}
+.sponsor{border-style:dashed}
+.empty{padding:40px;text-align:center;color:var(--slate)}
+</style>
+<main>
+ <div id="chips" class="row" style="flex-wrap:wrap;margin-bottom:16px"></div>
+ <div id="feed" class="feed"></div>
+ <div id="panel"></div>
+</main>
+<div class="small" style="padding:12px 20px;background:var(--basalt);color:#D9D4CB;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Besbpo Group (Pty) Ltd T/A Aggregated Aggregates · Reg. 2026/490480/07 · 2 Ncondo Place, Ridgeside Dr, Umhlanga Ridge, Durban, 4319</span><button class="hbtn" style="min-height:32px" data-a="foot" id="footBtn">Expand footer ▾</button></div>
+<div id="footer" hidden style="background:var(--basalt);color:#D9D4CB;padding:0 20px 20px;font-size:13px;line-height:20px">General: 087 265 2505 · WhatsApp: 068 367 6276 · sales@aaggregates.store · partners@besbpo.co.za<br>Follow us: Facebook · Instagram · X · LinkedIn · TikTok · YouTube · Behance · WhatsApp<br>Privacy (POPIA) · Cookie policy · Terms · Returns · PAIA manual · Delivery policy · Dispute resolution · Core storefront: aaggregates.store · Corporate site: aggregated.besbpo.co.za</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(28,27,26,.55);z-index:40;display:none;justify-content:flex-end}
+.ov.show{display:flex}
+.ov.center{justify-content:center;align-items:flex-start;overflow:auto;padding:24px 12px}
+.sheet{background:var(--lime);width:min(760px,100%);height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.ov.center .sheet{height:auto;border-radius:8px}
+.pacw{width:min(460px,100%)}
+.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.it{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex-wrap:wrap}
+.it .nm{flex:1 1 160px;min-width:0}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:44px;padding:0;background:#fff;border:1px solid var(--line);color:var(--basalt)}
+.qty input{width:64px;min-height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;font:500 14px 'IBM Plex Mono',monospace}
+.meter{background:var(--seam);color:var(--lime);border-radius:8px;padding:16px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{background:transparent;border:1px solid var(--lime);color:var(--lime);min-height:36px;padding:0 10px;font:500 13px 'IBM Plex Mono',monospace}
+.pill.on{background:var(--lime);color:var(--basalt)}
+
+.opt{flex:1 1 130px;min-height:48px;background:#fff;border:1px solid var(--line);color:var(--basalt);font:600 14px Inter,sans-serif;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px}
+.opt small{font:400 12px Inter,sans-serif;color:var(--slate)}
+.opt.on{border:2px solid var(--seam);background:var(--lime)}
+.optrow{display:flex;gap:8px;flex-wrap:wrap}
+.cbar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.cbar i{display:block;height:100%;background:var(--seam)}
+.it.off{opacity:.6}
+.tierE{border-color:var(--seam)}.tierR{border-color:var(--slate)}.tierO{border-style:dashed}
+table.sc{width:100%;border-collapse:collapse;font-size:14px}table.sc th,table.sc td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tip{background:var(--lime);border:1px solid var(--slate);border-radius:8px;padding:10px 12px;font-size:14px}
+.warn{background:#fff;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:10px 12px;font-size:14px}
+.ln{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.tot{font:700 20px 'Space Grotesk',sans-serif}
+.close{align-self:flex-end;background:transparent;border:1px solid var(--line);color:var(--basalt);min-height:36px}
+.status{border-radius:4px;padding:2px 8px;font-size:13px;color:#fff;align-self:flex-start}
+.steps{display:flex;gap:6px;font-size:12px}
+.steps span{flex:1;border-top:4px solid var(--line);padding-top:4px;color:var(--slate)}
+.steps span.on{border-color:var(--seam);color:var(--basalt);font-weight:600}
+.tl{display:flex;gap:12px}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.dot.now{background:var(--seam);border-color:var(--seam);color:#fff}
+.bar{width:2px;background:var(--line);flex:1;margin:2px auto}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.inp{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:16px Inter,sans-serif;background:#fff}
+.chat{position:fixed;left:16px;bottom:16px;z-index:30}
+.chatp{width:min(340px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);border-radius:8px;display:none;flex-direction:column;margin-bottom:8px}
+.chatp.show{display:flex}
+.msgs{padding:12px;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}
+.m{border-radius:8px;padding:8px 12px;font-size:14px;line-height:20px;max-width:88%}
+.m.u{background:var(--seam);color:var(--lime);align-self:flex-end}
+.m.b{background:var(--lime)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--basalt);color:var(--lime);padding:10px 16px;border-radius:8px;z-index:60;display:none;font-size:14px;max-width:90vw}
+.fab{position:fixed;right:16px;bottom:16px;z-index:30;box-shadow:none}
+</style>
+<div class="ov" id="ovCard"><div class="sheet" id="sheetCard"></div></div>
+<div class="ov" id="ovPac"><div class="sheet pacw" id="sheetPac"></div></div>
+<div class="ov center" id="ovCheck"><div class="sheet" id="sheetCheck"></div></div>
+<div class="ov center" id="ovMisc"><div class="sheet" id="sheetMisc" style="width:min(560px,100%)"></div></div>
+<div class="chat"><div class="chatp" id="chatp"><div class="row sp" style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>Shopping assistant</b><button class="ic" data-a="chat">Close</button></div><div class="msgs" id="msgs"></div><form id="chatf" class="row" style="padding:10px"><input id="chati" class="inp" style="flex:1;min-width:0" placeholder="e.g. 14 m2 bedroom tiling" aria-label="Message"><button class="btn-seam" type="submit">Send</button></form></div><button class="btn-seam" data-a="chat" id="chatBtn">Ask the assistant</button></div>
+<button class="btn-cta fab" data-a="pac" id="fabPac">Open PAC</button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ---------- data (demo) ---------- */
+var P={
+ tile:{n:'Floor tile 600 x 600',cls:'Floor tiles',spec:'SANS 20 · R10 slip',u:'m²',p:189,step:1,heavy:1},
+ adh:{n:'Tile adhesive 20 kg',cls:'Adhesives',spec:'C1 cementitious',u:'bag',p:129,step:1,heavy:1},
+ grout:{n:'Tile grout 5 kg',cls:'Grout',spec:'Cement based',u:'bag',p:79,step:1,heavy:0},
+ spacer:{n:'Tile spacers 3 mm pack',cls:'Accessories',spec:'200 pieces',u:'pack',p:35,step:1,heavy:0},
+ ibr:{n:'IBR roof sheet 0.5 mm x 6 m',cls:'IBR roofing',spec:'Z275 · 686 mm cover',u:'sheet',p:588,step:1,heavy:1},
+ timber:{n:'Roof purlin pine 38 x 76 x 6 m',cls:'Structural timber',spec:'SANS 1783 · S5',u:'length',p:215,step:1,heavy:1},
+ screws:{n:'Roof screws 65 mm box of 100',cls:'Fasteners',spec:'Class 3 coated',u:'box',p:189,step:1,heavy:0},
+ brick:{n:'Clay stock brick',cls:'Clay stock bricks',spec:'SANS 227 · 222 x 106 x 73 mm',u:'brick',p:3.86,step:1000,heavy:1},
+ cement:{n:'Cement 50 kg 42.5N',cls:'Cement',spec:'SANS 50197-1 · CEM II',u:'bag',p:105,step:1,heavy:1},
+ sand:{n:'Building sand',cls:'Aggregates',spec:'Washed plaster sand',u:'m³',p:420,step:1,heavy:1},
+ paver:{n:'Interlocking paver 60 mm',cls:'Pavers',spec:'SANS 1058 · 60 mm · grey',u:'m²',p:168,step:1,heavy:1},
+ bedsand:{n:'Paver bedding sand',cls:'Aggregates',spec:'Coarse, per m³',u:'m³',p:380,step:1,heavy:1},
+ paint:{n:'PVA interior paint 20 L',cls:'Paint',spec:'Matt white',u:'tin',p:899,step:1,heavy:0},
+ roller:{n:'Roller and brush set',cls:'Painting accessories',spec:'Medium pile',u:'set',p:149,step:1,heavy:0},
+ mix:{n:'Ready-mix concrete 25 MPa',cls:'Ready-mix',spec:'SANS 1083 · 19 mm stone',u:'m³',p:1850,step:1,heavy:1},
+ rebar:{n:'Reinforcing steel Y12 x 6 m',cls:'Reinforcing steel',spec:'SANS 920',u:'bar',p:185,step:1,heavy:1},
+ win:{n:'Aluminium window 1200 x 1200',cls:'Aluminium windows',spec:'Powder coated',u:'unit',p:2450,step:1,heavy:1}
+};
+var UPLIFT_NOTE='Prices on CSMS include the credit convenience uplift.';
+var COMPS={
+ tiling:{label:'Floor tiling',primary:'tile',area:{def:14,waste:1.1,label:'Room area (m²)'},deps:[['adh',4],['grout',10],['spacer',10]]},
+ roofing:{label:'Roofing',primary:'ibr',base:30,deps:[['timber',1.25],['screws',5]]},
+ paving:{label:'Paving',primary:'paver',area:{def:40,waste:1.05,label:'Paved area (m²)'},deps:[['bedsand',20]]},
+ painting:{label:'Painting',primary:'paint',base:6,deps:[['roller',2]]},
+ walls:{label:'Brickwork',primary:'brick',base:10000,deps:[['cement',160],['sand',1000]]},
+ slab:{label:'Foundation slab',primary:'mix',base:12,deps:[['rebar',0.34]]},
+ windows:{label:'Windows',primary:'win',base:2,deps:[]}
+};
+var CARDS=[
+ {id:'b-tiling',kind:'Bundle',title:'Bedroom floor tiling',blurb:'Tiles, adhesive, grout and spacers sized to your room.',comps:['tiling'],des:['bm','decor'],hearts:128,comments:14,labourOpt:true,author:null},
+ {id:'b-roof',kind:'Bundle',title:'IBR roofing, 30 sheets',blurb:'Sheets, purlins and screws. 30 sheets at R588 is R17 640 before uplift.',comps:['roofing'],des:['bm'],hearts:96,comments:9,labourOpt:true},
+ {id:'b-paving',kind:'Bundle',title:'Driveway paving',blurb:'Pavers and bedding sand for your driveway area.',comps:['paving'],des:['bm','decor'],hearts:74,comments:6,labourOpt:true},
+ {id:'b-paint',kind:'Bundle',title:'Paint the house',blurb:'Paint, rollers and brushes. Add painters as optional labour.',comps:['painting'],des:['decor'],hearts:51,comments:4,labourOpt:true,sponsor:true},
+ {id:'c-kitchen',kind:'Combo',title:'Kitchen makeover',blurb:'Floor tiling plus painting in one adjustable combo.',comps:['tiling','painting'],des:['decor','bm'],hearts:342,comments:41,labourOpt:true,author:'Thandi Builds'},
+ {id:'s-garage',kind:'Full Suite',tpl:true,title:'Double garage, complete',blurb:'A full project template: slab, walls, roof, doors and motors, electrical, ceiling, storage and security. Labour is compulsory at 35%.',comps:[],des:['bm'],hearts:203,comments:22,labourOpt:false,labourFixed:true}
+];
+var TOWNS=[
+ {n:'Umhlanga',z:'KZN',d:'2 to 5 working days',p:'Local supplier fleet'},
+ {n:'Durban',z:'KZN',d:'2 to 5 working days',p:'Local supplier fleet'},
+ {n:'Pietermaritzburg',z:'KZN',d:'3 to 7 working days',p:'Supplier fleet and courier'},
+ {n:'Johannesburg',z:'GP',d:'4 to 10 working days',p:'National courier partner'},
+ {n:'Pretoria',z:'GP',d:'4 to 10 working days',p:'National courier partner'},
+ {n:'Cape Town',z:'WC',d:'5 to 14 working days',p:'National courier partner'},
+ {n:'Gqeberha',z:'EC',d:'5 to 12 working days',p:'National courier partner'},
+ {n:'Bloemfontein',z:'FS',d:'5 to 12 working days',p:'National courier partner'},
+ {n:'Polokwane',z:'LP',d:'6 to 14 working days',p:'National courier partner'}
+];
+var SERVICES=[
+ {n:'Architectural drawings',d:'Plans for approval and building.',from:'Quoted by scope'},
+ {n:'Plumbing installation',d:'Bellwether SWE Plumbers.',from:'Quoted by scope'},
+ {n:'Building and finishes',d:'Affiliated Builders and Finishes Construction. Labour is estimated at 35% of materials.',from:'35% of materials'},
+ {n:'Lawn and garden care',d:'Garlaws maintenance plans, monthly or quarterly.',from:'Subscription'}
+];
+var DES=[['all','Timeline'],['bm','Building Materials'],['decor','Decor and Furniture'],['energy','Energy'],['app','Appliances'],['elec','Electronics'],['svc','Services'],['coverage','Coverage']];
+
+/* ---------- state ---------- */
+var S={tab:'all',q:'',town:'Umhlanga',pac:[],draft:null,editing:null,
+ set:{uplift:8,mode:'flat',lab:true,rate:14.75,outcome:'approve',verified:false,term:48,calcAmt:120000},
+ hearts:{},follows:{},seq:1,checkout:null,roadStep:2};
+var $=function(i){return document.getElementById(i)};
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(n){var neg=n<0;n=Math.abs(n);var s=n.toFixed(2).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (neg?'-':'')+'R'+s[0]+(s[1]==='00'&&n>=100?'':'.'+s[1])}
+function moneyR(n){return 'R'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
+function heart(on){return '<svg width="16" height="16" viewBox="0 0 24 24" fill="'+(on?'#A3392F':'none')+'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>'}
+
+/* ---------- engines ---------- */
+function unitPrice(pid){return P[pid].p*(1+S.set.uplift/100)}
+function mkComp(key){var c=COMPS[key],it={};var base=c.area?Math.ceil(c.area.def*c.area.waste):c.base;var o={key:key,area:c.area?c.area.def:null,q:{},manual:{}};o.q[c.primary]=base;realign(o,true);return o}
+function realign(o,silent){var c=COMPS[o.key],msgs=[];if(o.area!==null&&!o.primaryManual){o.q[c.primary]=Math.max(0,Math.ceil(o.area*c.area.waste))}
+ var pq=o.q[c.primary];c.deps.forEach(function(d){if(o.manual[d[0]]){return}var nq=pq>0?Math.ceil(pq/d[1]):0;var old=o.q[d[0]];if(old!==undefined&&old!==nq){msgs.push(P[d[0]].n+' '+old+' to '+nq)}o.q[d[0]]=nq});return msgs}
+function newLine(card){if(card.tpl){var tl={id:S.seq++,cid:card.id,title:card.title,kind:card.kind,comps:[],labour:true,fixedLab:true,labOpt:false,tpl:defaultTpl()};return syncTpl(tl)}var l={id:S.seq++,cid:card.id,title:card.title,kind:card.kind,comps:card.comps.map(mkComp),labour:!!card.labourFixed,fixedLab:!!card.labourFixed,labOpt:card.labourOpt};return l}
+function prodLine(pid,q){var o={key:'single',q:{}};o.q[pid]=q;return {id:S.seq++,cid:'p-'+pid,title:P[pid].n,kind:'Product',comps:[o],labour:false,fixedLab:false,labOpt:false,single:true}}
+function compPids(o){return Object.keys(o.q)}
+function lineMat(l){var t=0;l.comps.forEach(function(o){compPids(o).forEach(function(pid){t+=o.q[pid]*unitPrice(pid)})});return t}
+function lineMatStore(l){var t=0;l.comps.forEach(function(o){compPids(o).forEach(function(pid){t+=o.q[pid]*P[pid].p})});return t}
+function engine(lines){var M=0,L=0;lines.forEach(function(l){var m=lineMat(l);M+=m;if(l.labour){L+=m*0.35}});
+ var base=S.set.lab?M+L:M,rate,sur;
+ if(S.set.mode==='flat'){rate=base<=150000?8:3;sur=base*rate/100}else{var a=Math.min(base,150000),b=Math.max(0,base-150000);sur=a*0.08+b*0.03;rate=base?sur/base*100:8}
+ var F=lines.length?599:0,sub=M+L+sur+F,proc=Math.floor(sub*0.015*100+1e-6)/100,total=sub+proc;
+ return {M:M,L:L,sur:sur,rate:rate,F:F,proc:proc,total:total}}
+function instalment(P0,n){var r=S.set.rate/100/12;if(!P0)return 0;return r===0?P0/n:P0*r/(1-Math.pow(1+r,-n))}
+function cardEstimate(card){var l=newLine(card);S.seq--;var e=engine([l]);return e}
+function totalItems(l){var n=0;l.comps.forEach(function(o){n+=compPids(o).length});return n}
+
+/* ---------- feed ---------- */
+function visible(des){if(S.tab==='all')return true;return des.indexOf(S.tab)>-1}
+function matchQ(t){return !S.q||t.toLowerCase().indexOf(S.q.toLowerCase())>-1}
+function cardHtml(c){
+ var e=cardEstimate(c),m=instalment(e.total,S.set.term),h=S.hearts[c.id];
+ return '<article class="fc'+(c.sponsor?' sponsor':'')+'">'+(c.sponsor?'<div class="small" style="padding:6px 14px">Sponsored</div>':'')+
+ (c.author?'<div class="fb" style="padding-bottom:0"><div class="row sp"><div class="row"><span style="width:28px;height:28px;border-radius:50%;background:var(--slate);display:inline-block"></span><div><b style="font-size:14px">'+esc(c.author)+'</b><div class="small">Influencer · 2.1k followers</div></div></div><button class="ic" data-a="follow" data-v="'+esc(c.author)+'">'+(S.follows[c.author]?'Following':'Follow')+'</button></div></div>':'')+
+ '<div class="ph" style="height:'+(c.kind==='Full Suite'?170:c.kind==='Combo'?150:120)+'px">[Image: '+esc(c.title)+']</div><div class="fb"><span class="tag">'+c.kind.toUpperCase()+'</span><h3 style="font-size:20px;line-height:24px">'+esc(c.title)+'</h3><div class="small">'+esc(c.blurb)+'</div>'+
+ '<div><span class="money">'+moneyR(e.total)+'</span> <span class="small">financed · from '+moneyR(m)+' / month*</span></div>'+
+ '<div class="row"><button class="btn-seam" style="flex:1" data-a="card" data-v="'+c.id+'">Customise</button><button class="ic'+(h?' on':'')+'" data-a="heart" data-v="'+c.id+'" aria-label="Like" aria-pressed="'+(!!h)+'">'+heart(h)+'</button></div>'+
+ '<div class="act"><span>'+(c.hearts+(h?1:0))+' hearts · '+c.comments+' comments</span><button class="ic" data-a="share" data-v="'+c.id+'">Share</button></div></div></article>'}
+function prodHtml(pid){var p=P[pid];return '<article class="fc"><div class="fb"><div class="small">Product class · '+esc(p.cls)+'</div><div style="font-weight:600">'+esc(p.n)+'</div><div class="mono small">'+esc(p.spec)+' · per '+p.u+'</div><div class="row sp"><span class="money">'+money(unitPrice(pid))+'</span><button class="btn-ghost" style="min-height:40px" data-a="addp" data-v="'+pid+'">Add '+(p.step>1?p.step.toLocaleString('en-ZA'):'1')+'</button></div><button class="ic" style="align-self:flex-start" data-a="share" data-v="p-'+pid+'">Share</button></div></article>'}
+function calcHtml(){var amt=S.set.calcAmt,m=instalment(amt,S.set.term);return '<article class="fc calc"><div class="fb"><div class="small" style="color:#D9D4CB">Affordability calculator</div><h3 style="font-size:20px">What could I pay per month?</h3><label class="small" style="color:#D9D4CB" for="ca">Amount: <b>'+moneyR(amt)+'</b></label><input id="ca" type="range" min="30000" max="400000" step="5000" value="'+amt+'" data-a="calcamt"><div class="pills">'+[6,12,24,36,48,60,72].map(function(n){return '<button class="pill'+(n===S.set.term?' on':'')+'" data-a="term" data-v="'+n+'">'+n+' m</button>'}).join('')+'</div><div class="money" style="font-size:28px;line-height:32px">'+moneyR(m)+' <span style="font-size:13px;font-weight:500">/ month, estimate</span></div><div class="small" style="color:#D9D4CB">Theoretical, using a demo rate of '+S.set.rate+'% a year. Only Nedbank can assess affordability.</div></div></article>'}
+function invoiceHtml(){return '<article class="fc"><div class="fb"><span class="tag">START FROM AN INVOICE</span><h3 style="font-size:20px;line-height:24px">Already have an invoice from us?</h3><div class="small">Upload the PDF from the core storefront or from our sales team. We read it, you confirm the lines, and your credit application starts from there.</div><button class="btn-seam" data-a="inv">Use an invoice PDF</button></div></article>'}
+function invoiceSheet(step,mode){if(!step){miscOpen('<h2 style="font-size:24px">Start from an invoice</h2><div class="box"><div class="small">Choose the PDF. Prototype note: it reads a sample invoice; the real version reads your file and checks it.</div><input type="file" accept="application/pdf" id="invf" class="inp" style="padding:6px"><button class="btn-ghost" data-a="invs">Use a sample invoice instead</button></div>');var f=$('invf');if(f)f.addEventListener('change',function(){invoiceSheet(1)});return}
+ miscOpen('<h2 style="font-size:24px">Check your invoice</h2><div class="box"><div class="ln"><b>INV-48812</b><span class="tag">Read</span></div><div class="ln"><span>Clay stock brick x 10 000</span><span>R38 600</span></div><div class="ln"><span>Delivery to Durban</span><span>Included</span></div><div class="ln tot"><span>Invoice total</span><span>R38 600</span></div><div class="small">Checks passed: lines add up to the total, prices match our catalogue, invoice not already financed. Your price is locked for 30 days from the invoice date.</div></div><div class="box"><b>Labour</b><label class="row" style="gap:10px"><input type="radio" name="im" value="none" checked style="width:22px;height:22px"><span>No labour</span></label><label class="row" style="gap:10px"><input type="radio" name="im" value="inside" style="width:22px;height:22px"><span>Add labour from our builders (35%, in the loan)</span></label></div><button class="btn-cta" data-a="invok">Continue to my PAC</button>')}
+function postHtml(){return '<article class="fc"><div class="fb"><div class="small">From the sales team</div><h3 style="font-size:20px;line-height:24px">How long does delivery really take?</h3><div style="font-size:14px">Two to fourteen working days after funds reflect. Check your town.</div><a href="#" data-a="tab" data-v="coverage" style="color:var(--seam);font-weight:600;font-size:14px">Check coverage →</a></div></article>'}
+function supplierHtml(){return '<article class="fc"><div class="ph" style="height:110px">[Supplier cover]</div><div class="fb"><div class="row"><span style="width:28px;height:28px;border-radius:4px;background:var(--slate);display:inline-block"></span><b>Official supplier page (demo)</b></div><div style="font-size:14px">Roof tile range, specs and fitting guides.</div><div class="row"><button class="ic" data-a="follow" data-v="supplier">'+(S.follows.supplier?'Following':'Follow')+'</button><button class="ic" data-w="supp">View page</button></div></div></article>'}
+function svcHtml(s){return '<article class="fc"><div class="fb"><span class="tag">SERVICE</span><h3 style="font-size:20px;line-height:24px">'+esc(s.n)+'</h3><div class="small">'+esc(s.d)+'</div><div class="mono small">'+esc(s.from)+'</div><button class="btn-ghost" data-a="quote" data-v="'+esc(s.n)+'">Build a quote</button></div></article>'}
+function soonHtml(t,d){return '<article class="fc"><div class="fb"><span class="tag">COMING</span><h3 style="font-size:20px;line-height:24px">'+t+'</h3><div class="small">'+d+'</div></div></article>'}
+function coverageHtml(){var h='<div class="box" style="max-width:720px"><h2 style="font-size:24px">Is my area covered?</h2><label class="f">Search your town or city<input class="inp" id="covq" placeholder="e.g. Durban" value=""></label><div id="covr" class="ln" style="flex-direction:column"></div><div class="ph" style="height:160px;border-radius:8px">[OpenStreetMap coverage map goes here]</div><div class="tip">We work with 300+ local suppliers, from large manufacturers to small local producers, and are growing to 1 000+. Delivery partners include supplier fleets and national couriers.</div><div class="small">Demo data. Turnaround is 2 to 14 working days after funds reflect; made-to-order items can take 5 to 7 days at the manufacturer.</div></div>';return h}
+function covList(q){var l=TOWNS.filter(function(t){return !q||t.n.toLowerCase().indexOf(q.toLowerCase())>-1});$('covr').innerHTML=l.length?l.map(function(t){return '<div class="it"><div class="nm"><b>'+t.n+'</b> <span class="small">'+t.z+'</span><div class="small">'+t.p+'</div></div><span class="chip mono">'+t.d+'</span><button class="ic" data-a="town" data-v="'+t.n+'">Use this town</button></div>'}).join(''):'<div class="small">Not found in the demo list. In production, any South African town can be searched.</div>'}
+function renderTabs(){$('tabs').innerHTML=DES.map(function(d){return '<button class="tab'+(S.tab===d[0]?' on':'')+'" data-a="tab" data-v="'+d[0]+'">'+d[1]+'</button>'}).join('')}
+function renderChips(){$('chips').innerHTML=S.tab==='coverage'?'':'<span class="small">Trending near '+esc(S.town)+'</span>'+['Roofing','Kitchens','Paving','Second dwellings','Solar'].map(function(c){return '<button class="tab" style="min-height:32px" data-a="chip" data-v="'+c+'">'+c+'</button>'}).join('')+(S.q?'<button class="tab on" style="min-height:32px" data-a="chip" data-v="">Clear: '+esc(S.q)+'</button>':'')}
+function renderFeed(){
+ renderTabs();renderChips();var f=$('feed'),h='';
+ if(S.tab==='coverage'){f.style.columnWidth='auto';f.innerHTML=coverageHtml();var cq=$('covq');covList('');cq.addEventListener('input',function(){covList(cq.value)});return}
+ f.style.columnWidth='';
+ var out=[];
+ CARDS.forEach(function(c){if(visible(c.des)&&matchQ(c.title+' '+c.blurb))out.push(cardHtml(c))});
+ if(S.tab==='all'||S.tab==='bm'||S.tab==='decor'){out.splice(2,0,calcHtml())}
+ var pids=Object.keys(P).filter(function(pid){var d=P[pid].dept||((['paint','roller','tile','spacer','grout'].indexOf(pid)>-1)?'decor':'bm');return (S.tab==='all'||S.tab===d)&&matchQ(P[pid].n+' '+P[pid].cls)});
+ pids.forEach(function(pid,i){out.splice(Math.min(out.length,1+i*2),0,prodHtml(pid))});
+ if(S.tab==='all'){out.splice(4,0,postHtml());out.splice(6,0,invoiceHtml());out.splice(9,0,supplierHtml())}
+ if(S.tab==='svc'||S.tab==='all'){SERVICES.forEach(function(s){if(matchQ(s.n+' '+s.d))out.push(svcHtml(s))})}
+ f.innerHTML=out.length?out.join(''):'<div class="empty">Nothing matches your search.</div>';
+ var ca=$('ca');if(ca){ca.addEventListener('input',function(){S.set.calcAmt=+ca.value;var lbl=ca.previousElementSibling;lbl.innerHTML='Amount: <b>'+moneyR(S.set.calcAmt)+'</b>';var m=instalment(S.set.calcAmt,S.set.term);ca.parentNode.querySelector('.money').firstChild.nodeValue=moneyR(m)+' '})}
+}
+function renderHead(){var n=S.pac.length;$('pacBtn').textContent='PAC ('+n+')';$('fabPac').textContent=n?'Open PAC · '+moneyR(engine(S.pac).total):'Open PAC';$('townLbl').textContent=S.town}
+
+/* ---------- card detail ---------- */
+function openCard(id){var c=CARDS.filter(function(x){return x.id===id})[0];S.editing=null;S.draft=JSON.parse(JSON.stringify(newLine(c)));S.draftCard=c;drawCard('');show('ovCard')}
+function editLine(lid){var l=S.pac.filter(function(x){return x.id===lid})[0];S.editing=lid;S.draft=JSON.parse(JSON.stringify(l));S.draftCard=CARDS.filter(function(x){return x.id===l.cid})[0]||null;hide('ovPac');drawCard('');show('ovCard')}
+function compHtml(o,ci){var c=COMPS[o.key];var h='<div class="box"><div class="row sp"><b>'+c.label+'</b><span class="small">Primary item drives the rest</span></div>';
+ if(o.area!==null){h+='<label class="f">'+c.area.label+'<input class="inp" type="number" min="1" value="'+o.area+'" data-a="area" data-c="'+ci+'"></label><div class="small">Includes '+Math.round((c.area.waste-1)*100)+'% waste allowance.</div>'}
+ compPids(o).sort(function(a,b){return a===c.primary?-1:b===c.primary?1:0}).forEach(function(pid){var isP=pid===c.primary;h+='<div class="it"><div class="nm"><b>'+esc(P[pid].n)+'</b><div class="mono small">'+esc(P[pid].spec)+' '+(isP?'· primary':o.manual[pid]?'· set by you':'· auto')+'</div></div><div class="qty"><button data-a="dq" data-c="'+ci+'" data-p="'+pid+'" data-d="-1" aria-label="Fewer">−</button><input type="number" min="0" value="'+o.q[pid]+'" data-a="qin" data-c="'+ci+'" data-p="'+pid+'" aria-label="Quantity"><button data-a="dq" data-c="'+ci+'" data-p="'+pid+'" data-d="1" aria-label="More">+</button></div><b class="money" style="min-width:84px;text-align:right">'+money(o.q[pid]*unitPrice(pid))+'</b>'+(isP?'':'<button class="ic" data-a="rm" data-c="'+ci+'" data-p="'+pid+'">Remove</button>')+'</div>'});
+ return h+'</div>'}
+function drawCard(tip){if(S.draft&&S.draft.tpl){drawTpl();return}var l=S.draft,c=S.draftCard;var e=engine([l]),m=instalment(e.total,S.set.term);var h=$('sheetCard');
+ h.innerHTML='<button class="close" data-a="closecard">Close</button><div class="ph" style="height:140px;border-radius:8px">[Image: '+esc(l.title)+']</div><div><span class="tag">'+l.kind.toUpperCase()+'</span><h1 style="font-size:28px;line-height:32px;margin-top:6px">'+esc(l.title)+'</h1><div class="small">'+(c?esc(c.blurb):'')+'</div></div>'+
+ '<div class="box"><b>Tell the assistant what to change</b><form id="cardf" class="row"><input class="inp" id="cardi" style="flex:1;min-width:0" placeholder="e.g. make it 20 m2" aria-label="Change request"><button class="btn-seam" type="submit">Apply</button></form><div class="small">Try: "20 m2", "40 sheets", "remove grout".</div></div>'+
+ (tip?'<div class="tip"><b>Realignment tip.</b> '+tip+'</div>':'')+
+ l.comps.map(compHtml).join('')+
+ '<div class="box"><b>Labour</b>'+(l.fixedLab?'<div class="small">Compulsory for Full Suite projects. Estimated at 35% of materials; professional fees, approvals and contingency are quoted separately.</div>':l.labOpt?'<label class="row" style="gap:10px"><input type="checkbox" id="labchk" '+(l.labour?'checked':'')+' style="width:22px;height:22px"><span>Add labour from Affiliated Builders or Finishes Construction (35% of materials)</span></label>':'<div class="small">Not offered for this item.</div>')+'</div>'+
+ '<div class="box"><div class="ln"><span>Materials</span><b>'+money(e.M)+'</b></div>'+(e.L?'<div class="ln"><span>Labour estimate</span><b>'+money(e.L)+'</b></div>':'')+'<div class="ln"><span>Financed incl. fees</span><b class="money">'+moneyR(e.total)+'</b></div><div class="ln"><span class="small">Indicative at '+S.set.term+' months</span><b>'+moneyR(m)+' / month</b></div></div>'+
+ '<div class="row" style="flex-wrap:wrap"><button class="btn-cta" style="flex:1" data-a="savecard">'+(S.editing?'Update PAC':'Add to PAC')+'</button><button class="btn-ghost" data-a="share" data-v="'+(c?c.id:'')+'">Share and earn SVR</button></div>'+
+ '<div class="box"><b>Reviews</b><div class="row" style="align-items:flex-start"><span style="width:30px;height:30px;border-radius:50%;background:var(--slate);flex:none"></span><div class="tip"><b style="font-size:13px">Verified buyer</b><br>Quantities matched. Delivery took five days.</div></div>'+(S.set.verified?'<form id="revf" class="row"><input class="inp" id="revi" style="flex:1;min-width:0" placeholder="Write a comment" aria-label="Comment"><button class="btn-seam" type="submit">Post</button></form>':'<div class="small">Only accounts with an approved credit purchase can post. Switch on "I have an approved purchase" in Prototype controls to try it.</div>')+'<div id="revout"></div></div>';
+ var f=$('cardf');f.addEventListener('submit',function(ev){ev.preventDefault();cardCmd($('cardi').value)});
+ var rf=$('revf');if(rf){rf.addEventListener('submit',function(ev){ev.preventDefault();var v=$('revi').value.trim();if(!v)return;var d=document.createElement('div');d.className='tip';d.innerHTML='<b style="font-size:13px">Verified buyer (you)</b><br>';d.appendChild(document.createTextNode(v));$('revout').appendChild(d);$('revi').value=''})}
+ var lc=$('labchk');if(lc){lc.addEventListener('change',function(){S.draft.labour=lc.checked;drawCard('')})}
+}
+function changePrimary(ci,q){var o=S.draft.comps[ci],c=COMPS[o.key];o.q[c.primary]=Math.max(0,q);o.primaryManual=true;if(o.area!==null&&c.area){o.area=Math.round(q/c.area.waste*10)/10}var m=realign(o,true);return m}
+function cardCmd(t){t=t.toLowerCase();var l=S.draft,done=false,tip='';
+ var m=t.match(/(\d+(?:\.\d+)?)\s*(m2|m²|sq)/);
+ if(m){l.comps.forEach(function(o){if(o.area!==null){o.area=+m[1];o.primaryManual=false;var r=realign(o);tip=r.length?'Area is now '+m[1]+' m². Adjusted: '+r.join(', ')+'.':'Area is now '+m[1]+' m².';done=true}})}
+ m=t.match(/(\d+)\s*(sheets?|bags?|tins?|bricks?|m3|m³)/);
+ if(!done&&m){var o0=l.comps.filter(function(o){return COMPS[o.key].base})[0];if(o0){var r2=changePrimary(l.comps.indexOf(o0),+m[1]);tip='Set '+P[COMPS[o0.key].primary].n+' to '+m[1]+'. Adjusted: '+(r2.length?r2.join(', '):'nothing else')+'.';done=true}}
+ m=t.match(/remove\s+(\w+)/);
+ if(!done&&m){l.comps.forEach(function(o){compPids(o).forEach(function(pid){if(P[pid].n.toLowerCase().indexOf(m[1])>-1&&pid!==COMPS[o.key].primary){delete o.q[pid];done=true;tip='Removed '+P[pid].n+'. Check this still makes sense for the project.'}})})}
+ if(!done)tip='I could not read that. Try "20 m2", "40 sheets" or "remove grout".';drawCard(tip)}
+function saveCard(){if(S.editing){var i=S.pac.map(function(x){return x.id}).indexOf(S.editing);S.pac[i]=S.draft}else{S.draft.id=S.seq++;S.pac.push(S.draft)}hide('ovCard');renderHead();toast('PAC updated');}
+
+/* ---------- PAC ---------- */
+function drawPac(){var e=engine(S.pac),m=instalment(e.total,S.set.term),h='<button class="close" data-a="closepac">Close</button><h2 style="font-size:24px">Products Application Cart</h2>';
+ if(!S.pac.length){h+='<div class="box"><div class="small">Your PAC is empty. Customise a card, add a product, or ask the assistant.</div></div>'}
+ else{S.pac.forEach(function(l){var mat=lineMat(l);h+='<div class="box"><div class="row sp"><div><span class="tag">'+l.kind.toUpperCase()+'</span><div style="font-weight:600;margin-top:4px">'+esc(l.title)+'</div><div class="small">'+totalItems(l)+' items'+(l.labour?' · with labour':(l.tpl&&l.tpl.lmode==='mandate'?' · labour paid separately (builder mandate)':''))+'</div></div><b class="money">'+moneyR(mat*(l.labour?1.35:1))+'</b></div><div class="row"><button class="ic" data-a="editline" data-v="'+l.id+'">Edit</button><button class="ic" data-a="rmline" data-v="'+l.id+'">Remove</button></div></div>'});
+ h+='<div class="box"><div class="ln"><span>Materials</span><span>'+money(e.M)+'</span></div><div class="ln"><span>Labour estimate (35%)</span><span>'+money(e.L)+'</span></div><div class="ln"><span>Facilitation surcharge ('+(Math.round(e.rate*10)/10)+'%)</span><span>'+money(e.sur)+'</span></div><div class="ln"><span>Consultation fee</span><span>'+money(e.F)+'</span></div><div class="ln"><span>Platform orchestration fee (1.5%)</span><span>'+money(e.proc)+'</span></div><div class="ln tot"><span>Total to finance</span><span>'+money(e.total)+'</span></div><div class="small">'+UPLIFT_NOTE+' Cash and EFT prices are on the core storefront.</div></div>';
+ if(e.total>400000)h+='<div class="warn"><b>Above the R400 000 limit.</b> Remove items, reduce quantities, or choose a cash or EFT invoice for the rest.</div>';
+ else if(e.total<30000)h+='<div class="tip">Credit here is designed for purchases from about R30 000. For smaller purchases, the core storefront (aaggregates.store) offers other payment methods. You can still continue here; Nedbank decides.</div>';
+ h+='<div class="meter"><div class="small" style="color:#E6E1D8">Indicative instalment</div><div class="money" style="font-size:40px;line-height:44px">'+moneyR(m)+' <span style="font-size:16px;font-weight:500">per month</span></div><div class="pills">'+[6,12,24,36,48,60,72].map(function(n){return '<button class="pill'+(n===S.set.term?' on':'')+'" data-a="term" data-v="'+n+'">'+n+' m</button>'}).join('')+'</div><div class="small" style="color:#E6E1D8;margin-top:8px">Total repayable about '+moneyR(m*S.set.term)+'. Theoretical estimate using a demo rate of '+S.set.rate+'% a year. Only Nedbank can formally assess affordability.</div></div>'+
+ '<button class="btn-cta" style="min-height:52px;font-size:18px" data-a="checkout"'+(e.total>400000?' disabled style="opacity:.5;min-height:52px"':'')+'>Checkout Affordability</button><div class="small" style="text-align:center">Not ready? Save to your credit wishlist, or get a cash invoice.</div><div class="row" style="justify-content:center"><button class="btn-ghost" data-a="wish">Credit wishlist check</button><button class="btn-ghost" data-a="cash">Cash invoice</button></div>'}
+ $('sheetPac').innerHTML=h}
+
+/* ---------- checkout ---------- */
+function startCheckout(){S.checkout={step:1,town:S.town,del:'addr',addr:'12 Example Road',c1:false,c2:false,c3:false,result:null};hide('ovPac');drawCheck();show('ovCheck')}
+function stepBar(n){return '<div class="steps">'+['1 Review','2 Delivery','3 Consent','4 Decision'].map(function(t,i){return '<span class="'+(i+1<=n?'on':'')+'">'+t+'</span>'}).join('')+'</div>'}
+function drawCheck(){var k=S.checkout,e=engine(S.pac),h='<div class="row sp"><h2 style="font-size:24px">Checkout Affordability</h2><span class="chip" style="background:var(--seam);color:var(--lime);border-color:var(--seam)">Nedbank</span></div>'+stepBar(k.step);
+ if(k.step===1){h+='<div class="box"><b>Review your quote</b>'+S.pac.map(function(l){return '<div class="ln"><span>'+esc(l.title)+'</span><span>'+moneyR(lineMat(l)*(l.labour?1.35:1))+'</span></div>'}).join('')+'<div class="ln"><span>Fees and surcharge</span><span>'+money(e.sur+e.F+e.proc)+'</span></div><div class="ln tot"><span>Total to finance</span><span>'+money(e.total)+'</span></div><div class="small">Quote QT-DEMO-'+(1000+S.seq)+'. Details are locked once you apply, so the invoice cannot change.</div></div><div class="row"><button class="btn-ghost" data-a="backpac">Edit PAC</button><button class="btn-cta" style="flex:1" data-a="cknext">Continue to delivery</button></div>'}
+ if(k.step===2){var t=TOWNS.filter(function(x){return x.n===k.town})[0]||TOWNS[0],heavy=S.pac.some(function(l){return l.comps.some(function(o){return compPids(o).some(function(p){return P[p].heavy})})});
+  h+='<div class="box"><b>Delivery</b><label class="f">Town<select class="inp" id="ckt">'+TOWNS.map(function(x){return '<option'+(x.n===k.town?' selected':'')+'>'+x.n+'</option>'}).join('')+'</select></label><label class="f">Street address<input class="inp" id="cka" value="'+esc(k.addr)+'"></label><label class="row" style="gap:10px"><input type="radio" name="dl" value="addr" '+(k.del==='addr'?'checked':'')+' style="width:22px;height:22px"><span>Deliver to my address · '+t.d+'</span></label><label class="row" style="gap:10px;opacity:'+(heavy?.5:1)+'"><input type="radio" name="dl" value="pargo" '+(k.del==='pargo'?'checked':'')+(heavy?' disabled':'')+' style="width:22px;height:22px"><span>Collect from a Pargo point'+(heavy?' (not available: your PAC has bulky items)':'')+'</span></label><div class="mono small" style="background:var(--lime);padding:8px;border-radius:4px">Delivery takes '+t.d+' after funds reflect. Approval is not delivery.</div></div><div class="row"><button class="btn-ghost" data-a="ckback">Back</button><button class="btn-cta" style="flex:1" data-a="cknext">Continue to consent</button></div>'}
+ if(k.step===3){h+='<div class="box"><b>Consent</b><label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="c1" '+(k.c1?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">I allow Aggregated Aggregates to pass my details to Nedbank for a credit application.</span></label><label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="c2" '+(k.c2?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">I understand Nedbank assesses affordability and lends. Repayment is between me and Nedbank, not Aggregated Aggregates.</span></label>'+(S.pac.some(function(l){return l.tpl&&l.tpl.lmode==='mandate'})?'<label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="c4" '+(k.c4?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">I sign the builder mandate: I will appoint Affiliated Builders, Finishes Construction or an approved builder, and I will pay labour separately.</span></label>':'')+'<label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="c3" '+(k.c3?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">Send me order updates by email (optional).</span></label><div class="small">Privacy notice (POPIA) · Terms · Returns policy</div></div><div class="row"><button class="btn-ghost" data-a="ckback">Back</button><button class="btn-cta" style="flex:1" data-a="apply">Apply with Nedbank</button></div>'}
+ if(k.step===4){if(k.result==='pending'){h+='<div class="meter"><span class="chip">◐ With Nedbank</span><h3 style="font-size:20px;margin-top:8px">We have sent your application</h3><div class="small" style="color:#E6E1D8">This takes a moment. You will be notified in the app and by email.</div></div><div class="small">Prototype: the Nedbank outcome is simulated by Prototype controls.</div><div class="row"><button class="btn-seam" data-a="decide" data-v="approve">Simulate: approved</button><button class="btn-ghost" data-a="decide" data-v="decline">Simulate: declined</button></div>'}
+  if(k.result==='approve'){h+='<div class="box" style="border-color:var(--ok)"><span class="status" style="background:var(--ok)">✓ Approved</span><h3 style="font-size:20px">Your credit was approved</h3><div class="small">Order CSMS-DEMO-'+(1000+S.seq)+'. We will confirm when funds reach Besbpo, then order from suppliers.</div><button class="btn-cta" data-a="roadmap">See what happens next</button></div><div class="small">A notification email would also say that repayment is between you and Nedbank.</div>'}
+  if(k.result==='decline'){h+='<div class="box" style="border-color:var(--bad)"><span class="status" style="background:var(--bad)">✕ Declined</span><h3 style="font-size:20px">Nedbank could not approve this amount</h3><div class="small">You can adjust your cart and apply again, or pay another way.</div><button class="btn-seam" data-a="backpac">Adjust and reapply</button><button class="btn-ghost" data-a="cash">Get a cash or EFT invoice</button></div>'}}
+ $('sheetCheck').innerHTML='<button class="close" data-a="closecheck">Close</button>'+h;
+ var ckt=$('ckt');if(ckt){ckt.addEventListener('change',function(){k.town=ckt.value;drawCheck()});$('cka').addEventListener('input',function(){k.addr=$('cka').value});document.querySelectorAll('input[name=dl]').forEach(function(r){r.addEventListener('change',function(){k.del=r.value})})}
+ ['c1','c2','c3','c4'].forEach(function(id){var c=$(id);if(c)c.addEventListener('change',function(){k[id]=c.checked})})}
+function apply(){var k=S.checkout;if(!(k.c1&&k.c2)){toast('Please accept the first two consents to continue');return}if(S.pac.some(function(l){return l.tpl&&l.tpl.lmode==='mandate'})&&!k.c4){toast('Please sign the builder mandate to continue');return}k.step=4;k.result='pending';drawCheck();
+ if(S.set.outcome!=='pending'){setTimeout(function(){if(S.checkout===k){k.result=S.set.outcome;S.roadStep=2;drawCheck()}},1400)}}
+function roadmap(){var steps=[['Credit approved by Nedbank','Your quote is locked.'],['Funds reach Besbpo','We confirm receipt and notify you by app and email.'],['Suppliers are ordered','We place your items with local suppliers and confirm stock.'],['Made to order, if needed','Custom items can take 5 to 7 days after payment reflects at the manufacturer.'],['Dispatch and tracking','Delivery partner details and tracking updates arrive here and by email.'],['Delivered, then your review','Confirm delivery. Verified buyers can leave a heart and comment.'],['Services, if you added them','Your project portal opens with phases, budget breakdown and documents.']];
+ var h='<button class="close" data-a="closecheck">Close</button><div class="meter"><span class="status" style="background:var(--ok)">✓ Approved</span><h2 style="font-size:24px;margin-top:6px">Your order is in motion</h2><div class="small" style="color:#E6E1D8">Expected 2 to 14 working days after funds reflect.</div></div><div class="box">';
+ steps.forEach(function(s,i){var st=i<S.roadStep-1?'done':i===S.roadStep-1?'now':'';h+='<div class="tl"><div style="display:flex;flex-direction:column;align-items:center"><span class="dot '+st+'">'+(st==='done'?'✓':(i+1))+'</span>'+(i<steps.length-1?'<span class="bar"></span>':'')+'</div><div style="padding-bottom:14px"><b>'+s[0]+'</b>'+(st==='now'?' <span class="chip">You are here</span>':'')+'<div class="small">'+s[1]+'</div></div></div>'});
+ h+='</div><div class="box"><b>About repayment</b><div class="small">Your loan and its terms are between you and Nedbank. Aggregated Aggregates delivers the goods and services on your invoice.</div></div><div class="row"><button class="btn-ghost" data-a="email">Preview confirmation email</button><button class="btn-seam" data-a="advance">Prototype: advance a step</button><button class="btn-cta" data-a="chat">Message the sales team</button></div>';
+ $('sheetCheck').innerHTML=h}
+
+/* ---------- misc sheets ---------- */
+function miscOpen(html){$('sheetMisc').innerHTML='<button class="close" data-a="closemisc">Close</button>'+html;show('ovMisc')}
+function cashInvoice(){var M=0,rows='';S.pac.forEach(function(l){l.comps.forEach(function(o){compPids(o).forEach(function(pid){var a=o.q[pid]*P[pid].p;M+=a;rows+='<div class="ln"><span>'+esc(P[pid].n)+' x '+o.q[pid]+'</span><span>'+money(a)+'</span></div>'})})});
+ var L=0;S.pac.forEach(function(l){if(l.labour){L+=lineMatStore(l)*0.35}});
+ miscOpen('<h2 style="font-size:24px">Cash or EFT invoice</h2><div class="warn" style="color:var(--basalt);border-color:var(--slate)"><b>Prototype only.</b> Not a valid tax invoice. Bank details are placeholders.</div><div class="box"><div class="small">Besbpo Group (Pty) Ltd T/A Aggregated Aggregates · Reg. 2026/490480/07</div><div class="mono small">CASH-DEMO-'+(1000+S.seq)+'</div>'+(rows||'<div class="small">Your PAC is empty.</div>')+(L?'<div class="ln"><span>Labour estimate</span><span>'+money(L)+'</span></div>':'')+'<div class="ln tot"><span>Total due</span><span>'+money(M+L)+'</span></div><div class="small">Cash prices use core storefront pricing with no credit uplift, surcharge or fees. Pay by EFT using the reference above.</div><div class="mono small">Bank: [BANK NAME] · Account: [ACCOUNT NUMBER] · Branch: [BRANCH CODE]</div></div>')}
+function wishCheck(){var e=engine(S.pac),m=instalment(e.total,S.set.term);miscOpen('<h2 style="font-size:24px">Credit wishlist check</h2><div class="box"><div class="small">A preliminary view of what this basket could cost per month. It is theoretical and based on the demo rate only. Aggregated Aggregates is not a financial services provider or adviser; only Nedbank can formally assess affordability.</div><div class="ln"><span>Basket</span><b>'+moneyR(e.total)+'</b></div><div class="ln"><span>Instalment at '+S.set.term+' months</span><b>'+moneyR(m)+'</b></div><div class="ln"><span>To keep an instalment near R2 000</span><b>about '+moneyR(2000/instalment(1,S.set.term))+' financed</b></div><div class="small">Tip: shorter baskets, longer terms, or choosing bundles without labour all lower the monthly cost.</div></div>')}
+function shareSheet(id){var c=CARDS.filter(function(x){return x.id===id})[0];var amt=c?cardEstimate(c).total:(id.indexOf('p-')===0?unitPrice(id.slice(2))*(P[id.slice(2)].step):0);var rv=amt*0.008,svr=Math.round(rv*8);
+ miscOpen('<h2 style="font-size:24px">Share and earn Social Volt Rewards</h2><div class="box"><div class="mono small" style="word-break:break-all">https://credit.aggregated.besbpo.co.za/c/'+esc(id||'card')+'?ref=you</div><div class="row" style="flex-wrap:wrap"><button class="btn-seam" data-a="shared" data-v="WhatsApp">WhatsApp</button><button class="btn-seam" data-a="shared" data-v="Facebook">Facebook</button><button class="btn-seam" data-a="shared" data-v="X">X</button><button class="btn-seam" data-a="shared" data-v="Instagram">Instagram</button></div></div><div class="box"><b>If someone signs up and is funded</b><div class="ln"><span>Sale value</span><span>'+moneyR(amt)+'</span></div><div class="ln"><span>Reward at 0.8%</span><span>'+money(rv)+'</span></div><div class="ln tot"><span>You earn</span><span>SVR'+svr.toLocaleString('en-ZA')+'</span></div><div class="small">R1 = SVR8. SVR can only be redeemed for Purchase Vouchers on this platform. Affiliates earn cash instead (0.5% to 1.2%, paid monthly).</div></div>')}
+function demoPanel(){var s=S.set;miscOpen('<h2 style="font-size:24px">Prototype controls</h2><div class="small">These switch the open business decisions so you can see each outcome.</div><div class="box"><label class="f">Price uplift on CSMS: <b id="upl">'+s.uplift+'%</b><input type="range" min="0" max="16" step="1" value="'+s.uplift+'" id="dUp"></label><div class="small">Blueprint range is 4% to 16%. 0% is only for reproducing the blueprint example.</div><label class="f">Surcharge tiers<select class="inp" id="dMode"><option value="flat"'+(s.mode==='flat'?' selected':'')+'>Whole order: 8% to R150 000, else 3%</option><option value="marg"'+(s.mode==='marg'?' selected':'')+'>Marginal: 8% on first R150 000, 3% above</option></select></label><label class="row" style="gap:10px"><input type="checkbox" id="dLab" '+(s.lab?'checked':'')+' style="width:22px;height:22px"><span>Labour is inside the surcharge base</span></label><label class="f">Demo interest rate (% a year)<input class="inp" type="number" step="0.25" id="dRate" value="'+s.rate+'"></label><label class="f">Simulated Nedbank outcome<select class="inp" id="dOut"><option value="approve"'+(s.outcome==='approve'?' selected':'')+'>Approved</option><option value="decline"'+(s.outcome==='decline'?' selected':'')+'>Declined</option><option value="pending"'+(s.outcome==='pending'?' selected':'')+'>Stay pending (choose manually)</option></select></label><label class="row" style="gap:10px"><input type="checkbox" id="dVer" '+(s.verified?'checked':'')+' style="width:22px;height:22px"><span>I have an approved credit purchase (unlocks reviews)</span></label></div><div class="box"><b>Presets</b><button class="btn-seam" data-a="preset">Reproduce blueprint example: 10 000 clay bricks, R42 921.30</button><button class="btn-ghost" data-a="reset">Empty the PAC</button></div>');
+ $('dUp').addEventListener('input',function(){S.set.uplift=+$('dUp').value;$('upl').textContent=S.set.uplift+'%';refresh()});
+ $('dMode').addEventListener('change',function(){S.set.mode=$('dMode').value;refresh()});$('dLab').addEventListener('change',function(){S.set.lab=$('dLab').checked;refresh()});
+ $('dRate').addEventListener('input',function(){S.set.rate=Math.max(0,+$('dRate').value||0);refresh()});$('dOut').addEventListener('change',function(){S.set.outcome=$('dOut').value});$('dVer').addEventListener('change',function(){S.set.verified=$('dVer').checked})}
+function refresh(){renderFeed();renderHead();if($('ovPac').classList.contains('show'))drawPac()}
+
+/* ---------- assistant ---------- */
+function say(t,u){var d=document.createElement('div');d.className='m '+(u?'u':'b');d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e5}
+function assistant(t){var s=t.toLowerCase(),m,card;
+ var by=function(id){return CARDS.filter(function(x){return x.id===id})[0]};
+ function addBundle(id,mod){var l=newLine(by(id));if(mod)mod(l);S.pac.push(l);renderHead();return l}
+ if(/kitchen/.test(s)){var l=addBundle('c-kitchen');say('Added the Kitchen makeover combo with floor tiling and painting. Open the PAC to adjust it.');return}
+ if(/garage/.test(s)){addBundle('s-garage');say('Added the complete double garage template with the default Better picks. Open the PAC and tap Edit to change size, door and packs.');return}
+ m=s.match(/(\d+(?:\.\d+)?)\s*(m2|m²|sq)/);
+ if(m&&/tile|tiling|floor|bedroom/.test(s)){addBundle('b-tiling',function(l){l.comps[0].area=+m[1];realign(l.comps[0])});say('Added floor tiling for '+m[1]+' m², with adhesive, grout and spacers sized to match.');return}
+ if(m&&/paver|paving|driveway/.test(s)){addBundle('b-paving',function(l){l.comps[0].area=+m[1];realign(l.comps[0])});say('Added driveway paving for '+m[1]+' m² with bedding sand.');return}
+ m=s.match(/(\d+)\s*(ibr|sheets?|roof)/);
+ if(m||/roof/.test(s)){var n=m?+m[1]:30;addBundle('b-roof',function(l){l.comps[0].q.ibr=n;l.comps[0].primaryManual=true;realign(l.comps[0])});say('Added roofing with '+n+' IBR sheets plus purlins and screws.');return}
+ m=s.match(/(\d[\d ,]*)\s*(clay\s*)?bricks?/);
+ if(m){var q=parseInt(m[1].replace(/[ ,]/g,''),10);S.pac.push(prodLine('brick',q));renderHead();say('Added '+q.toLocaleString('en-ZA')+' clay stock bricks.');return}
+ if(/paint/.test(s)){addBundle('b-paint');say('Added the paint bundle. You can add painters as optional labour.');return}
+ say('I can build from things like "14 m2 bedroom tiling", "30 IBR sheets", "10000 bricks", "kitchen makeover" or "double garage". In production I will search all 12 000+ products.')}
+
+/* ---------- plumbing ---------- */
+function show(i){$(i).classList.add('show')}function hide(i){$(i).classList.remove('show')}
+document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a'),v=t.getAttribute('data-v');if(t.tagName==='A')ev.preventDefault();
+ if(t.tagName==='INPUT'&&t.type==='range')return;
+ switch(a){
+ case 'tab':S.tab=v;hide('ovMisc');renderFeed();window.scrollTo(0,0);break;
+ case 'chip':S.q=v;$('q').value=v;renderFeed();break;
+ case 'slide':var sl=$('slides');sl.scrollBy({left:(+v)*sl.clientWidth,behavior:'smooth'});break;
+ case 'inv':invoiceSheet(0);break;
+ case 'invs':invoiceSheet(1);break;
+ case 'invok':var im=document.querySelector('input[name=im]:checked'),il=prodLine('brick',10000);il.title='Invoice INV-48812: 10 000 clay stock bricks';if(im&&im.value==='inside'){il.labour=true;il.labOpt=true}S.pac.push(il);hide('ovMisc');renderHead();toast('Invoice added to your PAC. Open the PAC to continue.');break;
+ case 'email':miscOpen('<h2 style="font-size:24px">Confirmation email</h2><div class="box"><div class="small">Subject: Your credit purchase is approved</div><div>Hi, Nedbank has approved your application and your quote is locked. We deliver the goods and services on your invoice within the turnaround shown in your order roadmap.</div><div class="tip"><b>Please note.</b> Your loan and its repayment are between you and Nedbank. Aggregated Aggregates is not involved in your loan repayments. Our role is the delivery of goods and the rendering of services under your invoice.</div></div>');break;
+ case 'how':miscOpen('<h2 style="font-size:24px">How it works</h2><div class="box"><b>1 Build</b><div class="small">Pick products, bundles, combos or full suite projects, and edit them. Or type what you need.</div><b>2 Estimate</b><div class="small">Watch the total and monthly instalment update live in your PAC.</div><b>3 Apply</b><div class="small">Checkout Affordability sends your application to Nedbank. Only Nedbank decides.</div><b>4 Deliver</b><div class="small">After funds reach Besbpo we order, track and deliver in 2 to 14 working days.</div></div>');break;
+ case 'foot':var f=$('footer');f.hidden=!f.hidden;$('footBtn').textContent=f.hidden?'Expand footer ▾':'Collapse footer ▴';break;
+ case 'card':openCard(v);break;
+ case 'closecard':hide('ovCard');break;
+ case 'heart':S.hearts[v]=!S.hearts[v];renderFeed();break;
+ case 'follow':S.follows[v]=!S.follows[v];renderFeed();break;
+ case 'share':shareSheet(v);break;
+ case 'shared':toast('Prototype: would open '+v+' with your tracked link');break;
+ case 'addp':var pid=v;var ex=S.pac.filter(function(l){return l.single&&compPids(l.comps[0])[0]===pid})[0];if(ex){ex.comps[0].q[pid]+=P[pid].step}else{S.pac.push(prodLine(pid,P[pid].step))}renderHead();toast('Added '+P[pid].n+' to PAC');break;
+ case 'quote':toast('Prototype: the service quote builder opens here for '+v);break;
+ case 'town':S.town=v;renderHead();toast('Location set to '+v);break;
+ case 'pac':drawPac();show('ovPac');break;
+ case 'closepac':hide('ovPac');break;
+ case 'editline':editLine(+v);break;
+ case 'rmline':S.pac=S.pac.filter(function(l){return l.id!==+v});renderHead();drawPac();break;
+ case 'term':S.set.term=+v;renderFeed();renderHead();if($('ovPac').classList.contains('show'))drawPac();break;
+ case 'savecard':saveCard();break;
+ case 'dq':var o=S.draft.comps[+t.getAttribute('data-c')],p=t.getAttribute('data-p'),d=+t.getAttribute('data-d');var step=P[p].step;var cur=o.q[p];if(p===COMPS[o.key].primary){var r=changePrimary(+t.getAttribute('data-c'),cur+d*step);drawCard(r.length?'Adjusted: '+r.join(', ')+'.':'')}else{o.q[p]=Math.max(0,cur+d*step);o.manual[p]=true;drawCard('You set '+P[p].n+' yourself, so it will no longer follow the primary item.')}break;
+ case 'rm':var oo=S.draft.comps[+t.getAttribute('data-c')];delete oo.q[t.getAttribute('data-p')];drawCard('Removed '+P[t.getAttribute('data-p')].n+'. Check this still makes sense for the project.');break;
+ case 'checkout':startCheckout();break;
+ case 'backpac':hide('ovCheck');drawPac();show('ovPac');break;
+ case 'closecheck':hide('ovCheck');break;
+ case 'cknext':S.checkout.step++;drawCheck();break;
+ case 'ckback':S.checkout.step--;drawCheck();break;
+ case 'apply':apply();break;
+ case 'decide':S.checkout.result=v;drawCheck();break;
+ case 'roadmap':S.roadStep=2;roadmap();break;
+ case 'advance':S.roadStep=Math.min(7,S.roadStep+1);roadmap();break;
+ case 'cash':hide('ovCheck');hide('ovPac');cashInvoice();break;
+ case 'wish':wishCheck();break;
+ case 'closemisc':hide('ovMisc');break;
+ case 'demo':demoPanel();break;
+ case 'preset':S.set.uplift=0;S.set.mode='flat';S.set.lab=true;S.pac=[prodLine('brick',10000)];refresh();hide('ovMisc');drawPac();show('ovPac');toast('Blueprint example loaded: total R42 921.30');break;
+ case 'reset':S.pac=[];refresh();toast('PAC emptied');break;
+ case 'chat':var cp=$('chatp');cp.classList.toggle('show');if(cp.classList.contains('show')&&!$('msgs').children.length){say('Hi, I can build your PAC from a short description. Try "14 m2 bedroom tiling".')}break;
+ }});
+document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='q'){S.q=t.value;if(S.tab==='coverage')S.tab='all';renderFeed();return}
+ if(t.getAttribute&&t.getAttribute('data-a')==='area'){var o=S.draft.comps[+t.getAttribute('data-c')];o.area=Math.max(1,+t.value||1);o.primaryManual=false;var r=realign(o);S.draftTip=r.length?'Area is now '+o.area+' m². Adjusted: '+r.join(', ')+'.':'';clearTimeout(S.areaT);S.areaT=setTimeout(function(){drawCard(S.draftTip)},500)}
+ if(t.getAttribute&&t.getAttribute('data-a')==='qin'){var ci=+t.getAttribute('data-c'),p=t.getAttribute('data-p'),o2=S.draft.comps[ci];var val=Math.max(0,Math.round(+t.value||0));clearTimeout(S.qT);S.qT=setTimeout(function(){if(p===COMPS[o2.key].primary){var rr=changePrimary(ci,val);drawCard(rr.length?'Adjusted: '+rr.join(', ')+'.':'')}else{o2.q[p]=val;o2.manual[p]=true;drawCard('You set '+P[p].n+' yourself, so it will no longer follow the primary item.')}},600)}});
+$('chatf').addEventListener('submit',function(ev){ev.preventDefault();var v=$('chati').value.trim();if(!v)return;say(v,true);$('chati').value='';assistant(v)});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){['ovMisc','ovCheck','ovCard','ovPac'].some(function(i){if($(i).classList.contains('show')){hide(i);return true}})}});
+/* ---------- Project Completeness Engine: garage template ---------- */
+var TP={
+ slab:['Ready-mix concrete 25 MPa','Ready-mix','SANS 1083 · 19 mm stone','m³',1850,1],
+ mesh:['Reinforcing mesh Ref 193, 2.4 x 6 m','Reinforcing steel','SANS 1024 · 14.4 m² sheet','sheet',960,1],
+ dpm:['Damp-proof membrane 250 micron, 3 x 30 m','Membranes','SANS 952 · under slab','roll',780,0],
+ y12:['Reinforcing steel Y12 x 6 m (footings)','Reinforcing steel','SANS 920','bar',185,1],
+ brick:['Clay stock brick','Clay stock bricks','SANS 227 · 222 x 106 x 73 mm','brick',3.86,1],
+ mcem:['Cement 50 kg 42.5N (mortar)','Cement','SANS 50197-1 · CEM II','bag',105,1],
+ msand:['Building sand (mortar)','Aggregates','Washed plaster sand','m³',420,1],
+ bforce:['Brickforce 150 mm x 20 m roll','Masonry reinforcing','Galvanised','roll',165,0],
+ lintel:['Concrete lintel 1.2 m','Lintels','Prestressed','unit',210,1],
+ dlintel:['Steel lintel for door opening 2.7 m','Lintels','Galvanised angle','unit',690,1],
+ truss:['Prefabricated roof truss, 6.6 m span','Roof trusses','SANS 1783 · engineer-designed','unit',1650,1],
+ purlin:['Roof purlin pine 38 x 76 x 6 m','Structural timber','SANS 1783 · S5','length',215,1],
+ ibr:['IBR roof sheet 0.5 mm x 6 m','IBR roofing','Z275 · 686 mm cover','sheet',588,1],
+ screw:['Roof screws 65 mm box of 100','Fasteners','Class 3 coated','box',189,0],
+ ridge:['Ridge cap 0.5 mm x 2 m','Roofing accessories','Z275','unit',165,0],
+ sarking:['Reflective sarking roll 1.2 x 40 m','Roof insulation','Foil, class 1 reflective','roll',1280,0],
+ gutter:['Rainwater gutter 5.5 m','Gutters','PVC, 100 mm','length',255,0],
+ dpipe:['Downpipe with brackets 2.5 m','Gutters','PVC, 75 mm','unit',210,0],
+ fascia:['Fascia and barge board 6 m','Roof finishes','Treated pine','length',345,1],
+ win:['Aluminium window 1200 x 1200','Aluminium windows','Powder coated','unit',2450,1],
+ ped:['Steel pedestrian door set 900 x 2100','Steel doors','Frame, lock and hinges','set',2890,1],
+ d_g2:['Steel tip-up garage door 2.4 x 2.1 m','Garage doors','Good · galvanised, painted','door',5900,1],
+ d_b2:['Insulated sectional garage door 2.4 x 2.1 m','Garage doors','Better · 40 mm insulated panels','door',9800,1],
+ d_t2:['Sectional door with vision panels 2.4 x 2.1 m','Garage doors','Best · insulated, vision panels, powder coat','door',13500,1],
+ d_g1:['Steel sectional garage door 4.8 x 2.1 m','Garage doors','Good · single large door','door',13900,1],
+ d_b1:['Insulated sectional garage door 4.8 x 2.1 m','Garage doors','Better · 40 mm insulated panels','door',17900,1],
+ d_t1:['Sectional door with vision panels 4.8 x 2.1 m','Garage doors','Best · insulated, vision panels, powder coat','door',23500,1],
+ m_g:['Garage door motor 600N with 2 remotes','Door motors','Good','unit',2990,0],
+ m_b:['Garage door motor 800N with battery backup','Door motors','Better · works during load shedding','unit',4590,0],
+ m_t:['Garage door motor 1000N, battery backup, Wi-Fi','Door motors','Best · app control and backup','unit',6490,0],
+ db:['Distribution board 4-way with earth leakage','Electrical','SANS 10142-1','unit',1450,0],
+ cab25:['Twin and earth cable 2.5 mm x 50 m','Electrical cable','Sockets circuit','roll',1190,0],
+ cab15:['Twin and earth cable 1.5 mm x 50 m','Electrical cable','Lighting circuit','roll',790,0],
+ sock:['Double switched socket outlet','Electrical','16 A','unit',89,0],
+ led:['LED batten light 1.2 m','Lighting','Cool white','unit',175,0],
+ sw:['Light switch, 1 lever','Electrical','Surface mount','unit',45,0],
+ ev:['EV charger wallbox 7 kW, installed circuit','Electrical','Optional upgrade','unit',9800,0],
+ cboard:['Gypsum ceiling board 1.2 x 3.0 m','Ceilings','6.4 mm','sheet',190,0],
+ cbat:['Ceiling batten 38 x 38 x 6 m','Structural timber','Treated pine','length',129,1],
+ cins:['Ceiling insulation roll 135 mm','Ceiling insulation','R3.2','roll',1450,0],
+ pcem:['Cement 50 kg 42.5N (plaster)','Cement','SANS 50197-1 · CEM II','bag',105,1],
+ psand:['Plaster sand','Aggregates','Washed plaster sand','m³',420,1],
+ paint:['Exterior PVA paint 20 L','Paint','Weather-resistant','tin',1190,0],
+ epoxy:['Epoxy floor coating kit 20 m²','Floor coatings','Two-pack, anti-slip','kit',1850,0],
+ shelf:['Steel shelving unit 1800 x 900, 5 tier','Storage','Garage grade','unit',1290,0],
+ tool:['Tool wall panel kit','Storage','Hooks and rails','kit',690,0],
+ bench:['Workbench with drawers','Storage','Steel top','unit',3990,1],
+ rack:['Heavy-duty racking unit 2000 x 900','Storage','300 kg per shelf','unit',2150,1],
+ benchp:['Steel workbench cabinet 1800 mm','Storage','Lockable drawers','unit',6990,1],
+ lockc:['Lockable wall cabinet','Storage','Steel','unit',4450,0],
+ ohead:['Overhead storage rack 1.2 x 2.4 m','Storage','200 kg ceiling mounted','unit',1890,0],
+ bars:['Burglar bars for window','Security','Powder coated steel','unit',590,0],
+ hasp:['Deadlock and hasp set','Security','For pedestrian door','set',420,0],
+ alarm:['Wireless alarm kit, 4 sensors','Security','App alerts','kit',3490,0],
+ flood:['Motion floodlight, LED','Security','Wall mount','unit',560,0],
+ cctv:['CCTV 4 camera kit with recorder','Security','1080p, night vision','kit',6990,0],
+ safe:['Bolt-down safe 60 L','Security','Fire rated','unit',4200,1]
+};
+Object.keys(TP).forEach(function(k){var d=TP[k];P['g_'+k]={n:d[0],cls:d[1],spec:d[2],u:d[3],p:d[4],step:1,heavy:d[5]}});
+COMPS.tpl={label:'Garage template',primary:'g_slab',deps:[]};
+var ZONES=['Foundation','Walls','Roof','Doors and windows','Electrical','Finishes','Storage','Security'];
+var PACKS={
+ storage:{label:'Storage pack',opts:{none:[],good:[['shelf',2]],better:[['shelf',3],['tool',2],['bench',1]],best:[['rack',3],['tool',4],['benchp',1],['lockc',1],['ohead',2]]}},
+ security:{label:'Security pack',opts:{none:[],good:[['bars',2],['hasp',1]],better:[['bars',2],['hasp',1],['alarm',1],['flood',1]],best:[['bars',2],['hasp',1],['alarm',1],['flood',2],['cctv',1],['safe',1]]}}
+};
+var PK_NAME={good:'Good',better:'Better',best:'Best',none:'None'};
+var PK_NOTE={storage:{none:'No storage',good:'2 shelving units',better:'Shelving, tool wall, workbench',best:'Racking, tool wall, cabinet, overhead racks'},security:{none:'No security extras',good:'Window bars and door lock',better:'Adds alarm and floodlight',best:'Adds CCTV, second floodlight and safe'}};
+function defaultTpl(){return {lmode:'inside',len:6,wid:6,wall:'double',door:'two',doorPk:'better',storage:'good',security:'good',inc:{},qo:{}}}
+function tplDrv(t){var L=Math.max(3,t.len),W=Math.max(3,t.wid),a=L*W,per=2*(L+W),nd=t.door==='two'?2:1;var open=10.08+2*1.44+1.89;var wallA=Math.max(10,per*2.4-open);return {L:L,W:W,a:a,per:per,nd:nd,wallA:wallA}}
+function tplLines(t){var d=tplDrv(t),L=[],c=Math.ceil;
+ function add(k,z,tier,pid,q,why){if(q>0)L.push({k:k,z:z,t:tier,pid:'g_'+pid,q:q,why:why})}
+ var bpm=t.wall==='double'?100:50;
+ add('slab','Foundation','E','slab',c(d.a*0.1+d.per*0.12+0.3),'Slab 100 mm plus strip footings: '+d.a+' m² floor, '+d.per+' m perimeter');
+ add('mesh','Foundation','E','mesh',c(d.a*1.1/14.4),'Floor area with laps');
+ add('dpm','Foundation','E','dpm',c(d.a*1.2/90),'Under the whole slab, stops damp rising');
+ add('y12','Foundation','E','y12',c(d.per*2*1.1/6),'Two bars through the footings');
+ add('brick','Walls','E','brick',c(d.wallA*bpm*1.05),'Net wall '+Math.round(d.wallA)+' m² after openings, '+(t.wall==='double'?'double':'single')+' skin');
+ add('mcem','Walls','E','mcem',c(d.wallA*bpm*1.05/160),'About 1 bag per 160 bricks');
+ add('msand','Walls','E','msand',c(d.wallA*bpm*1.05/1000),'About 1 m³ per 1 000 bricks');
+ add('bforce','Walls','E','bforce',c(d.per*8/20),'Reinforcing in the brickwork courses');
+ add('lintel','Walls','E','lintel',4,'Over the two windows');
+ add('dlintel','Walls','E','dlintel',d.nd,'Over each garage door opening');
+ add('truss','Roof','E','truss',c(d.L/1)+1,'One truss each metre along the length');
+ add('purlin','Roof','E','purlin',c(8*(d.L+0.6)/6),'Four rows each side');
+ var ra=(d.L+0.6)*(d.W+0.6)*1.2;
+ add('ibr','Roof','E','ibr',c(ra*1.05/4.116),'Roof area about '+Math.round(ra)+' m² with overhang');
+ add('screw','Roof','E','screw',c(ra*6/100),'About 6 screws per m²');
+ add('ridge','Roof','E','ridge',c((d.L+0.6)/1.8),'Closes the ridge');
+ add('fascia','Roof','R','fascia',c((d.L+0.6)*2/6+(d.W+0.6)*2/6),'Edges of the roof');
+ add('sarking','Roof','R','sarking',c(ra*1.1/48),'Stops condensation dripping from the sheets');
+ add('gutter','Roof','R','gutter',c(2*(d.L+0.6)/5.5),'Moves water away from the foundation');
+ add('dpipe','Roof','R','dpipe',2,'One at each end');
+ add('win','Doors and windows','E','win',2,'Light and ventilation');
+ add('ped','Doors and windows','E','ped',1,'Walk-in access without opening the big door');
+ var dk=t.doorPk==='good'?'g':t.doorPk==='best'?'t':'b';
+ add('door','Doors and windows','E','d_'+dk+(t.door==='two'?'2':'1'),d.nd,(t.door==='two'?'Two single doors':'One large door')+', '+PK_NAME[t.doorPk]+' pick');
+ add('motor','Doors and windows','R','m_'+dk,d.nd,'One motor for each door, '+PK_NAME[t.doorPk]+' pick');
+ add('db','Electrical','E','db',1,'Compulsory for any power. Needs a CoC');
+ add('cab25','Electrical','E','cab25',c(d.per*2.5/50),'Socket circuit');
+ add('cab15','Electrical','R','cab15',c(d.a*1.2/36),'Lighting circuit');
+ add('sock','Electrical','R','sock',c(d.a/9),'One double socket per 9 m²');
+ add('led','Electrical','R','led',c(d.a/9),'One light per 9 m²');
+ add('sw','Electrical','R','sw',2,'At the door and at the back');
+ add('ev','Electrical','O','ev',1,'Future-proofs for an electric vehicle');
+ add('cboard','Finishes','R','cboard',c(d.a*1.1/3.6),'Ceiling boards');
+ add('cbat','Finishes','R','cbat',c(d.a/0.6/6),'Battens at 600 mm');
+ add('cins','Finishes','O','cins',c(d.a*1.05/18),'Keeps the garage cooler in summer');
+ add('pcem','Finishes','R','pcem',c(d.wallA*2*0.35),'Plaster inside and out, 15 mm');
+ add('psand','Finishes','R','psand',c(d.wallA*2*0.03*1.1),'Plaster sand');
+ add('paint','Finishes','R','paint',c(d.wallA*2/60),'Two coats on plastered walls');
+ add('epoxy','Finishes','O','epoxy',c(d.a/20),'Sealed, easy-clean floor');
+ ['storage','security'].forEach(function(g){var arr=PACKS[g].opts[t[g]];arr.forEach(function(x){add(g+':'+x[0],g==='storage'?'Storage':'Security','R',x[0],x[1],PK_NAME[t[g]]+' '+g+' pick')})});
+ L.forEach(function(x){var g=x.k.split(':')[0];x.g=g;var on=t.inc[g];x.on=(on===undefined)?(x.t!=='O'):on;var qo=t.qo[x.pid];x.base=x.q;if(qo!==undefined)x.q=qo});
+ return L}
+function syncTpl(l){l.labour=l.tpl.lmode!=='mandate';var o={key:'tpl',q:{},manual:{}};tplLines(l.tpl).forEach(function(x){if(x.on)o.q[x.pid]=(o.q[x.pid]||0)+x.q});l.comps=[o];return l}
+function tplCost(t,mode){var u=JSON.parse(JSON.stringify(t));if(mode==='ess'||mode==='full'){u.inc={};u.qo={}}if(mode==='ess'){u.storage='none';u.security='none';var ls=tplLines(u);ls.forEach(function(x){u.inc[x.g]=(x.t==='E')})}
+ else if(mode==='full'){u.doorPk='best';u.storage='best';u.security='best';tplLines(u).forEach(function(x){u.inc[x.g]=true})}
+ var l={comps:[],labour:true};l.tpl=u;syncTpl(l);var e=engine([l]);return {e:e,m:instalment(e.total,S.set.term)}}
+function maxMat(lab){var lo=0,hi=800000,pid='g_slab',u=unitPrice(pid);for(var i=0;i<40;i++){var m=(lo+hi)/2,l={comps:[{key:'x',q:{g_slab:m/u},manual:{}}],labour:lab};if(engine([l]).total>400000)hi=m;else lo=m}return lo}
+function tplScore(ls){var eT=0,eI=0,rT=0,rI=0;ls.forEach(function(x){if(x.t==='E'){eT++;if(x.on)eI++}else if(x.t==='R'){rT++;if(x.on)rI++}});return {pct:Math.round((eT?eI/eT*70:70)+(rT?rI/rT*30:30)),eT:eT,eI:eI,rT:rT,rI:rI}}
+function drawTpl(){var l=S.draft,t=l.tpl,c=S.draftCard;syncTpl(l);var ls=tplLines(t),d=tplDrv(t),e=engine([l]),m=instalment(e.total,S.set.term),sc=tplScore(ls);
+ var h=$('sheetCard'),y=h.scrollTop;
+ function opt(a,k,v,txt,on,sub){return '<button class="opt'+(on?' on':'')+'" data-t="'+a+'" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(!!on)+'">'+txt+(sub?'<small>'+sub+'</small>':'')+'</button>'}
+ var miss=ls.filter(function(x){return !x.on&&x.t!=='O'});
+ var s='<button class="close" data-a="closecard">Close</button><div class="ph" style="height:120px;border-radius:8px">[Image: '+esc(l.title)+']</div><div><span class="tag">FULL SUITE · TEMPLATE v1</span><h1 style="font-size:28px;line-height:32px;margin-top:6px">Garage, '+d.L+' m by '+d.W+' m</h1><div class="small">Built from a project template: '+ls.length+' lines in '+ZONES.length+' zones. Draft, validated by management until a quantity surveyor is appointed.</div></div>';
+ s+='<div class="box"><b>1. Size and build</b><div class="row" style="flex-wrap:wrap"><label class="f" style="flex:1;min-width:120px">Length (m)<input class="inp" type="number" min="3" max="12" step="0.5" value="'+t.len+'" data-tc="len"></label><label class="f" style="flex:1;min-width:120px">Width (m)<input class="inp" type="number" min="3" max="12" step="0.5" value="'+t.wid+'" data-tc="wid"></label></div><div class="small">Floor '+d.a+' m². Quantities follow the size.</div><div class="small"><b>Walls</b></div><div class="optrow">'+opt('set','wall','double','Double skin','double'===t.wall,'220 mm, stronger')+opt('set','wall','single','Single skin','single'===t.wall,'110 mm, cheaper')+'</div><div class="small"><b>Garage door</b></div><div class="optrow">'+opt('set','door','two','Two single doors','two'===t.door,'2 x 2.4 m')+opt('set','door','one','One large door','one'===t.door,'1 x 4.8 m')+'</div><div class="small"><b>Labour</b></div><div class="optrow">'+opt('set','lmode','inside','Inside the loan','inside'===t.lmode,'35% added and financed')+opt('set','lmode','mandate','Paid separately','mandate'===t.lmode,'Materials only, builder mandate')+'</div></div>';
+ s+='<div class="box"><b>2. Good, Better, Best picks</b><div class="small">Door and motor</div><div class="optrow">'+['good','better','best'].map(function(k){return opt('set','doorPk',k,PK_NAME[k],t.doorPk===k)}).join('')+'</div>';
+ ['storage','security'].forEach(function(g){s+='<div class="small">'+PACKS[g].label+': '+PK_NOTE[g][t[g]]+'</div><div class="optrow">'+['none','good','better','best'].map(function(k){return opt('set',g,k,PK_NAME[k],t[g]===k)}).join('')+'</div>'});
+ s+='</div>';
+ s+='<div class="box"><div class="row sp"><b>3. Completeness</b><span class="money">'+sc.pct+'%</span></div><div class="cbar"><i style="width:'+sc.pct+'%"></i></div><div class="small">Essential '+sc.eI+' of '+sc.eT+' · Recommended '+sc.rI+' of '+sc.rT+'</div>'+(miss.length?'<div class="tip"><b>Did you forget?</b> '+miss.map(function(x){return esc(P[x.pid].n)}).slice(0,6).join(', ')+(miss.length>6?' and '+(miss.length-6)+' more':'')+'. Tick them below to add.</div>':'<div class="tip">Every Essential and Recommended item is in your list.</div>')+'</div>';
+ var tierName={E:'Essential',R:'Recommended',O:'Optional'};var seen={};
+ ZONES.forEach(function(z){var zl=ls.filter(function(x){return x.z===z});if(!zl.length)return;var zt=0;zl.forEach(function(x){if(x.on)zt+=x.q*unitPrice(x.pid)});
+  s+='<div class="box"><div class="row sp"><b>'+z+'</b><span class="small">'+money(zt)+'</span></div>';
+  zl.forEach(function(x){var last=x.g+x.pid;s+='<div class="it'+(x.on?'':' off')+'"><label class="row" style="gap:8px;flex:1 1 200px;min-width:0"><input type="checkbox" data-tg="'+esc(x.g)+'" '+(x.on?'checked':'')+' style="width:22px;height:22px;flex:none"><span class="nm"><b>'+esc(P[x.pid].n)+'</b> <span class="chip tier'+x.t+'">'+tierName[x.t]+'</span><span class="mono small" style="display:block">'+esc(P[x.pid].spec)+'</span><span class="small" style="display:block">'+esc(x.why)+'</span></span></label><div class="qty"><input type="number" min="0" value="'+x.q+'" data-tq="'+x.pid+'" aria-label="Quantity"></div><b class="money" style="min-width:84px;text-align:right">'+money(x.on?x.q*unitPrice(x.pid):0)+'</b></div>'});
+  s+='</div>'});
+ s+=(t.lmode==='mandate'?'<div class="box"><b>Builder mandate</b><div class="small">You use the loan for materials only and agree to appoint Affiliated Builders, Finishes Construction or a builder we recommend. You pay labour yourself, in cash or with other credit. You sign the mandate before applying, and it is stored with your application.</div></div>':'')+'<div class="box"><b>Credit headroom</b><div class="small">Materials can reach about '+moneyR(maxMat(false))+' when labour is paid separately, or about '+moneyR(maxMat(true))+' when labour is inside the loan, before the R400 000 limit.</div></div>';
+ s+='<div class="box"><b>Quoted separately, not in this total</b><div class="small">Municipal plan approval (building over 10 m² needs approved plans) · Engineer certification of trusses and slab · Electrical Certificate of Compliance · Builder contingency of about 10%. Management or the appointed quantity surveyor confirms these once you apply.</div></div>';
+ var sE=tplCost(t,'ess'),sF=tplCost(t,'full');
+ function row(n,x){var ok=x.e.total<=400000;return '<tr><td>'+n+'</td><td class="mono">'+moneyR(x.e.total)+'</td><td class="mono">'+moneyR(x.m)+'</td><td><b style="color:'+(ok?'var(--ok)':'var(--bad)')+'">'+(ok?'Fits':'Over')+'</b></td></tr>'}
+ s+='<div class="box"><b>Does it fit the R400 000 limit?</b><table class="sc"><tr><th>Scenario</th><th>Financed</th><th>/ month</th><th>Limit</th></tr>'+row('Essential only',sE)+row('Your selection',tplCost(t,'sel'))+row('Everything, Best picks',sF)+'</table><div class="small">Includes 35% labour, facilitation surcharge, consultation and processing fees. Monthly figure is at '+S.set.term+' months and the demo rate.</div></div>';
+ s+='<div class="box"><div class="ln"><span>Materials</span><b>'+money(e.M)+'</b></div>'+(t.lmode==='mandate'?'<div class="ln"><span>Labour, paid by you to the appointed builder (about '+money(lineMat(l)*.35)+')</span><b>Not financed</b></div>':'<div class="ln"><span>Labour estimate (35%, compulsory)</span><b>'+money(e.L)+'</b></div>')+'<div class="ln"><span>Financed incl. fees</span><b class="money">'+moneyR(e.total)+'</b></div><div class="ln"><span class="small">Indicative at '+S.set.term+' months</span><b>'+moneyR(m)+' / month</b></div>'+(e.total>400000?'<div class="warn"><b>Above the R400 000 limit.</b> Choose Good picks, single skin walls, or untick optional items.</div>':'')+'<div class="small">Your quote price is locked for 30 days once you apply.</div></div>';
+ s+='<div class="row" style="flex-wrap:wrap"><button class="btn-cta" style="flex:1" data-a="savecard">'+(S.editing?'Update PAC':'Add to PAC')+'</button><button class="btn-ghost" data-a="share" data-v="s-garage">Share and earn SVR</button></div>';
+ h.innerHTML=s;h.scrollTop=y}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(!b||!S.draft||!S.draft.tpl)return;var t=S.draft.tpl,k=b.getAttribute('data-k'),v=b.getAttribute('data-v');t[k]=v;if(k==='door'||k==='wall')t.qo={};drawTpl()});
+document.addEventListener('change',function(ev){var x=ev.target;if(!S.draft||!S.draft.tpl||!x.getAttribute)return;var t=S.draft.tpl;
+ if(x.getAttribute('data-tc')){t[x.getAttribute('data-tc')]=Math.min(12,Math.max(3,+x.value||6));t.qo={};drawTpl();return}
+ if(x.getAttribute('data-tg')){t.inc[x.getAttribute('data-tg')]=x.checked;drawTpl();return}
+ if(x.getAttribute('data-tq')){t.qo[x.getAttribute('data-tq')]=Math.max(0,Math.round(+x.value||0));drawTpl()}});
+
+/* ---------- Wave 2: accounts, settings, notifications, invites, rewards, profiles ---------- */
+var W={user:null,lang:'English',tab:'account',mode:'svr',svr:3200,vouchers:[],
+ pref:{n:{status:[1,1,1],delivery:[1,1,1],rewards:[1,1,0],price:[1,0,1]},addr:'',town:'Umhlanga',name:''},
+ notif:[
+  {id:1,k:'Application',t:'Your quote QT-DEMO-1001 is locked for 30 days',d:'Today 08:10',r:0},
+  {id:2,k:'Rewards',t:'Your share earned SVR 320 once the order was funded',d:'Yesterday',r:0},
+  {id:3,k:'Price lock',t:'Your price lock ends in 5 days. Apply before it expires.',d:'2 days ago',r:0}],
+ invites:[{who:'thandi@example.co.za',via:'Sales team',st:'Joined'},{who:'Shared link',via:'Organic',st:'3 sign-ups'}],
+ aff:{applied:false,bank:'',holder:'',conf:7480,pend:4120,paid:6200,vol:342000},
+ follows:{creator:false}};
+var LANG={English:{h:'Shop on credit, powered by Nedbank',s:'Search products, projects, services',how:'How it works'},isiZulu:{h:'Thenga ngesikweletu, ngosizo lukaNedbank',s:'Sesha imikhiqizo, amaphrojekthi, amasevisi',how:'Indlela esebenza ngayo'},Afrikaans:{h:'Koop op krediet, aangedryf deur Nedbank',s:'Soek produkte, projekte, dienste',how:'Hoe dit werk'}};
+var MKT=[
+ {t:'Roof it right',b:'A complete roofing bundle on credit, with delivery in 2 to 14 working days.',tag:'Roofing'},
+ {t:'Build your garage',b:'Walls, slab, roof, door, motor, lights and storage in one project, financed by Nedbank. Subject to Nedbank assessment.',tag:'Garage'},
+ {t:'Pave the driveway',b:'Pavers, sand and edging delivered to your area. Credit from R30 000, subject to approval.',tag:'Paving'}];
+var VCH=[['Roller and paint set',1.2],['Tile adhesive 20 kg',0.9],['Work gloves, pack of 6',0.4]];
+function unread(){return W.notif.filter(function(n){return !n.r}).length}
+function wHead(){var a=$('acctBtn'),b=$('bellBtn');if(a)a.textContent=W.user?W.user.name.split(' ')[0]:'Sign in';if(b)b.textContent='Alerts ('+unread()+')';
+ var L=LANG[W.lang],h=document.querySelector('.slide h2'),q=$('q'),how=document.querySelector('a[data-a=how]');if(h)h.textContent=L.h;if(q)q.placeholder=L.s;if(how)how.textContent=L.how+' ›'}
+function wTabs(cur){var t=[['account','Account'],['settings','Settings'],['alerts','Alerts'],['rewards','Rewards'],['invites','Invites'],['creator','Profile']];return '<div class="row" style="gap:6px;flex-wrap:wrap">'+t.map(function(x){return '<button class="tab'+(x[0]===cur?' on':'')+'" style="min-height:36px" data-w="open" data-v="'+x[0]+'">'+x[1]+(x[0]==='alerts'&&unread()?' ('+unread()+')':'')+'</button>'}).join('')+'</div>'}
+function wOpen(tab){W.tab=tab;wHead();var h='<h2 style="font-size:24px">'+({account:'Your account',settings:'Settings',alerts:'Alerts',rewards:'Rewards',invites:'Invites',creator:'Public profile'})[tab]+'</h2>'+wTabs(tab);
+ if(tab==='account')h+=wAccount();if(tab==='settings')h+=wSettings();if(tab==='alerts')h+=wAlerts();if(tab==='rewards')h+=wRewards();if(tab==='invites')h+=wInvites();if(tab==='creator')h+=wCreator();
+ var m=$('sheetMisc'),y=m.scrollTop;miscOpen(h);$('sheetMisc').scrollTop=y}
+function wAccount(){if(W.user)return '<div class="box"><b>'+esc(W.user.name)+'</b><div class="small">Signed in with '+esc(W.user.via)+'. This is a separate CSMS account. It is not linked to your account on the core storefront unless you choose to link them.</div><div class="row"><button class="btn-ghost" data-w="out">Sign out</button></div></div><div class="box"><b>Identity and credit documents</b><div class="small">Nedbank holds your identity documents and credit file. You never upload them here, and our staff never see them.</div></div>';
+ return '<div class="box"><b>Sign in or create an account</b><div class="small">You need an account to apply, save a PAC and earn rewards. Browsing needs none.</div><div class="row" style="flex-wrap:wrap"><button class="btn-ghost" data-w="in" data-v="Google">Continue with Google</button><button class="btn-ghost" data-w="in" data-v="Microsoft">Microsoft</button><button class="btn-ghost" data-w="in" data-v="Facebook">Facebook</button><button class="btn-ghost" data-w="in" data-v="X">X</button></div><label class="f">Or use your email<input class="inp" id="wem" type="email" placeholder="you@example.co.za"></label><button class="btn-cta" data-w="in" data-v="Email">Continue with email</button><div class="small">Prototype: no real sign-in happens. In production Supabase Auth handles these, and your CSMS account stays isolated from the core storefront.</div></div>'}
+function wSettings(){var p=W.pref,ch=['In the app','Email','WhatsApp'];
+ var h='<div class="box"><b>Language</b><div class="optrow">'+Object.keys(LANG).map(function(k){return '<button class="opt'+(W.lang===k?' on':'')+'" data-w="lang" data-v="'+k+'">'+k+'</button>'}).join('')+'</div><div class="small">isiZulu and Afrikaans text here is a sample and needs a professional translator before launch.</div></div>';
+ h+='<div class="box"><b>Delivery details</b><label class="f">Name<input class="inp" id="wn" value="'+esc(p.name||(W.user?W.user.name:''))+'"></label><label class="f">Street address<input class="inp" id="wa" value="'+esc(p.addr)+'"></label><label class="f">Town<select class="inp" id="wt">'+TOWNS.map(function(x){return '<option'+(x.n===p.town?' selected':'')+'>'+x.n+'</option>'}).join('')+'</select></label><button class="btn-seam" data-w="save">Save details</button></div>';
+ h+='<div class="box"><b>How we contact you</b>';[['status','Application status'],['delivery','Delivery updates'],['rewards','Rewards and payouts'],['price','Price-lock reminders']].forEach(function(c){h+='<div style="margin-top:6px"><div class="small"><b>'+c[1]+'</b></div><div class="row">';ch.forEach(function(n,i){h+='<label class="row" style="gap:6px"><input type="checkbox" data-w="np" data-c="'+c[0]+'" data-i="'+i+'" '+(p.n[c[0]][i]?'checked':'')+' style="width:20px;height:20px">'+n+'</label>'});h+='</div></div>'});h+='</div>';
+ h+='<div class="box"><b>What you cannot change</b><div class="small">Identity details held by Nedbank, the amount and terms of an application after you apply, and a quote that is locked. Ask the sales team if one of these is wrong.</div></div>';return h}
+function wAlerts(){var h='<div class="box">';if(!W.notif.length)h+='<div class="small">No alerts.</div>';W.notif.forEach(function(n){h+='<div class="it" style="'+(n.r?'opacity:.6':'')+'"><div class="nm"><span class="chip">'+n.k+'</span> <b>'+esc(n.t)+'</b><div class="small">'+n.d+'</div></div>'+(n.r?'':'<button class="ic" data-w="read" data-v="'+n.id+'">Mark read</button>')+'</div>'});
+ return h+'</div><div class="small">The same alerts go out by email and WhatsApp according to your settings. Email comes from Resend.</div>'}
+function wInvites(){var h='<div class="box"><b>Three ways people join</b><div class="small">1. They find the platform on their own. 2. Our sales team invites them by email. 3. You share a link and earn rewards when they buy.</div></div><div class="box"><b>Invite by email</b><label class="f">Email<input class="inp" id="wiv" type="email" placeholder="friend@example.co.za"></label><button class="btn-seam" data-w="inv">Send invite</button><div id="wivp"></div></div><div class="box"><b>Your invites</b>';
+ W.invites.forEach(function(i){h+='<div class="ln"><span>'+esc(i.who)+' <span class="small">'+i.via+'</span></span><span class="chip">'+i.st+'</span></div>'});return h+'</div>'}
+function tier(v){return v>=500000?['1.2%',1.2]:v>=100000?['0.8%',0.8]:['0.5%',0.5]}
+function wRewards(){var a=W.aff,t=tier(a.vol),h='<div class="box"><b>Your reward mode</b><div class="optrow"><button class="opt'+(W.mode==='svr'?' on':'')+'" data-w="mode" data-v="svr">Vouchers (SVR)<small>0.8% as platform vouchers</small></button><button class="opt'+(W.mode==='ras'?' on':'')+'" data-w="mode" data-v="ras">Cash affiliate (RAS)<small>0.5% to 1.2%, paid by EFT</small></button></div><div class="small">The mode is fixed when a link is clicked, so one order earns one reward. Rewards apply to materials and services only, never fees or interest.</div></div>';
+ if(W.mode==='svr'){h+='<div class="box"><div class="ln"><span>Voucher balance</span><b>SVR '+W.svr.toLocaleString('en-ZA')+'</b></div><div class="small">SVR 8 = R1, so your balance is worth about '+moneyR(W.svr/8)+'. Vouchers are spent in the Purchase Voucher shop, not on credit orders.</div><button class="btn-cta" data-w="shop">Open the voucher shop</button></div>'}
+ else{h+=a.applied?'<div class="box"><div class="ln"><span>Your rate this month</span><b>'+t[0]+'</b></div><div class="bar" style="height:10px;background:var(--line);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(100,a.vol/5000)+'%;background:var(--seam)"></i></div><div class="small">Confirmed sales this month '+moneyR(a.vol)+'. 0.8% from R100 000, 1.2% from R500 000.</div></div><div class="box"><b>Earnings</b><div class="ln"><span>Pending (until delivery and the cancellation window)</span><span>'+moneyR(a.pend)+'</span></div><div class="ln"><span>Confirmed (next payout)</span><span>'+moneyR(a.conf)+'</span></div><div class="ln"><span>Paid so far</span><span>'+moneyR(a.paid)+'</span></div><button class="btn-seam" data-w="stmt">View statement</button><div class="small">Paid by EFT within 21 working days of month end. Minimum R500, smaller amounts roll over. The first payout is held for review.</div></div>':'<div class="box"><b>Become a cash affiliate</b><label class="f">Account holder name<input class="inp" id="wh" placeholder="Must match your bank account"></label><label class="f">Bank account number<input class="inp" id="wb" inputmode="numeric" placeholder="Demo only: do not enter a real number"></label><div class="small">We pay only to an account in your own name. Tax details are collected when you reach the threshold set by our accountant.</div><button class="btn-cta" data-w="apply">Apply</button></div>'}
+ h+='<div class="box"><b>Ready-made share cards</b><div class="small">Approved wording, so you never need to invent claims. Each carries the affiliate disclosure.</div>'+MKT.map(function(m,i){return '<div class="it"><div class="nm"><b>'+m.t+'</b><div class="small">'+m.b+'</div><div class="small mono">Includes: #ad affiliate link · Credit subject to Nedbank assessment</div></div><button class="ic" data-w="copy" data-v="'+i+'">Copy text</button></div>'}).join('')+'</div>';return h}
+function wCreator(){return '<div class="box"><div class="row"><span style="width:44px;height:44px;border-radius:50%;background:var(--seam);display:inline-block"></span><div><b>Thandi Builds</b> <span class="chip">Creator</span><div class="small">Builder in Durban. 1 240 followers · 18 shared projects</div></div></div><div class="small">Sample public profile. Anyone can follow a creator to see new bundles and combos in their feed.</div><div class="row"><button class="'+(W.follows.creator?'btn-ghost':'btn-cta')+'" data-w="fcre">'+(W.follows.creator?'Following':'Follow')+'</button></div><div class="small mono">Links on this profile are affiliate links. Credit subject to Nedbank assessment.</div></div><div class="box"><b>Shared projects</b>'+[['Second dwelling shell','R285 000'],['Garage and driveway','R190 000'],['Kitchen refresh combo','R63 400']].map(function(x){return '<div class="ln"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>'}).join('')+'</div><div class="box"><b>Your own profile</b><label class="row" style="gap:10px"><input type="checkbox" data-w="infl" style="width:22px;height:22px">Turn on influencer mode: publish my combos on a public profile</label><div class="small">Publishing needs an account and agreement to the creator rules.</div></div>'}
+function wShop(){var h='<div class="box"><b>Voucher shop</b><div class="small">Spend SVR on items. Your balance: SVR '+W.svr+'. Vouchers expire after a period set by law; the exact term is confirmed by our lawyer.</div>';
+ VCH.forEach(function(v,i){var c=Math.round(v[1]*8*10);h+='<div class="it"><div class="nm"><b>'+v[0]+'</b><div class="small">SVR '+c+' (about '+moneyR(c/8)+')</div></div><button class="ic" data-w="buy" data-v="'+i+'">Redeem</button></div>'});
+ return h+'</div><div class="small">Redeeming uses a separate purchase flow: no credit application, no fees. Delivery is arranged by the sales team.</div>'}
+function wStmt(){var a=W.aff;miscOpen('<h2 style="font-size:24px">Statement: December</h2><div class="box"><div class="ln"><span>Opening balance</span><span>R0</span></div><div class="ln"><span>Order A-1034, boundary wall (0.8% of R120 300)</span><span>'+moneyR(962)+'</span></div><div class="ln"><span>Order A-1038, kitchen combo (0.8% of R63 400)</span><span>'+moneyR(507)+'</span></div><div class="ln"><span>Reversals</span><span>R0</span></div><div class="ln tot"><span>Net payable</span><span>'+moneyR(1469)+'</span></div><div class="small">Payment date: on or before the 21st working day of the next month. The bank reference appears here once paid. This statement is a sample.</div></div><button class="btn-ghost" data-w="open" data-v="rewards">Back to rewards</button>')}
+function supplierPage(){miscOpen('<div class="ph" style="height:110px;border-radius:8px">[Supplier cover]</div><div class="row sp"><div class="row"><span style="width:36px;height:36px;border-radius:4px;background:var(--slate);display:inline-block"></span><div><h2 style="font-size:22px">Coastal Roof Tiles</h2><div class="small">Official supplier page · agreement signed · KZN</div></div></div><button class="ic" data-a="follow" data-v="supplier">'+(S.follows.supplier?'Following':'Follow')+'</button></div><div class="box"><b>About</b><div class="small">Concrete roof tiles made in Pinetown since 1998. Orders are fulfilled through Aggregated Aggregates, so credit, delivery and support work the same as everything else here.</div></div><div class="box"><b>Range</b><div class="ln"><span>Concrete roof tile, charcoal</span><span>from R14 per tile</span></div><div class="ln"><span>Ridge and hip tiles</span><span>from R58</span></div></div><div class="box"><b>Fitting guides</b><div class="small">Batten spacing · Tile-to-pitch table · Ridge fixing. (Sample)</div></div><div class="tip">Suppliers cannot sell to platform customers outside the platform. Reviews here come from verified buyers only.</div>')}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(!b)return;if(b.type!=='checkbox')e.preventDefault();var a=b.dataset.w,v=b.dataset.v;
+ if(a==='open'){wOpen(v);return}
+ if(a==='in'){var nm=v==='Email'?(($('wem')||{}).value||'Guest'):'Sample User';if(v==='Email'&&nm.indexOf('@')<0){toast('Enter a valid email address');return}W.user={name:v==='Email'?nm.split('@')[0]:nm,via:v};toast('Signed in (demo)');wOpen('account');return}
+ if(a==='out'){W.user=null;wOpen('account');return}
+ if(a==='lang'){W.lang=v;wOpen('settings');return}
+ if(a==='save'){W.pref.name=$('wn').value;W.pref.addr=$('wa').value;W.pref.town=$('wt').value;S.town=W.pref.town;renderHead();toast('Details saved');return}
+ if(a==='np'){W.pref.n[b.dataset.c][+b.dataset.i]=b.checked?1:0;return}
+ if(a==='read'){W.notif.forEach(function(n){if(n.id==+v)n.r=1});wOpen('alerts');return}
+ if(a==='inv'){var em=$('wiv').value;if(em.indexOf('@')<0){toast('Enter an email address');return}W.invites.unshift({who:em,via:'You',st:'Invited'});$('wivp').innerHTML='<div class="box" style="margin-top:8px"><div class="small">Email preview (sent by Resend in production)</div><b>'+esc(W.user?W.user.name:'A friend')+' invited you to shop on credit</b><div class="small">Build your project with bundles and combos, see your monthly instalment, and apply with Nedbank. Subject to Nedbank assessment.</div></div>';toast('Invite queued (demo)');return}
+ if(a==='mode'){W.mode=v;wOpen('rewards');return}
+ if(a==='apply'){if(!$('wh').value.trim()||!$('wb').value.trim()){toast('Enter the account holder and a demo account number');return}W.aff.applied=true;W.aff.holder=$('wh').value;toast('Application received. A manager reviews the first payout.');wOpen('rewards');return}
+ if(a==='stmt'){wStmt();return}
+ if(a==='copy'){var m=MKT[+v],t=m.t+': '+m.b+' #ad affiliate link. Credit subject to Nedbank assessment.';try{navigator.clipboard.writeText(t);toast('Copied')}catch(x){toast(t)}return}
+ if(a==='shop'){miscOpen('<h2 style="font-size:24px">Voucher shop</h2>'+wTabs('rewards')+wShop());return}
+ if(a==='buy'){var c=Math.round(VCH[+v][1]*8*10);if(W.svr<c){toast('Not enough SVR');return}W.svr-=c;W.vouchers.push(VCH[+v][0]);toast('Redeemed: '+VCH[+v][0]+'. Balance SVR '+W.svr);miscOpen('<h2 style="font-size:24px">Voucher shop</h2>'+wTabs('rewards')+wShop());return}
+ if(a==='fcre'){W.follows.creator=!W.follows.creator;wOpen('creator');return}
+ if(a==='infl'){toast(b.checked?'Influencer mode on (demo)':'Influencer mode off');return}
+ if(a==='supp'){supplierPage();return}
+});
+document.addEventListener('change',function(e){var b=e.target;if(b.dataset&&b.dataset.w==='np'){W.pref.n[b.dataset.c][+b.dataset.i]=b.checked?1:0}});
+
+/* ===== WAVE 3 ===== */
+var X={tab:'turnkey',slide:0,qval:150000,qsel:{design:1,appr:1,cont:1,lab:1},qsent:false,qfile:null,view:'admin',
+ proj:{name:'Garage, Durban',ref:'A-1042',phase:2,
+  phases:[['Design','Plans drawn and approved',[['Site measure and brief',1],['Draft drawings',1],['Council approval submitted',1]]],
+   ['Finance','Nedbank application and funding',[['Application submitted',1],['Offer accepted',1],['Funds received by Aggregated Aggregates',1]]],
+   ['Materials','Order, confirm stock, deliver',[['Supplier stock confirmed',1],['Supplier paid within 24h',0],['Delivered to site',0]]],
+   ['Build','Appointed builder on site',[['Builder appointed',0],['Foundations and walls',0],['Roof and finishes',0]]],
+   ['Handover','Inspection and sign-off',[['Final inspection',0],['Snag list cleared',0],['Handover pack issued',0]]]],
+  budget:[['Materials',120000],['Labour (35%)',42000],['Design and project management',12000],['Approvals',3000],['Contingency',9000]],
+  updates:[['Mon','Foundations marked out and inspected.'],['Wed','Cement and bricks confirmed by supplier.']],
+  pays:[['Supplier: bricks and cement',38450,'Paid by EFT, ref A-1042-S1'],['Council fees',3000,'Paid on your behalf']],
+  docs:['Approved plans.pdf','Signed building contract (JBCC).pdf','Nedbank offer summary.pdf','Supplier agreement summary.pdf'],
+  msgs:[['Site manager','Bricks are on site. Walls start Monday.']]},
+ jobs:[{id:1,t:'Replace geyser',town:'Umhlanga',b:6500,open:1,acc:null,bids:[['Bellwether SWE Plumbers',6200,'2 days'],['Coastal Plumbing Co',5900,'3 days'],['Quick Flow',6900,'1 day']]}],
+ jobseq:2,instView:0,
+ plans:[['Pool care','Weekly clean and chemicals','R650 / month'],['Drain care','Annual jetting and camera check','R1 400 / year'],['Roof inspection','Yearly check and gutter clear','R950 / year'],['Painting refresh','External wash and touch-up','R2 200 / quarter'],['Lawn and garden','Garlaws, monthly or quarterly','R480 / month'],['Electrical and solar check','Test, thermal scan, report','R1 100 / year']],
+ psub:{}};
+var XT=[['turnkey','Turnkey'],['quote','Quote'],['proj','Project'],['mkt','Small works'],['plans','Plans']];
+function xTabs(c){return '<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">'+XT.map(function(t){return '<button class="tab'+(t[0]===c?' on':'')+'" style="min-height:36px" data-x="open" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'}
+function xOpen(t){X.tab=t;var h;
+ if(t==='turnkey')h=xTurn();else if(t==='quote')h=xQuote();else if(t==='proj')h=xProj();else if(t==='mkt')h=xMkt();else h=xPlans();
+ miscOpen('<h2 style="font-size:24px">Services and projects</h2>'+xTabs(t)+h)}
+var SLD=[['Why a managed project','One team designs, funds, supplies and builds. You deal with one party instead of five.','Prototype copy. Real customer stories to be added once available.'],
+ ['What can go wrong alone','Typical risks: deposits paid before work, unclear scope, missing materials, no one accountable.','Illustrative scenarios only. These are not statistics.'],
+ ['Five stages','Design, Finance, Materials, Build, Handover. You see each stage and its tasks in your project portal.','Each stage has a sign-off.'],
+ ['Locked-in services','Your loan funds land with Aggregated Aggregates. Only Aggregated Aggregates pays suppliers and appointed contractors.','You never hand a contractor a deposit.'],
+ ['Proper contracts','Building work runs on a recognised contract form (JBCC, GCC, NEC or FIDIC as fits the size).','Your lawyer can review before you sign.'],
+ ['Case studies','Placeholder: before and after, cost, time taken. To be filled with real projects and permission.','Research task 27.4 feeds this slide.'],
+ ['Next step','Build a quote, or start a project from a template in the feed.','Open the Quote tab.']];
+function xTurn(){var s=SLD[X.slide];return '<div class="fc"><div class="fb"><span class="tag">'+(X.slide+1)+' of '+SLD.length+'</span><h3 style="font-size:22px">'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p><div class="small">'+esc(s[2])+'</div></div></div><div class="row" style="gap:8px;margin-top:8px"><button class="hbtn" data-x="slide" data-v="-1">Back</button><button class="hbtn" data-x="slide" data-v="1">Next</button></div>'}
+function xQuote(){var v=X.qval,rows=[['design','Design and project management',.05,.22],['appr','Approvals and council',.01,.05],['cont','Contingency',.05,.15],['lab','Labour at 35% of materials',.35,.35]],lo=0,hi=0,h='<p class="small">Enter your materials estimate. Ranges are prototype rules from the blueprint.</p><label class="small">Materials estimate (R)</label><input id="qv" type="number" value="'+v+'" data-x="qval" style="width:100%;min-height:44px;margin:4px 0 8px">';
+ rows.forEach(function(r){var on=X.qsel[r[0]],a=v*r[2],b=v*r[3];if(on){lo+=a;hi+=b}h+='<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-x="qsel" data-v="'+r[0]+'"'+(on?' checked':'')+'><span style="flex:1">'+r[1]+'</span><b>'+(r[2]===r[3]?moneyR(a):moneyR(a)+' to '+moneyR(b))+'</b></label>'});
+ h+='<div class="fc"><div class="fb"><div class="small">Services total</div><h3>'+moneyR(lo)+' to '+moneyR(hi)+'</h3><div class="small">With materials: '+moneyR(v+lo)+' to '+moneyR(v+hi)+'. Credit limit R400 000.</div></div></div>';
+ h+='<div class="row" style="gap:8px;margin:8px 0"><button class="hbtn" data-x="qsend">Send to sales team</button></div>'+(X.qsent?'<div class="small">Sent. A sales agent will call within one working day (prototype).</div>':'');
+ h+='<h3 style="margin-top:14px">Upload a quotation</h3><p class="small">Upload a supplier or builder quotation (PDF). The prototype simulates reading it.</p><input type="file" id="qf" data-x="qfile" accept=".pdf,image/*">';
+ if(X.qfile)h+='<div class="fc"><div class="fb"><div class="small">Read from '+esc(X.qfile)+' (simulated)</div><div>IBR roof sheet x 30<br>Roof purlin x 12<br>Roof screws x 3</div><button class="hbtn" data-x="qadd">Add lines to PAC</button></div></div>';return h}
+function xBar(){var p=X.proj;return '<div class="small">'+esc(p.name)+' ('+p.ref+')</div><div class="row" style="gap:4px;margin:6px 0">'+p.phases.map(function(f,i){return '<div style="flex:1;height:8px;background:'+(i<p.phase?'#2F6B4F':i===p.phase?'#C08A34':'#ccc')+'"></div>'}).join('')+'</div>'}
+function xProj(){var p=X.proj,h='<div class="row" style="gap:6px"><button class="tab'+(X.view==='admin'?' on':'')+'" data-x="view" data-v="admin">Admin view</button><button class="tab'+(X.view==='client'?' on':'')+'" data-x="view" data-v="client">Client view (read only)</button></div><p class="small">Both views read the same project data. Change something in Admin, then switch.</p>'+xBar(),ad=X.view==='admin';
+ p.phases.forEach(function(f,i){h+='<div class="fc"><div class="fb"><b>'+(i+1)+'. '+f[0]+'</b>'+(i===p.phase?' <span class="tag">NOW</span>':'')+'<div class="small">'+f[1]+'</div>';
+  f[2].forEach(function(t,j){h+='<label class="row" style="gap:8px;margin:4px 0"><input type="checkbox" data-x="task" data-v="'+i+'_'+j+'"'+(t[1]?' checked':'')+(ad?'':' disabled')+'>'+esc(t[0])+'</label>'});h+='</div></div>'});
+ if(ad)h+='<div class="row" style="gap:8px;flex-wrap:wrap"><button class="hbtn" data-x="adv">Advance phase</button><button class="hbtn" data-x="post">Post site update</button><button class="hbtn" data-x="pay">Record supplier payment</button></div><p class="small">Supplier payments need a second approver (two-person rule).</p>';
+ h+='<h3 style="margin-top:12px">Budget before work</h3>';var t=0;p.budget.forEach(function(b){t+=b[1];h+='<div class="row" style="justify-content:space-between"><span>'+b[0]+'</span><b>'+moneyR(b[1])+'</b></div>'});h+='<div class="row" style="justify-content:space-between;border-top:1px solid #999;margin-top:4px"><b>Total</b><b>'+moneyR(t)+'</b></div>';
+ h+='<h3 style="margin-top:12px">Paid on your behalf</h3>';p.pays.forEach(function(y){h+='<div class="small"><b>'+moneyR(y[1])+'</b> '+esc(y[0])+'. '+esc(y[2])+'</div>'});
+ h+='<h3 style="margin-top:12px">Site updates</h3>';p.updates.forEach(function(u){h+='<div class="small"><b>'+u[0]+'</b> '+esc(u[1])+'</div>'});
+ h+='<h3 style="margin-top:12px">Documents</h3>';p.docs.forEach(function(d){h+='<div class="small">'+esc(d)+'</div>'});
+ h+='<h3 style="margin-top:12px">Messages</h3>';p.msgs.forEach(function(m){h+='<div class="small"><b>'+esc(m[0])+':</b> '+esc(m[1])+'</div>'});
+ h+='<div class="row" style="gap:8px;margin-top:6px"><input id="msgi" placeholder="Write a message" style="flex:1;min-height:44px"><button class="hbtn" data-x="msg">Send</button></div>';return h}
+function xMkt(){var h='<div class="row" style="gap:6px"><button class="tab'+(!X.instView?' on':'')+'" data-x="inst" data-v="0">Client</button><button class="tab'+(X.instView?' on':'')+'" data-x="inst" data-v="1">Installer</button></div>';
+ if(!X.instView){h+='<h3 style="margin-top:10px">Post a job</h3><select id="jt" style="width:100%;min-height:44px"><option>Replace geyser</option><option>Fix leaking roof</option><option>Paint two rooms</option><option>Install gate motor</option><option>Tile a bathroom floor</option></select><input id="jb" type="number" value="5000" style="width:100%;min-height:44px;margin:6px 0"><button class="hbtn" data-x="jpost">Post job (budget in R)</button>';
+  X.jobs.forEach(function(j){h+='<div class="fc"><div class="fb"><b>'+esc(j.t)+'</b> <span class="tag">'+(j.open?'OPEN':'AWARDED')+'</span><div class="small">'+esc(j.town)+'. Budget '+moneyR(j.b)+'</div>';
+   j.bids.forEach(function(b,i){h+='<div class="row" style="justify-content:space-between;gap:6px;margin:4px 0"><span>'+esc(b[0])+'<br><span class="small">'+moneyR(b[1])+', '+b[2]+'</span></span>'+(j.open?'<button class="hbtn" data-x="acc" data-v="'+j.id+'_'+i+'">Accept</button>':(j.acc===i?'<b>Chosen</b>':''))+'</div>'});
+   if(!j.open)h+='<div class="small">Payment runs through Aggregated Aggregates. The installer is paid after your sign-off.</div>';h+='</div></div>'})}
+ else{h+='<p class="small">Installer view. Place a bid on open jobs.</p>';X.jobs.filter(function(j){return j.open}).forEach(function(j){h+='<div class="fc"><div class="fb"><b>'+esc(j.t)+'</b><div class="small">'+esc(j.town)+'. Budget '+moneyR(j.b)+'</div><div class="row" style="gap:6px"><input id="bp'+j.id+'" type="number" placeholder="Your price" style="flex:1;min-height:44px"><button class="hbtn" data-x="bid" data-v="'+j.id+'">Place bid</button></div></div></div>'})}
+ return h}
+function xPlans(){var h='<p class="small">Sample prices only. Final prices are set with each service partner.</p>';
+ X.plans.forEach(function(p,i){var s=X.psub[i];h+='<div class="fc"><div class="fb"><b>'+esc(p[0])+'</b> '+(s?'<span class="tag">'+s.toUpperCase()+'</span>':'')+'<div class="small">'+esc(p[1])+'</div><div>'+esc(p[2])+'</div><div class="row" style="gap:6px;margin-top:6px">'+(!s?'<button class="hbtn" data-x="sub" data-v="'+i+'_active">Subscribe</button>':'<button class="hbtn" data-x="sub" data-v="'+i+'_'+(s==='active'?'paused':'active')+'">'+(s==='active'?'Pause':'Resume')+'</button><button class="hbtn" data-x="sub" data-v="'+i+'_">Cancel</button>')+'</div></div></div>'});return h}
+document.addEventListener('click',function(e){var q=e.target.closest&&e.target.closest('[data-a="quote"]');if(q){e.stopImmediatePropagation();e.preventDefault();X.tab='quote';xOpen('quote')}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-x]');if(!b||b.tagName==='INPUT'&&b.type!=='checkbox')return;var a=b.dataset.x,v=b.dataset.v,p=X.proj;
+ if(b.type==='checkbox'&&a==='task'){var k=v.split('_');p.phases[+k[0]][2][+k[1]][1]=b.checked?1:0;return}
+ if(b.type==='checkbox'&&a==='qsel'){X.qsel[v]=b.checked?1:0;xOpen('quote');return}
+ e.preventDefault();
+ if(a==='open'){xOpen(v);return}
+ if(a==='slide'){X.slide=Math.max(0,Math.min(SLD.length-1,X.slide+ +v));xOpen('turnkey');return}
+ if(a==='qsend'){X.qsent=true;xOpen('quote');toast('Quote request sent (prototype)');return}
+ if(a==='qadd'){S.pac.push(prodLine('ibr',30),prodLine('timber',12),prodLine('screws',3));renderHead();toast('3 lines added to PAC');return}
+ if(a==='view'){X.view=v;xOpen('proj');return}
+ if(a==='adv'){if(p.phase<4)p.phase++;p.msgs.push(['Aggregated Aggregates','Your project moved to '+p.phases[p.phase][0]+'.']);xOpen('proj');toast('Phase advanced. Client notified.');return}
+ if(a==='post'){p.updates.unshift(['Today','Walls at 1.2 m. Lintels delivered.']);xOpen('proj');return}
+ if(a==='pay'){p.pays.unshift(['Supplier: roof sheets',24800,'Prepared by finance, approved by manager']);xOpen('proj');toast('Payment recorded with second approval');return}
+ if(a==='msg'){var m=$('msgi');if(m&&m.value){p.msgs.push([X.view==='admin'?'Site manager':'You',m.value]);xOpen('proj')}return}
+ if(a==='inst'){X.instView=+v;xOpen('mkt');return}
+ if(a==='jpost'){var t=$('jt').value,bu=+$('jb').value||5000;X.jobs.unshift({id:X.jobseq++,t:t,town:S.town,b:bu,open:1,acc:null,bids:[['Verified installer A',Math.round(bu*.95),'3 days'],['Verified installer B',Math.round(bu*1.05),'2 days']]});xOpen('mkt');return}
+ if(a==='acc'){var k2=v.split('_'),j=X.jobs.filter(function(z){return z.id==+k2[0]})[0];j.open=0;j.acc=+k2[1];xOpen('mkt');toast('Bid accepted');return}
+ if(a==='bid'){var inp=$('bp'+v),j2=X.jobs.filter(function(z){return z.id==+v})[0];if(inp&&+inp.value){j2.bids.push(['You (installer)',+inp.value,'4 days']);toast('Bid placed. Client sees it now.');xOpen('mkt')}return}
+ if(a==='sub'){var k3=v.split('_');if(k3[1])X.psub[k3[0]]=k3[1];else delete X.psub[k3[0]];xOpen('plans');return}
+});
+document.addEventListener('change',function(e){var b=e.target;if(!b.dataset)return;if(b.dataset.x==='qval'){X.qval=Math.max(0,+b.value||0);xOpen('quote')}if(b.dataset.x==='qfile'&&b.files&&b.files[0]){X.qfile=b.files[0].name;xOpen('quote')}});
+
+/* ===== WAVE 4 ===== */
+(function(){var N=[
+['fbrick','Face brick','Face bricks','SANS 227 · 222 x 106 x 73 mm','brick',4.95,'bm',1],['ctile','Concrete roof tile','Concrete roof tiles','Standard profile','tile',38,'bm',1],
+['idoor','Interior door, hollow core','Doors','813 x 2032 mm','door',780,'bm',1],['edoor','Exterior steel door and frame','Doors','Powder coated, lockable','door',2450,'bm',1],
+['ridge','Ridge cap 6 m','Roof accessories','Z275 galvanised','length',165,'bm',1],['insul','Roof insulation roll 14 m²','Insulation','135 mm glass wool','roll',780,'bm',0],
+['gutter','PVC gutter 4 m','Gutters','Half round','length',185,'bm',0],['fascia','Fascia board 3.6 m','Roof accessories','Treated pine','length',240,'bm',1],
+['edging','Paver edging kerb 1 m','Paving accessories','Concrete kerb','piece',38,'bm',1],['geo','Geotextile 50 m² roll','Paving accessories','Bidim type','roll',620,'bm',0],
+['gate','Steel gate 3 m','Gates','Powder coated','unit',4850,'bm',1],['toilet','Toilet suite','Sanitaryware','Close coupled','unit',1350,'decor',1],
+['basin','Wash basin','Sanitaryware','Vitreous china','unit',620,'decor',1],['shower','Shower set','Sanitaryware','Mixer and rail','set',1450,'decor',0],
+['vanity','Vanity unit','Sanitaryware','Single, with top','unit',2100,'decor',1],['tap','Mixer tap','Taps','Chrome','unit',590,'decor',0],
+['cab','Kitchen cabinets per metre','Kitchen units','Melamine carcass','metre',3200,'decor',1],['ctop','Countertop per metre','Kitchen units','Postformed','metre',1800,'decor',1],
+['sink','Sink and mixer','Kitchen units','Stainless steel','unit',1650,'decor',0],['hob','Gas hob','Hobs','4 burner','unit',2900,'app',0],['extr','Extractor','Extractors','Canopy 600 mm','unit',1800,'app',0],
+['panel','Solar panel 550 W','Solar panels','Mono, tier 1','panel',2450,'energy',1],['inv','Hybrid inverter 5 kW','Inverters','Single phase','unit',18500,'energy',0],
+['batt','LiFePO4 battery 5 kWh','Batteries','Rack mount','unit',24500,'energy',1],['ups','UPS 1 kVA','Backup power','Line interactive','unit',3200,'energy',0],
+['gen','Petrol generator 3 kVA','Generators','Recoil start','unit',9800,'energy',1],['mount','Solar mounting kit','Solar accessories','Per 6 panels','kit',1200,'energy',0],
+['scable','Solar cable 50 m','Solar accessories','6 mm DC','roll',1400,'energy',0],['dcb','DC isolator and breaker set','Solar accessories','Combiner','set',1650,'energy',0],
+['fridge','Fridge freezer 400 L','Fridges','Frost free','unit',8900,'app',1],['wash','Washing machine 8 kg','Washing machines','Front load','unit',7900,'app',1],
+['stove','Freestanding stove','Stoves','Gas and electric','unit',6800,'app',1],['micro','Microwave 28 L','Microwaves','Grill function','unit',1950,'app',0],
+['ac','Air conditioner 12 000 BTU','Air conditioners','Inverter','unit',7400,'app',1],['dish','Dishwasher 12 place','Dishwashers','Freestanding','unit',8900,'app',1],
+['tv','Television 55 inch','Televisions','4K smart','unit',8999,'elec',0],['laptop','Laptop 15 inch','Laptops','16 GB, 512 GB','unit',11999,'elec',0],
+['router','Fibre or LTE router','Networking','Wi-Fi 6','unit',1499,'elec',0],['cctv','CCTV kit, 4 cameras','Security electronics','1080p, recorder','kit',5200,'elec',0],
+['spk','Smart speaker','Smart home','Voice control','unit',1799,'elec',0],['phone','Smartphone','Phones','128 GB','unit',6999,'elec',0]];
+N.forEach(function(r){P[r[0]]={n:r[1],cls:r[2],spec:r[3]+' · sample price',u:r[4],p:r[5],step:1,heavy:r[7],dept:r[6]}});
+['paint','roller','tile','spacer','grout'].forEach(function(k){P[k].dept='decor'});})();
+var CLSC={};function clsImg(c){var cols=['#2C4A5E','#6B6560','#1C1B1A','#3E5C6E','#5A534D'],h=0;for(var i=0;i<c.length;i++)h=(h*31+c.charCodeAt(i))%997;CLSC[c]=1;var col=cols[h%5],ini=c.split(' ').map(function(w){return w[0]}).join('').slice(0,3).toUpperCase();return '<div role="img" aria-label="Class image for '+esc(c)+'" style="height:84px;background:'+col+';color:#F2EFE9;display:flex;align-items:center;justify-content:center;font:600 28px Space Grotesk,sans-serif;letter-spacing:2px">'+ini+'</div>'}
+function prodHtml(pid){var p=P[pid];return '<article class="fc">'+clsImg(p.cls)+'<div class="fb"><div class="small">Product class · '+esc(p.cls)+' · shared class image</div><div style="font-weight:600">'+esc(p.n)+'</div><div class="mono small">'+esc(p.spec)+' · per '+p.u+'</div><div class="row sp"><span class="money">'+money(unitPrice(pid))+'</span><button class="btn-ghost" style="min-height:40px" data-a="addp" data-v="'+pid+'">Add '+(p.step>1?p.step.toLocaleString('en-ZA'):'1')+'</button></div><button class="ic" style="align-self:flex-start" data-a="share" data-v="p-'+pid+'">Share</button></div></article>'}
+function cl(a){return Math.ceil(a)}
+var TPLS=[
+{id:'roof',n:'Roof replacement',inp:[['n','IBR sheets',40]],L:function(d){return [['E','ibr',d.n],['E','timber',cl(d.n*1.25)],['E','screws',cl(d.n/6)],['E','ridge',cl(d.n/10)],['R','fascia',cl(d.n/5)],['R','gutter',cl(d.n/4)],['O','insul',cl(d.n*4.1/14)]]}},
+{id:'paving',n:'Paving',inp:[['a','Area m²',40]],L:function(d){return [['E','paver',cl(d.a*1.05)],['E','bedsand',cl(d.a*.05)],['R','edging',cl(4*Math.sqrt(d.a))],['R','geo',cl(d.a/50)],['O','cement',cl(d.a/5)]]}},
+{id:'wall',n:'Boundary wall and gate',inp:[['l','Length m',30]],L:function(d){var b=Math.round(d.l*1.8*110/100)*100;return [['E','brick',b],['E','cement',cl(b/160)],['E','sand',cl(b/1000)],['E','mix',cl(d.l*.1)],['E','rebar',cl(d.l*.5)],['R','gate',1],['O','paint',cl(d.l/10)]]}},
+{id:'bath',n:'Bathroom',inp:[['a','Floor m²',5]],L:function(d){return [['E','tile',cl(d.a*1.1)],['E','adh',cl(d.a/4)],['E','grout',cl(d.a/10)],['E','toilet',1],['E','basin',1],['E','tap',1],['R','shower',1],['R','vanity',1],['R','paint',1],['O','roller',1]]}},
+{id:'kit',n:'Kitchen',inp:[['l','Cabinet run m',4]],L:function(d){return [['E','cab',d.l],['E','ctop',d.l],['E','sink',1],['R','tile',12],['R','adh',3],['R','hob',1],['R','extr',1],['O','paint',1],['O','dish',1]]}},
+{id:'solar',n:'Solar and backup power',inp:[['n','Panels',8]],L:function(d){return [['E','panel',d.n],['E','inv',1],['E','mount',cl(d.n/6)],['E','scable',1],['E','dcb',1],['R','batt',1],['O','ups',1],['O','gen',1]]}},
+{id:'ext',n:'Room extension',inp:[['a','Area m²',20]],L:function(d){return [['E','mix',cl(d.a*.12)],['E','rebar',cl(d.a*.8)],['E','brick',Math.round(d.a*110/100)*100],['E','cement',cl(d.a*110/160)],['E','sand',cl(d.a*.55)],['E','ibr',cl(d.a/3.2)],['E','timber',cl(d.a/2.5)],['E','screws',cl(d.a/8)],['E','win',cl(d.a/10)],['E','edoor',1],['R','idoor',1],['R','paint',cl(d.a/20)],['O','insul',cl(d.a/14)]]}}];
+var TS={id:'roof',d:{},off:{},lab:true};
+function tCur(){return TPLS.filter(function(t){return t.id===TS.id})[0]}
+function tDims(t){var d={};t.inp.forEach(function(i){d[i[0]]=(TS.d[t.id+i[0]]!==undefined?TS.d[t.id+i[0]]:i[2])});return d}
+function tCalc(){var t=tCur(),L=t.L(tDims(t)),q={},ei=0,ri=0,ea=0,ra=0,tot=0;L.forEach(function(r,i){var on=r[0]==='E'||(r[0]==='R'?!TS.off[t.id+i]:!!TS.off[t.id+'o'+i]);if(r[0]==='E'){ea++;ei++}if(r[0]==='R'){ra++;if(on)ri++}if(on)q[r[1]]=(q[r[1]]||0)+r[2]});
+ var ln={comps:[{key:'single',q:q}],labour:TS.lab},e=engine([ln]);return {t:t,L:L,q:q,e:e,score:Math.round((ei*2+ri)/(ea*2+ra)*100)}}
+function xTpl(){var c=tCalc(),t=c.t,h='<div class="row" style="gap:6px;flex-wrap:wrap">'+TPLS.map(function(x){return '<button class="tab'+(x.id===TS.id?' on':'')+'" style="min-height:36px" data-x="tsel" data-v="'+x.id+'">'+x.n+'</button>'}).join('')+'</div><div class="small" style="margin-top:6px">Template. Quantities follow your size. Essential lines are fixed; Recommended are on by default; Optional are off.</div>';
+ t.inp.forEach(function(i){h+='<label class="small">'+i[1]+'</label><input type="number" data-x="tdim" data-v="'+t.id+i[0]+'" value="'+tDims(t)[i[0]]+'" style="width:100%;min-height:44px;margin:4px 0">'});
+ var TN={E:'Essential',R:'Recommended',O:'Optional'};
+ c.L.forEach(function(r,i){var ess=r[0]==='E',k=r[0]==='R'?t.id+i:t.id+'o'+i,on=ess||(r[0]==='R'?!TS.off[k]:!!TS.off[k]);h+='<label class="row" style="gap:8px;margin:5px 0"><input type="checkbox" data-x="ttog" data-v="'+(r[0]==='R'?'R':'O')+'_'+i+'"'+(on?' checked':'')+(ess?' disabled':'')+'><span style="flex:1">'+esc(P[r[1]].n)+' <span class="small">x '+r[2]+' · '+TN[r[0]]+'</span></span><b>'+moneyR(r[2]*unitPrice(r[1]))+'</b></label>'});
+ h+='<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" data-x="tlab"'+(TS.lab?' checked':'')+'> Include labour at 35%</label><div class="fc"><div class="fb"><div class="small">Completeness '+c.score+'%</div><div style="height:8px;background:#ccc"><div style="height:8px;width:'+c.score+'%;background:#2F6B4F"></div></div><div class="small" style="margin-top:6px">Materials '+moneyR(c.e.M)+(TS.lab?' · labour '+moneyR(c.e.L):'')+'</div><h3>Total to finance '+moneyR(c.e.total)+'</h3><div class="small">'+(c.e.total>400000?'Above the R400 000 limit. Switch off options or reduce size.':c.e.total<30000?'Under R30 000. Credit works best from about R30 000.':'Fits within R400 000, with '+moneyR(400000-c.e.total)+' of headroom.')+'</div></div></div><button class="hbtn" data-x="tadd">Add template to PAC</button>';return h}
+function xCat(){var by={};Object.keys(P).forEach(function(k){if(k.indexOf('g_')===0)return;var c=P[k].cls;(by[c]=by[c]||[]).push(k)});
+ function sc(k){var h=0;for(var i=0;i<k.length;i++)h=(h*17+k.charCodeAt(i))%89;return 40+h%60}
+ var h='<p class="small">One headline product per class. Scores are sample numbers until the research task (14.7.4) feeds real demand and margin data. One shared image per class, look-alike only.</p>';
+ Object.keys(by).sort().forEach(function(c){var l=by[c].sort(function(a,b){return sc(b)-sc(a)}),hk=l[0];h+='<div class="row" style="justify-content:space-between;gap:6px;border-bottom:1px solid #ddd;padding:6px 0"><span><b>'+esc(c)+'</b><br><span class="small">Headline: '+esc(P[hk].n)+' · '+l.length+' product'+(l.length>1?'s':'')+'</span></span><span class="small">score '+sc(hk)+'<br>class image: yes</span></div>'});
+ return '<div class="fc"><div class="fb"><b>Previously missing headline products now added:</b> face bricks, concrete roof tiles, interior and exterior doors.</div></div>'+h}
+XT.splice(3,0,['tpl','Templates'],['cat','Catalogue']);
+var xOpen3=xOpen;xOpen=function(t){if(t==='tpl'||t==='cat'){X.tab=t;miscOpen('<h2 style="font-size:24px">Services and projects</h2>'+xTabs(t)+(t==='tpl'?xTpl():xCat()));return}xOpen3(t)};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-x]');if(!b)return;var a=b.dataset.x,v=b.dataset.v;
+ if(a==='tsel'){TS.id=v;xOpen('tpl')}
+ else if(a==='ttog'&&b.type==='checkbox'){var k=v.split('_'),t=tCur(),key=k[0]==='R'?t.id+k[1]:t.id+'o'+k[1];if(k[0]==='R')TS.off[key]=!b.checked;else TS.off[key]=b.checked;xOpen('tpl')}
+ else if(a==='tlab'&&b.type==='checkbox'){TS.lab=b.checked;xOpen('tpl')}
+ else if(a==='tadd'){var c=tCalc();S.pac.push({id:S.seq++,cid:'t-'+c.t.id,title:c.t.n+' template',kind:'Full Suite',comps:[{key:'single',q:c.q}],labour:TS.lab,fixedLab:true,labOpt:false,single:true});renderHead();toast('Template added to PAC')}});
+document.addEventListener('change',function(e){var b=e.target;if(b.dataset&&b.dataset.x==='tdim'){TS.d[b.dataset.v]=Math.max(1,+b.value||1);xOpen('tpl')}});
+
+/* ===== WAVE 5 ===== */
+var HC={on:false,n:0};
+var HREP=['Hi, this is Naledi from the sales team. I have your cart in front of me. How can I help?','Yes, we can check that with the supplier. I will confirm stock and come back to you here and by email.','Your price stays locked for 30 days from the invoice date. Nedbank makes the final credit decision, not us.','Thank you. I have noted this on your application and a sales agent will call you within one working day.'];
+(function(){var h=document.querySelector('#chatp .row.sp');if(h){var b=document.createElement('button');b.className='ic';b.id='humanBtn';b.type='button';b.textContent='Talk to a person';h.insertBefore(b,h.lastElementChild);
+ b.addEventListener('click',function(){HC.on=!HC.on;b.textContent=HC.on?'Back to assistant':'Talk to a person';$('chati').placeholder=HC.on?'Message the sales team':'e.g. 14 m2 bedroom tiling';
+  say(HC.on?'Connecting you to a sales agent. Office hours are Monday to Friday, 8:00 to 17:00. Outside these hours your message is emailed to the team (prototype).':'You are back with the shopping assistant.',false);if(HC.on){HC.n=0;setTimeout(function(){if(HC.on){say(HREP[0],false);if(window.W&&W.notif)toast('A sales agent joined the chat')}},1200)}})}
+ $('chatf').addEventListener('submit',function(ev){if(!HC.on)return;ev.stopImmediatePropagation();ev.preventDefault();var v=$('chati').value.trim();if(!v)return;say(v,true);$('chati').value='';HC.n=Math.min(HC.n+1,HREP.length-1);setTimeout(function(){if(HC.on)say(HREP[HC.n],false)},900)},true)})();
+var rf5=renderFeed;renderFeed=function(){rf5.apply(this,arguments);document.querySelectorAll('#feed article.fc').forEach(function(a){var b=a.querySelector('[data-a="addp"]');if(b){a.draggable=true;a.dataset.pid=b.dataset.v;a.title='Drag onto the PAC button to add'}})};
+document.addEventListener('dragstart',function(e){var a=e.target.closest&&e.target.closest('article.fc[data-pid]');if(a){e.dataTransfer.setData('text/plain','pid:'+a.dataset.pid);e.dataTransfer.effectAllowed='copy'}});
+['fabPac','pacBtn'].forEach(function(id){var t=$(id);if(!t)return;t.addEventListener('dragover',function(e){e.preventDefault();t.style.outline='3px solid #C08A34'});t.addEventListener('dragleave',function(){t.style.outline=''});
+ t.addEventListener('drop',function(e){e.preventDefault();t.style.outline='';var d=e.dataTransfer.getData('text/plain');if(d.indexOf('pid:')===0&&P[d.slice(4)]){var pid=d.slice(4);S.pac.push(prodLine(pid,P[pid].step));renderHead();toast('Added by drag: '+P[pid].n)}})});
+var dp5=drawPac;drawPac=function(){dp5.apply(this,arguments);var sh=$('sheetPac'),bx=[].filter.call(sh.querySelectorAll('.box'),function(b){return b.querySelector('[data-a="editline"]')});
+ if(bx.length>1){var hint=document.createElement('div');hint.className='small';hint.textContent='Drag a line to change its order.';bx[0].parentNode.insertBefore(hint,bx[0])}
+ bx.forEach(function(b,i){b.draggable=true;b.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain','line:'+i)});b.addEventListener('dragover',function(e){e.preventDefault()});
+  b.addEventListener('drop',function(e){e.preventDefault();var d=e.dataTransfer.getData('text/plain');if(d.indexOf('line:')!==0)return;var f=+d.slice(5);if(f===i)return;var m=S.pac.splice(f,1)[0];S.pac.splice(i,0,m);drawPac()})})};
+renderFeed();
+
+var el5=editLine;editLine=function(lid){var l=S.pac.filter(function(x){return x.id===lid})[0];if(l&&l.cid&&l.cid.indexOf('t-')===0){hide('ovPac');miscOpen('<h2 style="font-size:24px">'+esc(l.title)+'</h2><p class="small">Change quantities. Essential items should stay above zero.</p>'+Object.keys(l.comps[0].q).map(function(k){return '<label class="row" style="gap:8px;margin:6px 0"><span style="flex:1">'+esc(P[k].n)+'<br><span class="small">'+money(unitPrice(k))+' per '+P[k].u+'</span></span><input type="number" min="0" data-t5="'+k+'" data-l5="'+lid+'" value="'+l.comps[0].q[k]+'" style="width:90px;min-height:44px"></label>'}).join('')+'<div class="row" style="gap:8px;margin-top:10px"><button class="hbtn" data-t5done="1">Done</button></div>');return}el5(lid)};
+document.addEventListener('change',function(e){var b=e.target;if(b.dataset&&b.dataset.t5){var l=S.pac.filter(function(x){return x.id===+b.dataset.l5})[0];if(l){l.comps[0].q[b.dataset.t5]=Math.max(0,+b.value||0);renderHead()}}});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-t5done]')){hide('ovMisc');drawPac();show('ovPac')}});
+
+/* ===== WAVE 6: Nedbank sequence and cancellation ===== */
+var C6={stage:'confirmed',ret:60};
+function nbChip(t,s){return '<div class="ln"><span>'+t+'</span><span>'+s+'</span></div>'}
+function apply(){var k=S.checkout;if(!(k.c1&&k.c2)){toast('Please accept the first two consents to continue');return}if(S.pac.some(function(l){return l.tpl&&l.tpl.lmode==='mandate'})&&!k.c4){toast('Please sign the builder mandate to continue');return}
+ k.step=4;k.result=null;k.nb='status';k.term=S.set.term;k.ins=false;drawCheck();
+ setTimeout(function(){if(S.checkout!==k||k.nb!=='status')return;if(S.set.outcome==='decline'){k.nb=null;k.result='decline';drawCheck();return}k.nb='offers';drawCheck()},1500)}
+function nbHtml(k){var e=engine(S.pac),T=e.total,h='';
+ if(k.nb==='status'){h='<div class="meter"><span class="chip">◐ With Nedbank</span><h3 style="font-size:20px;margin-top:8px">Checking your Nedbank record</h3><div class="small" style="color:#E6E1D8">Step 1 of 4. Nedbank confirms who you are. Nedbank handles identity and FICA checks; we never store them.</div></div><div class="box">'+nbChip('Consent sent to Nedbank','✓')+nbChip('Bank status check','◐ In progress')+nbChip('Loan offers','Waiting')+nbChip('You accept an offer','Waiting')+'</div>'}
+ if(k.nb==='offers'){var terms=[24,48,72];h='<div class="meter"><span class="chip">✓ Record found</span><h3 style="font-size:20px;margin-top:8px">Choose your Nedbank loan offer</h3><div class="small" style="color:#E6E1D8">Step 2 of 4. Nedbank produces these offers. Amounts below are estimates at a demo rate of '+S.set.rate+'% a year; your real offer shows Nedbank\'s own rate and fees.</div></div>'+
+  '<div class="box"><b>Pick a term</b>'+terms.map(function(n){var m=instalment(T,n);return '<button class="'+(k.term===n?'btn-seam':'btn-ghost')+'" style="width:100%;justify-content:space-between;margin:4px 0;display:flex" data-n6="term" data-v="'+n+'"><span>'+n+' months</span><span>'+moneyR(m)+' per month</span></button>'}).join('')+'</div>'+
+  '<div class="box"><b>What makes up your loan</b>'+nbChip('Materials',money(e.M))+(e.L?nbChip('Labour estimate (35%)',money(e.L)):'')+nbChip('Aggregated Aggregates: facilitation surcharge',money(e.sur))+nbChip('Aggregated Aggregates: consultation fee',money(e.F))+nbChip('Aggregated Aggregates: platform orchestration fee',money(e.proc))+'<div class="ln tot"><span>Loan amount</span><span>'+money(T)+'</span></div><div class="small">These are our charges for planning, support and running the platform. They are financed in the loan, so interest applies to them too.</div></div>'+
+  '<div class="box"><b>What Nedbank charges</b>'+nbChip('Interest, initiation and service fees','Shown in your Nedbank offer')+'<label class="row" style="gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" data-n6="ins" '+(k.ins?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">Add Nedbank credit life insurance (optional). Nedbank shows the price and policy documents before you accept.</span></label></div>'+
+  '<button class="btn-cta" style="min-height:52px" data-n6="review">Review and accept</button><button class="btn-ghost" data-a="backpac">Change my cart</button>'}
+ if(k.nb==='accept'){var m=instalment(T,k.term);h='<div class="meter"><h3 style="font-size:20px">Accept your loan</h3><div class="small" style="color:#E6E1D8">Step 3 of 4. '+k.term+' months, about '+moneyR(m)+' per month on '+money(T)+(k.ins?', with credit life insurance':'')+'.</div></div><div class="box">'+
+  [['m1','I have read and accept Nedbank\'s loan terms and the cost of credit shown in my offer.'],['m2','I understand the loan money is paid to Aggregated Aggregates, who pay suppliers on my behalf. I will not receive the money myself.'],['m3','I have read the cancellation policy. If I cancel after suppliers are ordered, I may pay handling fees, and I still owe Nedbank the loan balance.']].map(function(x){return '<label class="row" style="gap:10px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-n6="'+x[0]+'" '+(k[x[0]]?'checked':'')+' style="width:22px;height:22px;flex:none"><span style="font-size:14px">'+x[1]+'</span></label>'}).join('')+'<button class="btn-ghost" data-n6="policy">Read the cancellation policy</button></div><div class="row"><button class="btn-ghost" data-n6="back">Back to offers</button><button class="btn-cta" style="flex:1" data-n6="accept">Accept and create loan</button></div>'}
+ if(k.nb==='init'){h='<div class="meter"><span class="chip">◐ With Nedbank</span><h3 style="font-size:20px;margin-top:8px">Creating your loan</h3><div class="small" style="color:#E6E1D8">Step 4 of 4. Nedbank is creating the loan. We check its status and update you here and by email.</div></div><div class="box">'+nbChip('Offer accepted','✓')+nbChip('Loan created','◐ In progress')+nbChip('Funds paid to Aggregated Aggregates','Waiting')+'</div>'}
+ return h}
+var dc6=drawCheck;drawCheck=function(){dc6.apply(this,arguments);var k=S.checkout;if(!k||k.step!==4)return;
+ if(k.nb){$('sheetCheck').innerHTML='<button class="close" data-a="closecheck">Close</button><div class="row sp"><h2 style="font-size:24px">Checkout Affordability</h2><span class="chip" style="background:var(--seam);color:var(--lime);border-color:var(--seam)">Nedbank</span></div>'+stepBar(4)+nbHtml(k)}
+ else if(k.result==='approve'){$('sheetCheck').insertAdjacentHTML('beforeend','<button class="btn-ghost" data-n6="policy">Cancellation and returns policy</button>')}};
+function policy6(){var e=engine(S.pac),M=e.M||120000,r=C6.ret/100,hl=.15*r*M,hh=.20*r*M,nl=(1-r)*M*.5,nh=(1-r)*M,fee=1500,lo=hl+nl+(C6.stage==='before'?0:fee),hi=hh+nh+(C6.stage==='before'?0:fee);if(C6.stage==='before'){lo=0;hi=0}
+ miscOpen('<h2 style="font-size:24px">Cancellation and returns</h2><p class="small">Illustrative calculator. Final amounts and wording are subject to legal review.</p><div class="box"><label class="f">When do you cancel?<select class="inp" data-n6="stage">'+[['before','Before suppliers confirm your order'],['confirmed','After suppliers confirm'],['delivered','After delivery']].map(function(o){return '<option value="'+o[0]+'"'+(C6.stage===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="f">Share of materials that can be returned: <b>'+C6.ret+'%</b><input type="range" min="0" max="100" step="10" value="'+C6.ret+'" data-n6="ret"></label></div>'+
+ '<div class="box"><b>Estimated cost to you</b><div class="small">Materials value '+moneyR(M)+'.</div>'+nbChip('Handling fee on returnable goods (15% to 20%)',C6.stage==='before'?'None':moneyR(hl)+' to '+moneyR(hh))+nbChip('Non-returnable goods, after resale recovery (0% to 50%)',C6.stage==='before'?'None':moneyR(nl)+' to '+moneyR(nh))+nbChip('Cancellation fee (sample)',C6.stage==='before'?'None':moneyR(fee))+'<div class="ln tot"><span>Total</span><span>'+(C6.stage==='before'?'R0':moneyR(lo)+' to '+moneyR(hi))+'</span></div></div>'+
+ '<div class="box"><b>The loan</b><div class="small">The loan is between you and Nedbank. On your instruction we send the remaining funds to Nedbank, and we tell you what you still owe Nedbank and what you owe us. Your cooling-off rights with Nedbank are in your Nedbank agreement.</div></div>')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-n6]');if(!b)return;var a=b.dataset.n6,k=S.checkout;if(b.type==='checkbox'){if(a==='ins')k.ins=b.checked;else k[a]=b.checked;return}
+ if(a==='policy'){e.preventDefault();policy6();return}
+ if(!k)return;e.preventDefault();
+ if(a==='term'){k.term=+b.dataset.v;drawCheck()}
+ else if(a==='review'){k.nb='accept';drawCheck()}
+ else if(a==='back'){k.nb='offers';drawCheck()}
+ else if(a==='accept'){if(!(k.m1&&k.m2&&k.m3)){toast('Please accept all three statements to continue');return}k.nb='init';drawCheck();setTimeout(function(){if(S.checkout!==k||k.nb!=='init')return;k.nb=null;k.result=S.set.outcome==='pending'?'pending':'approve';S.roadStep=2;drawCheck()},1600)}});
+document.addEventListener('change',function(e){var b=e.target;if(!b.dataset||!b.dataset.n6)return;if(b.dataset.n6==='stage'){C6.stage=b.value;policy6()}if(b.dataset.n6==='ret'){C6.ret=+b.value;policy6()}});
+
+/* ===== WAVE 7: bottom navigation ===== */
+(function(){var st=document.createElement('style');st.textContent='.bnav{display:none!important}@media (max-width:760px){.bnav{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:29;background:#fff;border-top:1px solid var(--line);padding:4px 0 max(4px,env(safe-area-inset-bottom))}.bnav button{flex:1;min-height:56px;background:transparent!important;border:0!important;color:#4A4540!important;opacity:1!important;font:500 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;border-radius:0}.bnav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}.bnav button.on{color:var(--seam)!important}.bnav button.on::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;background:var(--ochre,#C08A34)}.bnav .bd{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--seam);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px}body{padding-bottom:64px}#bellBtn,#projBtn,#acctBtn,#pacBtn{display:none}.fab{left:12px!important;right:12px!important;bottom:68px!important;width:auto!important}.fab.empty{display:none!important}.chat{bottom:132px!important;left:12px!important}.protobar{padding:6px 12px}}';document.head.appendChild(st);
+ var I={feed:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',proj:'<path d="M14 7l3-3 3 3-3 3M4 20l10-10M3 21l3-1"/>',cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>',rew:'<rect x="3" y="8" width="18" height="13"/><path d="M12 8v13M3 12h18M12 8c-3-5-7-2-4 0M12 8c3-5 7-2 4 0"/>',you:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'};
+ var n=document.createElement('nav');n.className='bnav';n.setAttribute('aria-label','Main');
+ n.innerHTML=[['feed','Feed'],['proj','Projects'],['cart','Cart'],['rew','Rewards'],['you','You']].map(function(x){return '<button type="button" data-bn="'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+I[x[0]]+'</svg><span>'+x[1]+'</span></button>'}).join('');document.body.appendChild(n);
+ n.addEventListener('click',function(e){var b=e.target.closest('[data-bn]');if(!b)return;var a=b.dataset.bn;
+  if(a==='feed'){['ovPac','ovCard','ovCheck','ovMisc'].forEach(function(id){try{hide(id)}catch(x){}});S.tab='all';renderFeed();window.scrollTo(0,0)}
+  else if(a==='proj')xOpen('turnkey');else if(a==='cart')$('pacBtn').click();else if(a==='rew')wOpen('rewards');else wOpen('account');
+  bnSync(a)});
+ window.bnSync=function(a){var cart=S.pac.length;n.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.bn===(a||'feed'));var o=b.querySelector('.bd');if(o)o.remove()});
+  var c=n.querySelector('[data-bn=cart]'),y=n.querySelector('[data-bn=you]');if(cart)c.insertAdjacentHTML('beforeend','<span class="bd">'+cart+'</span>');var u=(typeof unread==='function')?unread():0;if(u)y.insertAdjacentHTML('beforeend','<span class="bd">'+u+'</span>');
+  $('fabPac').classList.toggle('empty',!cart)};
+ var rh7=renderHead;renderHead=function(){rh7.apply(this,arguments);bnSync()};var wh7=wHead;wHead=function(){wh7.apply(this,arguments);bnSync()};bnSync('feed')})();
+
+/* ===== WAVE 8: product specs and details ===== */
+var SPX={brick:[['Standard','SANS 227'],['Weight','About 3.1 kg each'],['Coverage','About 110 per m² of wall'],['Pallet','500 per pallet']],cement:[['Standard','SANS 50197-1 CEM II'],['Bag','50 kg'],['Coverage','About 8 bags per m² of slab at 100 mm (guide)'],['Storage','Keep dry, use within 3 months']],ibr:[['Profile','IBR, 0.5 mm Z200 galvanised'],['Length','6 m sheet'],['Cover width','686 mm'],['Fixing','Roof screws, about 6 per sheet']],sand:[['Type','Building sand'],['Sold by','m³ load'],['Use','Plaster and bricklaying mixes']],paver:[['Type','Concrete paver'],['Thickness','50 mm for foot traffic, 60 mm for light vehicles'],['Coverage','About 45 per m²']],rebar:[['Standard','SANS 920'],['Length','6 m bar'],['Use','Slabs, beams, footings']],panel:[['Power','550 W, mono'],['Warranty','Product and performance warranty from supplier'],['Fixing','Needs mounting kit']],fridge:[['Capacity','400 L'],['Energy label','Check supplier datasheet'],['Warranty','Manufacturer warranty']]};
+var GW={brick:['cement','sand','rebar'],cement:['sand','brick','mix'],ibr:['timber','screws','ridge'],sand:['cement','brick'],paver:['bedsand','edging','geo'],tile:['adh','grout','spacer'],paint:['roller'],panel:['inv','batt','mount']};
+function specRows(pid){var p=P[pid],r=[['Product class',p.cls],['Specification',p.spec.replace(' · sample price','')],['Sold per',p.u],['Pack size',p.step>1?p.step.toLocaleString('en-ZA'):'1']].concat(SPX[pid]||[]);r.push(['Delivery',p.heavy?'Supplier truck, scheduled after funds reflect':'Courier or Pargo point where eligible']);r.push(['Price','Locked for 30 days from your invoice date']);return r}
+function specSheet(pid){var p=P[pid];if(!p)return;try{history.replaceState(null,'','#p='+pid)}catch(x){}
+ var gw=(GW[pid]||[]).filter(function(k){return P[k]}),mo=instalment(unitPrice(pid)*p.step*1.08,S.set.term);
+ miscOpen('<h2 style="font-size:22px">'+esc(p.n)+'</h2>'+clsImg(p.cls)+'<div class="mono small" style="margin:6px 0">'+esc(p.spec.replace(' · sample price',''))+'</div><div class="ln"><span>Price per '+p.u+'</span><b>'+money(unitPrice(pid))+'</b></div><div class="small">Pack of '+(p.step>1?p.step.toLocaleString('en-ZA'):1)+': about '+moneyR(mo)+' per month over '+S.set.term+' months (estimate at the demo rate).</div>'+
+ '<div class="box">'+specRows(pid).map(function(r){return '<div class="ln"><span>'+esc(r[0])+'</span><span style="text-align:right">'+esc(r[1])+'</span></div>'}).join('')+'</div>'+
+ '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn-ghost" data-s8="pdf" data-v="'+pid+'">Datasheet PDF</button><button class="btn-ghost" data-a="share" data-v="p-'+pid+'">Share link</button></div>'+
+ (gw.length?'<div class="small" style="margin:10px 0 4px">Goes well with</div><div class="row" style="gap:6px;flex-wrap:wrap">'+gw.map(function(k){return '<button class="btn-ghost" style="min-height:40px" data-s8="open" data-v="'+k+'">'+esc(P[k].n)+'</button>'}).join('')+'</div>':'')+
+ '<button class="btn-cta" style="width:100%;margin-top:12px;min-height:52px" data-s8="add" data-v="'+pid+'">Add '+(p.step>1?p.step.toLocaleString('en-ZA'):'1')+' to my cart</button>')}
+function prodHtml(pid){var p=P[pid],mo=instalment(unitPrice(pid)*p.step*1.08,S.set.term);return '<article class="fc">'+clsImg(p.cls)+'<div class="fb"><div class="small">'+esc(p.cls)+'</div><div style="font-weight:600">'+esc(p.n)+'</div><div class="mono small">'+esc(p.spec.replace(' · sample price',''))+'</div><div class="row sp"><span class="money">'+money(unitPrice(pid))+' <span class="small">per '+p.u+'</span></span><span class="small">'+(p.step>1?p.step.toLocaleString('en-ZA')+' ':'')+'from '+moneyR(mo)+' / month</span></div><div class="row" style="gap:8px;align-items:center"><button class="btn-ghost" style="min-height:44px" data-a="addp" data-v="'+pid+'">Add '+(p.step>1?p.step.toLocaleString('en-ZA'):'1')+'</button><button class="ic" style="flex:1;min-height:44px;color:var(--seam);text-decoration:underline" data-s8="open" data-v="'+pid+'">Specs and details</button><button class="ic" data-a="share" data-v="p-'+pid+'">Share</button></div></div></article>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-s8]');if(!b)return;e.preventDefault();var a=b.dataset.s8,v=b.dataset.v;
+ if(a==='open')specSheet(v);else if(a==='pdf')toast('Prototype: the supplier datasheet PDF opens here');
+ else if(a==='add'){S.pac.push(prodLine(v,P[v].step));renderHead();toast('Added: '+P[v].n)}});
+(function(){var m=(location.hash||'').match(/^#p=(\w+)/);if(m&&P[m[1]])setTimeout(function(){specSheet(m[1])},300)})();
+renderFeed();
+
+/* ===== Wave 9: ecosystem footer, social icons, chat bubble, all terms 6-72, merchandising rails ===== */
+S.set.term=36;
+var ECO9=[['Aggregated Aggregates','Company website','aggregated.besbpo.co.za'],['Core storefront','Cash, EFT and card','aaggregates.store'],['Cash on Delivery','Cash on Delivery platform','cod.aggregated.besbpo.co.za'],['Direct Desk','Direct Desk','direct.aggregated.besbpo.co.za'],['Escrow','Escrow payment platform','escrow.aggregated.besbpo.co.za']];
+/* Account links are set by the admin console in production; empty means not set yet. */
+var SOC9=[['Facebook',''],['Instagram',''],['X',''],['LinkedIn',''],['TikTok',''],['YouTube',''],['WhatsApp','https://wa.me/27683676276'],['Behance','']];
+function soc9svg(n){var a='width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+ var m={Facebook:'<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z"/>',
+ Instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor"/>',
+ X:'<path d="M4 4l16 16M20 4L4 20"/>',
+ LinkedIn:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.4-2.6s2.1 1 2.1 2.6V16"/>',
+ TikTok:'<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.3 2.3 1.8 3.8 4 4"/>',
+ YouTube:'<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor"/>',
+ WhatsApp:'<path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z"/><path d="M9 8.5c0 3.2 2.5 5.7 5.7 5.7l1.1-1.3-2-1-.8.7c-.8-.4-1.5-1.1-1.9-1.9l.7-.8-1-2z"/>',
+ Behance:'<path d="M4 7h5a2.2 2.2 0 0 1 0 4.4H4zM4 11.4h5.5a2.3 2.3 0 0 1 0 4.6H4zM14 7h6M14 13.5h6c0-2-1.2-3-3-3s-3 1.2-3 3.2 1.2 3.3 3 3.3c1.2 0 2-.4 2.6-1.2"/>'};
+ return '<svg '+a+'>'+(m[n]||'')+'</svg>'}
+function foot9(){var f=$('footBtn');if(!f||$('eco9'))return;var bar=f.parentNode;
+ var h='<section id="eco9" style="background:var(--basalt);color:#D9D4CB;padding:24px 20px 8px"><div style="max-width:1100px;margin:0 auto"><div class="mono small" style="letter-spacing:.08em;color:#B8B2A8">THE AGGREGATED AGGREGATES ECOSYSTEM</div><div class="eco9g">'+
+ ECO9.map(function(x){return '<a class="eco9a" href="https://'+x[2]+'" target="_blank" rel="noopener"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span><span class="mono">'+esc(x[2])+' ↗</span></a>'}).join('')+'</div>'+
+ '<div class="mono small" style="letter-spacing:.08em;color:#B8B2A8;margin-top:20px">FOLLOW US</div><div class="row" style="gap:10px;flex-wrap:wrap;margin:8px 0 16px">'+
+ SOC9.map(function(s){return s[1]?'<a class="soc9" href="'+s[1]+'" target="_blank" rel="noopener" aria-label="'+s[0]+'" title="'+s[0]+'">'+soc9svg(s[0])+'</a>':'<button class="soc9" data-m9="soc" data-v="'+s[0]+'" aria-label="'+s[0]+'" title="'+s[0]+'">'+soc9svg(s[0])+'</button>'}).join('')+'</div></div></section>';
+ bar.insertAdjacentHTML('beforebegin',h);
+ var ft=$('footer');if(ft)ft.innerHTML=ft.innerHTML.replace(/Follow us:[^<]*<br>/,'')}
+/* chat bubble */
+(function(){var b=$('chatBtn');if(b){b.className='bub9';b.setAttribute('aria-label','Ask the assistant');b.title='Ask the assistant';b.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.2 18.8z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg><i class="dot9" id="dot9"></i>'}
+ var st=document.createElement('style');st.textContent=
+ '.bub9{width:56px;height:56px;border-radius:50%;background:var(--seam);color:#F2EFE9;border:2px solid #F2EFE9;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(28,27,26,.25)}.bub9 .dot9{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:var(--ok,#2E7D4F);border:2px solid #F2EFE9}.bub9.seen .dot9{display:none}'+
+ '.chat{display:flex;flex-direction:column;align-items:flex-start}'+
+ '.eco9g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:10px}.eco9a{display:flex;flex-direction:column;gap:2px;border:1px solid #3a3835;border-radius:8px;padding:12px;color:#F2EFE9;text-decoration:none;min-height:44px}.eco9a:hover,.eco9a:focus-visible{border-color:#C08A34}.eco9a span{font-size:13px;color:#D9D4CB}.eco9a .mono{font-size:12px;color:#B8B2A8;word-break:break-all}'+
+ '.soc9{width:44px;height:44px;border-radius:50%;border:1px solid #3a3835;background:transparent;color:#F2EFE9;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;padding:0}.soc9:hover,.soc9:focus-visible{border-color:#C08A34}'+
+ '.rail9h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:20px 0 8px}.rail9h h3{font-size:20px;line-height:24px}.rail9{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;-webkit-overflow-scrolling:touch}.mc9{flex:0 0 214px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow:hidden}.mc9 .ti{font-weight:600;line-height:20px}'+
+ '@media (max-width:760px){body{padding-bottom:150px}.chat{position:fixed!important;left:auto!important;right:14px!important;bottom:76px!important;align-items:flex-end}body:has(#fabPac:not(.empty)) .chat{bottom:132px!important}}';document.head.appendChild(st)})();
+/* merchandising rails */
+var B9=5000,R9=[];
+function rec9(t,id){R9=R9.filter(function(x){return x[0]!==t||x[1]!==id});R9.unshift([t,id]);R9=R9.slice(0,8)}
+var oc9=openCard;openCard=function(id){rec9('c',id);oc9(id)};
+var ss9=specSheet;specSheet=function(pid){rec9('p',pid);ss9(pid)};
+function mcCard9(c){var e=cardEstimate(c),m=instalment(e.total,S.set.term);return '<div class="mc9"><span class="tag">'+esc(c.kind||'Bundle')+'</span><div class="ti">'+esc(c.title)+'</div><div class="small">'+esc(c.blurb)+'</div><div class="money">about '+moneyR(m)+' <span class="small">/ month</span></div><button class="btn-ghost" style="min-height:40px" data-m9="card" data-v="'+c.id+'">View</button></div>'}
+function mcProd9(pid){var p=P[pid],m=instalment(unitPrice(pid)*p.step*1.08,S.set.term);return '<div class="mc9">'+clsImg(p.cls)+'<div class="ti">'+esc(p.n)+'</div><div class="mono small">'+esc(p.spec.split(' · ')[0])+'</div><div class="money">'+money(unitPrice(pid))+' <span class="small">per '+p.u+'</span></div><button class="btn-ghost" style="min-height:40px" data-s8="open" data-v="'+pid+'">Specs and details</button></div>'}
+function rail9(t,sub,items,more){return items.length?'<div class="rail9h"><h3>'+t+'</h3>'+(sub?'<span class="small">'+sub+'</span>':'')+'</div><div class="rail9">'+items.join('')+'</div>':''}
+function m9(){var m=$('merch9');if(!m){m=document.createElement('div');m.id='merch9';$('feed').parentNode.insertBefore(m,$('feed'))}
+ if(S.tab!=='all'||S.q){m.innerHTML='';return}
+ var h='';
+ h+=rail9('Shop by project','Start from a ready-made plan',TPLS.map(function(t){return '<div class="mc9"><div class="ti">'+esc(t.n)+'</div><div class="small">Quantities worked out for you, with what you usually forget.</div><button class="btn-ghost" style="min-height:40px" data-m9="tpl" data-v="'+t.id+'">Plan it</button></div>'}));
+ var bud=[2500,5000,10000,20000],lim=CARDS.filter(function(c){return instalment(cardEstimate(c).total,S.set.term)<=B9});
+ h+='<div class="rail9h"><h3>Projects by monthly budget</h3><span class="small">Estimates over '+S.set.term+' months</span></div><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">'+bud.map(function(b){return '<button class="tab'+(b===B9?' on':'')+'" style="min-height:40px" data-m9="bud" data-v="'+b+'">Under '+moneyR(b)+'</button>'}).join('')+'</div>'+
+  (lim.length?'<div class="rail9">'+lim.slice(0,8).map(mcCard9).join('')+'</div>':'<div class="small">Nothing fits that monthly amount over '+S.set.term+' months. Try a longer term or a higher budget.</div>');
+ h+=rail9('Best sellers','Most loved this month',CARDS.slice().sort(function(a,b){return b.hearts-a.hearts}).slice(0,6).map(mcCard9));
+ var ks=Object.keys(P);h+=rail9('New arrivals','Added to the catalogue',ks.slice(-8).reverse().map(mcProd9));
+ h+=rail9('Recently viewed','',R9.map(function(r){return r[0]==='c'?CARDS.filter(function(c){return c.id===r[1]})[0]:null}).filter(Boolean).map(mcCard9).concat(R9.filter(function(r){return r[0]==='p'}).map(function(r){return mcProd9(r[1])})));
+ h+='<div class="rail9h"><h3>Other ways to shop with us</h3></div><div class="rail9">'+[['Cash on Delivery','Pay when your order arrives.','cod.aggregated.besbpo.co.za'],['Escrow payments','Funds held until you confirm.','escrow.aggregated.besbpo.co.za'],['Direct Desk','Speak to our team directly.','direct.aggregated.besbpo.co.za'],['Core storefront','Smaller purchases and other payment methods.','aaggregates.store']].map(function(x){return '<div class="mc9"><div class="ti">'+x[0]+'</div><div class="small">'+x[1]+'</div><a class="btn-ghost" style="min-height:40px;text-decoration:none;display:inline-flex;align-items:center" href="https://'+x[2]+'" target="_blank" rel="noopener">Visit ↗</a></div>'}).join('')+'</div>';
+ m.innerHTML=h}
+var rf9=renderFeed;renderFeed=function(){rf9();m9()};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-m9]');if(!b)return;var a=b.dataset.m9,v=b.dataset.v;
+ if(a==='bud'){B9=+v;m9()}else if(a==='card')openCard(v);else if(a==='tpl'){TS.id=v;xOpen('tpl')}
+ else if(a==='soc')toast(v+' link not set yet. It is set in the admin console.')});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#chatBtn')){var b=$('chatBtn');if(b)b.classList.add('seen')}});
+/* all terms 6 to 72 months in the Nedbank offers step */
+var nb9=nbHtml;nbHtml=function(k){var h=nb9(k);if(k.nb!=='offers')return h;var T=engine(S.pac).total,ts=[6,12,24,36,48,60,72],s='<div class="box"><b>Pick a term</b><div class="small" style="margin:4px 0 8px">Choose any term from 6 to 72 months. A shorter term costs less in total. A longer term lowers your monthly payment. Nedbank confirms which terms are open to you.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+ts.map(function(n){var m=instalment(T,n);return '<button class="'+(k.term===n?'btn-seam':'btn-ghost')+'" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;text-align:left" data-n6="term" data-v="'+n+'"><b>'+n+' months</b><span>'+moneyR(m)+' / month</span>'+(n===6?'<span class="small" style="color:inherit">Lowest total cost</span>':n===72?'<span class="small" style="color:inherit">Lowest monthly payment</span>':'')+'</button>'}).join('')+'</div><div class="small" style="margin-top:8px">'+k.term+' months: about '+moneyR(instalment(T,k.term)*k.term)+' repayable in total (estimate).</div></div>';
+ var i=h.indexOf('<div class="box"><b>Pick a term</b>');if(i<0)return h;var j=h.indexOf('</div>',i)+6;return h.slice(0,i)+s+h.slice(j)};
+foot9();renderFeed();
+
+renderFeed();renderHead();wHead();
+</script>
+</body>
+</html>

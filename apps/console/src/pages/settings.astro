@@ -1,0 +1,60 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+interface Setting {
+  key: string;
+  value_json: string;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+let items: Setting[] = [];
+let error = "";
+try {
+  items = (await api<{ items: Setting[] }>("/v1/admin/settings", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+const canEdit = staff.role === "mgmt";
+const notice = Astro.url.searchParams.get("ok");
+---
+<Console title="Settings" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Setting saved. The change is in the audit log.</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <div class="grid gap-4 lg:grid-cols-3">
+    <section class="card p-4 lg:col-span-2">
+      <h2 class="font-display text-lg">Current settings</h2>
+      <table class="table mt-2">
+        <thead><tr><th>Key</th><th>Value</th><th>Updated</th></tr></thead>
+        <tbody>
+          {items.map((setting) => (
+            <tr>
+              <td class="mono">{setting.key}</td>
+              <td class="mono">{setting.value_json}</td>
+              <td class="mono">{setting.updated_at ? `${new Date(setting.updated_at).toLocaleString('en-ZA')} · ${setting.updated_by ?? 'system'}` : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="small mt-2">Ecosystem links, WhatsApp number and social URLs belong here too (console CON-007); they are still hard-coded in the footer for this increment.</p>
+    </section>
+    <section class="card p-4">
+      <h2 class="font-display text-lg">Change a setting</h2>
+      {canEdit ? (
+        <form method="post" action="/api/settings" class="mt-3 space-y-2">
+          <label class="label" for="key">Key</label>
+          <input id="key" name="key" class="field mono" required placeholder="uplift_percent" />
+          <label class="label" for="value">Value (JSON or number)</label>
+          <input id="value" name="value" class="field mono" required placeholder="8" />
+          <button type="submit" class="btn-primary w-full">Save</button>
+          <p class="small">Management only. Values are stored as JSON and read by the API.</p>
+        </form>
+      ) : (
+        <p class="mt-2 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm">Only management can change settings.</p>
+      )}
+    </section>
+  </div>
+</Console>

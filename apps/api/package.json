@@ -1,0 +1,24 @@
+{
+  "name": "@csms/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "hono": "^4.6.0",
+    "@csms/shared": "workspace:*",
+    "@csms/domain": "workspace:*",
+    "@csms/fee-engine": "workspace:*",
+    "@csms/lender-port": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "typescript": "^5"
+  }
+}

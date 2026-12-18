@@ -1,0 +1,153 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import CheckoutSteps from "../../components/CheckoutSteps.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+interface OffersResponse {
+  offers: { offerId: string; name: string; minTermMonths: number; maxTermMonths: number }[];
+  terms: { months: number; instalmentCents: number }[];
+  amountCents: number;
+  indicativeRatePercent: number;
+  note: string;
+}
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+if (count === 0 && Astro.request.method === "GET") return Astro.redirect("/cart");
+const details = readCheckout(Astro.cookies);
+if (!details.email || !details.town) return Astro.redirect("/checkout");
+const token = sessionToken(Astro.cookies);
+
+let error = "";
+let offersData: OffersResponse | null = null;
+const orderRef = Astro.url.searchParams.get("order") ?? details.orderRef;
+
+if (Astro.request.method === "POST") {
+  if (!token) return Astro.redirect("/checkout?error=session");
+  try {
+    const quote = await api<{ id: string }>("/v1/quotes", { method: "POST", token, body: JSON.stringify({ lines: cart }) });
+    const order = await api<{ orderRef: string }>("/v1/orders", {
+      method: "POST",
+      token,
+      body: JSON.stringify({
+        quoteId: quote.id,
+        address: {
+          line1: details.line1,
+          suburb: details.suburb,
+          town: details.town,
+          province: details.province,
+          postalCode: details.postalCode,
+        },
+        customer: { email: details.email, name: details.name, mobile: details.mobile },
+        deliveryMethod: details.deliveryMethod,
+      }),
+    });
+    await api(`/v1/loans/${order.orderRef}/start`, { method: "POST", token });
+    await api(`/v1/loans/${order.orderRef}/bank-status`, { token });
+    writeCheckout(Astro.cookies, { ...details, orderRef: order.orderRef });
+    return Astro.redirect(`/checkout/offers?order=${order.orderRef}`);
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (reference ${cause.reference})` : ""}`
+        : "The credit service is not reachable. Start the API with pnpm dev:api and try again.";
+  }
+} else if (orderRef && token) {
+  try {
+    offersData = await api<OffersResponse>(`/v1/loans/${orderRef}/offers`, { token }, 6000);
+  } catch (cause) {
+    error = cause instanceof ApiError ? cause.message : "Could not load offers. The credit service is not reachable.";
+  }
+}
+const preferred = offersData?.terms.find((term) => term.months === 48) ?? offersData?.terms[0];
+---
+<Base title="Checkout — Nedbank offers">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Your Nedbank offers</h1>
+    <CheckoutSteps step={3} />
+    <p class="small mt-2">
+      CSMS asked Nedbank to check your bank profile. Nedbank makes the credit decision. The offer below is the truth; our cart total must match it to
+      the cent.
+    </p>
+
+    {
+      error && (
+        <div class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
+          <p>{error}</p>
+          <form method="post" class="mt-2">
+            <button type="submit" class="btn-seam text-sm">Try again</button>
+          </form>
+        </div>
+      )
+    }
+
+    {
+      !offersData && !error && (
+        <form method="post" class="card mt-4 p-4">
+          <p class="font-display text-lg">Ready when you are</p>
+          <p class="small mt-1">
+            This creates the order and the credit intent with the mock lender. No real credit is applied for in this build.
+          </p>
+          <button type="submit" class="btn-cta mt-3 w-full">Get my offers</button>
+        </form>
+      )
+    }
+
+    {
+      offersData && (
+        <>
+          <section class="card mt-4 p-4">
+            <p class="small">Amount to finance</p>
+            <p class="money text-2xl">{formatRand(offersData.amountCents)}</p>
+            <p class="small mt-1">{offersData.note}</p>
+          </section>
+
+          <form method="post" action="/checkout/review" class="card mt-4 space-y-4 p-4">
+            <input type="hidden" name="orderRef" value={orderRef} />
+            {offersData.offers.map((offer) => (
+              <fieldset>
+                <legend class="font-display text-lg">{offer.name}</legend>
+                <p class="small">Terms from {offer.minTermMonths} to {offer.maxTermMonths} months.</p>
+                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {offersData.terms
+                    .filter((term) => term.months >= offer.minTermMonths && term.months <= offer.maxTermMonths)
+                    .map((term) => (
+                      <label class="flex items-center gap-2 rounded-lg border border-line p-2.5 text-sm">
+                        <input
+                          type="radio"
+                          name="offer"
+                          value={`${offer.offerId}:${term.months}`}
+                          checked={preferred?.months === term.months}
+                          required
+                        />
+                        <span>
+                          <span class="mono block text-[12px] text-slate">{term.months} months</span>
+                          <span class="money">{formatRand(term.instalmentCents)}</span>
+                        </span>
+                      </label>
+                    ))}
+                </div>
+              </fieldset>
+            ))}
+            <p class="small">
+              Indicative instalments at {offersData.indicativeRatePercent}% per year. Nedbank's offer document sets the final rate, fees and insurance.
+            </p>
+            <button type="submit" class="btn-cta w-full">Review and accept</button>
+          </form>
+        </>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

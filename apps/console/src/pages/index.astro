@@ -1,0 +1,140 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface Reports {
+  ordersByState: { state: string; n: number; total_cents: number }[];
+  loansByState: { state: string; n: number }[];
+  fundsReceived: { n: number; total_cents: number };
+  supplierPaymentsAwaitingApproval: number;
+  openApplications: number;
+  generatedAt: string;
+}
+interface Application {
+  id: string;
+  order_ref: string;
+  state: string;
+  total_cents: number;
+  email: string;
+  full_name: string | null;
+  loan_state: string | null;
+  created_at: string;
+}
+interface Payment {
+  id: string;
+  order_ref: string;
+  legal_name: string;
+  amount_cents: number;
+  due_by: string;
+  prepared_by: string;
+  approved_by: string | null;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+let reports: Reports | null = null;
+let applications: Application[] = [];
+let payments: Payment[] = [];
+let error = "";
+try {
+  const [r, a, p] = await Promise.all([
+    api<Reports>("/v1/admin/reports", { token }),
+    api<{ items: Application[] }>("/v1/admin/applications", { token }),
+    api<{ items: Payment[] }>("/v1/admin/supplier-payments", { token }),
+  ]);
+  reports = r;
+  applications = a.items;
+  payments = p.items.filter((payment) => !payment.approved_by);
+} catch (cause) {
+  error = describe(cause);
+}
+const stats = [
+  { label: "Open applications", value: String(reports?.openApplications ?? 0) },
+  { label: "Funds received", value: formatRand(Number(reports?.fundsReceived.total_cents ?? 0)) },
+  { label: "Payments awaiting approval", value: String(reports?.supplierPaymentsAwaitingApproval ?? 0) },
+  { label: "Orders in flight", value: String((reports?.ordersByState ?? []).reduce((sum, row) => sum + Number(row.n), 0)) },
+];
+---
+<Console title="Today" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key numbers">
+    {
+      stats.map((stat) => (
+        <div class="card p-4">
+          <p class="label">{stat.label}</p>
+          <p class="money text-2xl">{stat.value}</p>
+        </div>
+      ))
+    }
+  </section>
+
+  <div class="mt-5 grid gap-4 lg:grid-cols-2">
+    <section class="card p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg">Applications to review</h2>
+        <a href="/applications" class="text-sm text-seam underline">All</a>
+      </div>
+      {
+        applications.length === 0 ? (
+          <p class="small mt-2">No credit applications waiting.</p>
+        ) : (
+          <table class="table mt-2">
+            <thead>
+              <tr><th>Order</th><th>Customer</th><th>State</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+              {applications.slice(0, 6).map((application) => (
+                <tr>
+                  <td><a href={`/orders/${application.id}`} class="mono underline">{application.order_ref}</a></td>
+                  <td>{application.full_name ?? application.email}</td>
+                  <td><span class="chip">{application.loan_state ?? application.state}</span></td>
+                  <td class="mono">{formatRand(application.total_cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      }
+    </section>
+
+    <section class="card p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg">Supplier payments due</h2>
+        <a href="/payments" class="text-sm text-seam underline">All</a>
+      </div>
+      {
+        payments.length === 0 ? (
+          <p class="small mt-2">Nothing waiting. Suppliers are paid within 24 hours of funds received.</p>
+        ) : (
+          <ul class="mt-2 divide-y divide-line">
+            {payments.slice(0, 6).map((payment) => (
+              <li class="flex items-center justify-between gap-3 py-2">
+                <div>
+                  <p class="text-sm">{payment.legal_name}</p>
+                  <p class="mono text-slate">{payment.order_ref} · due {new Date(payment.due_by).toLocaleString('en-ZA')}</p>
+                </div>
+                <p class="money">{formatRand(payment.amount_cents)}</p>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+  </div>
+
+  <section class="card mt-5 p-4">
+    <h2 class="font-display text-lg">Orders by state</h2>
+    <table class="table mt-2">
+      <thead><tr><th>State</th><th>Orders</th><th>Value</th></tr></thead>
+      <tbody>
+        {(reports?.ordersByState ?? []).map((row) => (
+          <tr><td>{row.state}</td><td class="mono">{row.n}</td><td class="mono">{formatRand(Number(row.total_cents))}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="small mt-2">Generated {reports ? new Date(reports.generatedAt).toLocaleString('en-ZA') : '—'}.</p>
+  </section>
+</Console>

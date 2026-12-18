@@ -1,0 +1,2393 @@
+{
+  "sample": true,
+  "note": "SAMPLE DATA from the CSMS master pack. Prices, ratings and case studies are not real.",
+  "departments": [
+    {
+      "id": "all",
+      "label": "Timeline"
+    },
+    {
+      "id": "bm",
+      "label": "Building Materials"
+    },
+    {
+      "id": "decor",
+      "label": "Decor and Furniture"
+    },
+    {
+      "id": "energy",
+      "label": "Energy"
+    },
+    {
+      "id": "app",
+      "label": "Appliances"
+    },
+    {
+      "id": "elec",
+      "label": "Electronics"
+    },
+    {
+      "id": "svc",
+      "label": "Services"
+    },
+    {
+      "id": "coverage",
+      "label": "Coverage"
+    }
+  ],
+  "classes": [
+    {
+      "id": "c000",
+      "name": "Accessories",
+      "department": "decor"
+    },
+    {
+      "id": "c001",
+      "name": "Adhesives",
+      "department": "bm"
+    },
+    {
+      "id": "c002",
+      "name": "Aggregates",
+      "department": "bm"
+    },
+    {
+      "id": "c003",
+      "name": "Air conditioners",
+      "department": "app"
+    },
+    {
+      "id": "c004",
+      "name": "Aluminium windows",
+      "department": "bm"
+    },
+    {
+      "id": "c005",
+      "name": "Backup power",
+      "department": "energy"
+    },
+    {
+      "id": "c006",
+      "name": "Batteries",
+      "department": "energy"
+    },
+    {
+      "id": "c007",
+      "name": "Ceiling insulation",
+      "department": "bm"
+    },
+    {
+      "id": "c008",
+      "name": "Ceilings",
+      "department": "bm"
+    },
+    {
+      "id": "c009",
+      "name": "Cement",
+      "department": "bm"
+    },
+    {
+      "id": "c010",
+      "name": "Clay stock bricks",
+      "department": "bm"
+    },
+    {
+      "id": "c011",
+      "name": "Concrete roof tiles",
+      "department": "bm"
+    },
+    {
+      "id": "c012",
+      "name": "Dishwashers",
+      "department": "app"
+    },
+    {
+      "id": "c013",
+      "name": "Door motors",
+      "department": "bm"
+    },
+    {
+      "id": "c014",
+      "name": "Doors",
+      "department": "bm"
+    },
+    {
+      "id": "c015",
+      "name": "Electrical",
+      "department": "bm"
+    },
+    {
+      "id": "c016",
+      "name": "Electrical cable",
+      "department": "bm"
+    },
+    {
+      "id": "c017",
+      "name": "Extractors",
+      "department": "app"
+    },
+    {
+      "id": "c018",
+      "name": "Face bricks",
+      "department": "bm"
+    },
+    {
+      "id": "c019",
+      "name": "Fasteners",
+      "department": "bm"
+    },
+    {
+      "id": "c020",
+      "name": "Floor coatings",
+      "department": "bm"
+    },
+    {
+      "id": "c021",
+      "name": "Floor tiles",
+      "department": "decor"
+    },
+    {
+      "id": "c022",
+      "name": "Fridges",
+      "department": "app"
+    },
+    {
+      "id": "c023",
+      "name": "Garage doors",
+      "department": "bm"
+    },
+    {
+      "id": "c024",
+      "name": "Gates",
+      "department": "bm"
+    },
+    {
+      "id": "c025",
+      "name": "Generators",
+      "department": "energy"
+    },
+    {
+      "id": "c026",
+      "name": "Grout",
+      "department": "decor"
+    },
+    {
+      "id": "c027",
+      "name": "Gutters",
+      "department": "bm"
+    },
+    {
+      "id": "c028",
+      "name": "Hobs",
+      "department": "app"
+    },
+    {
+      "id": "c029",
+      "name": "IBR roofing",
+      "department": "bm"
+    },
+    {
+      "id": "c030",
+      "name": "Insulation",
+      "department": "bm"
+    },
+    {
+      "id": "c031",
+      "name": "Inverters",
+      "department": "energy"
+    },
+    {
+      "id": "c032",
+      "name": "Kitchen units",
+      "department": "decor"
+    },
+    {
+      "id": "c033",
+      "name": "Laptops",
+      "department": "elec"
+    },
+    {
+      "id": "c034",
+      "name": "Lighting",
+      "department": "bm"
+    },
+    {
+      "id": "c035",
+      "name": "Lintels",
+      "department": "bm"
+    },
+    {
+      "id": "c036",
+      "name": "Masonry reinforcing",
+      "department": "bm"
+    },
+    {
+      "id": "c037",
+      "name": "Membranes",
+      "department": "bm"
+    },
+    {
+      "id": "c038",
+      "name": "Microwaves",
+      "department": "app"
+    },
+    {
+      "id": "c039",
+      "name": "Networking",
+      "department": "elec"
+    },
+    {
+      "id": "c040",
+      "name": "Paint",
+      "department": "decor"
+    },
+    {
+      "id": "c041",
+      "name": "Painting accessories",
+      "department": "decor"
+    },
+    {
+      "id": "c042",
+      "name": "Pavers",
+      "department": "bm"
+    },
+    {
+      "id": "c043",
+      "name": "Paving accessories",
+      "department": "bm"
+    },
+    {
+      "id": "c044",
+      "name": "Phones",
+      "department": "elec"
+    },
+    {
+      "id": "c045",
+      "name": "Ready-mix",
+      "department": "bm"
+    },
+    {
+      "id": "c046",
+      "name": "Reinforcing steel",
+      "department": "bm"
+    },
+    {
+      "id": "c047",
+      "name": "Roof accessories",
+      "department": "bm"
+    },
+    {
+      "id": "c048",
+      "name": "Roof finishes",
+      "department": "bm"
+    },
+    {
+      "id": "c049",
+      "name": "Roof insulation",
+      "department": "bm"
+    },
+    {
+      "id": "c050",
+      "name": "Roof trusses",
+      "department": "bm"
+    },
+    {
+      "id": "c051",
+      "name": "Roofing accessories",
+      "department": "bm"
+    },
+    {
+      "id": "c052",
+      "name": "Sanitaryware",
+      "department": "decor"
+    },
+    {
+      "id": "c053",
+      "name": "Security",
+      "department": "bm"
+    },
+    {
+      "id": "c054",
+      "name": "Security electronics",
+      "department": "elec"
+    },
+    {
+      "id": "c055",
+      "name": "Smart home",
+      "department": "elec"
+    },
+    {
+      "id": "c056",
+      "name": "Solar accessories",
+      "department": "energy"
+    },
+    {
+      "id": "c057",
+      "name": "Solar panels",
+      "department": "energy"
+    },
+    {
+      "id": "c058",
+      "name": "Steel doors",
+      "department": "bm"
+    },
+    {
+      "id": "c059",
+      "name": "Storage",
+      "department": "bm"
+    },
+    {
+      "id": "c060",
+      "name": "Stoves",
+      "department": "app"
+    },
+    {
+      "id": "c061",
+      "name": "Structural timber",
+      "department": "bm"
+    },
+    {
+      "id": "c062",
+      "name": "Taps",
+      "department": "decor"
+    },
+    {
+      "id": "c063",
+      "name": "Televisions",
+      "department": "elec"
+    },
+    {
+      "id": "c064",
+      "name": "Washing machines",
+      "department": "app"
+    }
+  ],
+  "products": [
+    {
+      "id": "ac",
+      "name": "Air conditioner 12 000 BTU",
+      "classId": "c003",
+      "className": "Air conditioners",
+      "department": "app",
+      "spec": "Inverter · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 740000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "win",
+      "name": "Aluminium window 1200 x 1200",
+      "classId": "c004",
+      "className": "Aluminium windows",
+      "department": "bm",
+      "spec": "Powder coated",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 245000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_win",
+      "name": "Aluminium window 1200 x 1200",
+      "classId": "c004",
+      "className": "Aluminium windows",
+      "department": "bm",
+      "spec": "Powder coated",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 245000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_safe",
+      "name": "Bolt-down safe 60 L",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "Fire rated",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 420000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_bforce",
+      "name": "Brickforce 150 mm x 20 m roll",
+      "classId": "c036",
+      "className": "Masonry reinforcing",
+      "department": "bm",
+      "spec": "Galvanised",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 16500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "sand",
+      "name": "Building sand",
+      "classId": "c002",
+      "className": "Aggregates",
+      "department": "bm",
+      "spec": "Washed plaster sand",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 42000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [["Type", "Building sand"], ["Sold by", "m³ load"], ["Use", "Plaster and bricklaying mixes"]],
+      "related": ["cement", "brick"]
+    },
+    {
+      "id": "g_msand",
+      "name": "Building sand (mortar)",
+      "classId": "c002",
+      "className": "Aggregates",
+      "department": "bm",
+      "spec": "Washed plaster sand",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 42000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_bars",
+      "name": "Burglar bars for window",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "Powder coated steel",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 59000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cctv",
+      "name": "CCTV 4 camera kit with recorder",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "1080p, night vision",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 699000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "cctv",
+      "name": "CCTV kit, 4 cameras",
+      "classId": "c054",
+      "className": "Security electronics",
+      "department": "elec",
+      "spec": "1080p, recorder · sample price",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 520000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cbat",
+      "name": "Ceiling batten 38 x 38 x 6 m",
+      "classId": "c061",
+      "className": "Structural timber",
+      "department": "bm",
+      "spec": "Treated pine",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 12900,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cins",
+      "name": "Ceiling insulation roll 135 mm",
+      "classId": "c007",
+      "className": "Ceiling insulation",
+      "department": "bm",
+      "spec": "R3.2",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 145000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "cement",
+      "name": "Cement 50 kg 42.5N",
+      "classId": "c009",
+      "className": "Cement",
+      "department": "bm",
+      "spec": "SANS 50197-1 · CEM II",
+      "unit": "bag",
+      "step": 1,
+      "priceCents": 10500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [
+        ["Standard", "SANS 50197-1 CEM II"],
+        ["Bag", "50 kg"],
+        ["Coverage", "About 8 bags per m² of slab at 100 mm (guide)"],
+        ["Storage", "Keep dry, use within 3 months"]
+      ],
+      "related": ["sand", "brick", "mix"]
+    },
+    {
+      "id": "g_mcem",
+      "name": "Cement 50 kg 42.5N (mortar)",
+      "classId": "c009",
+      "className": "Cement",
+      "department": "bm",
+      "spec": "SANS 50197-1 · CEM II",
+      "unit": "bag",
+      "step": 1,
+      "priceCents": 10500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_pcem",
+      "name": "Cement 50 kg 42.5N (plaster)",
+      "classId": "c009",
+      "className": "Cement",
+      "department": "bm",
+      "spec": "SANS 50197-1 · CEM II",
+      "unit": "bag",
+      "step": 1,
+      "priceCents": 10500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "brick",
+      "name": "Clay stock brick",
+      "classId": "c010",
+      "className": "Clay stock bricks",
+      "department": "bm",
+      "spec": "SANS 227 · 222 x 106 x 73 mm",
+      "unit": "brick",
+      "step": 1000,
+      "priceCents": 386,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [
+        ["Standard", "SANS 227"],
+        ["Weight", "About 3.1 kg each"],
+        ["Coverage", "About 110 per m² of wall"],
+        ["Pallet", "500 per pallet"]
+      ],
+      "related": ["cement", "sand", "rebar"]
+    },
+    {
+      "id": "g_brick",
+      "name": "Clay stock brick",
+      "classId": "c010",
+      "className": "Clay stock bricks",
+      "department": "bm",
+      "spec": "SANS 227 · 222 x 106 x 73 mm",
+      "unit": "brick",
+      "step": 1,
+      "priceCents": 386,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_lintel",
+      "name": "Concrete lintel 1.2 m",
+      "classId": "c035",
+      "className": "Lintels",
+      "department": "bm",
+      "spec": "Prestressed",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 21000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "ctile",
+      "name": "Concrete roof tile",
+      "classId": "c011",
+      "className": "Concrete roof tiles",
+      "department": "bm",
+      "spec": "Standard profile · sample price",
+      "unit": "tile",
+      "step": 1,
+      "priceCents": 3800,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "ctop",
+      "name": "Countertop per metre",
+      "classId": "c032",
+      "className": "Kitchen units",
+      "department": "decor",
+      "spec": "Postformed · sample price",
+      "unit": "metre",
+      "step": 1,
+      "priceCents": 180000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "dcb",
+      "name": "DC isolator and breaker set",
+      "classId": "c056",
+      "className": "Solar accessories",
+      "department": "energy",
+      "spec": "Combiner · sample price",
+      "unit": "set",
+      "step": 1,
+      "priceCents": 165000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_dpm",
+      "name": "Damp-proof membrane 250 micron, 3 x 30 m",
+      "classId": "c037",
+      "className": "Membranes",
+      "department": "bm",
+      "spec": "SANS 952 · under slab",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 78000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_hasp",
+      "name": "Deadlock and hasp set",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "For pedestrian door",
+      "unit": "set",
+      "step": 1,
+      "priceCents": 42000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "dish",
+      "name": "Dishwasher 12 place",
+      "classId": "c012",
+      "className": "Dishwashers",
+      "department": "app",
+      "spec": "Freestanding · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 890000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_db",
+      "name": "Distribution board 4-way with earth leakage",
+      "classId": "c015",
+      "className": "Electrical",
+      "department": "bm",
+      "spec": "SANS 10142-1",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 145000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_sock",
+      "name": "Double switched socket outlet",
+      "classId": "c015",
+      "className": "Electrical",
+      "department": "bm",
+      "spec": "16 A",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 8900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_dpipe",
+      "name": "Downpipe with brackets 2.5 m",
+      "classId": "c027",
+      "className": "Gutters",
+      "department": "bm",
+      "spec": "PVC, 75 mm",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 21000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_ev",
+      "name": "EV charger wallbox 7 kW, installed circuit",
+      "classId": "c015",
+      "className": "Electrical",
+      "department": "bm",
+      "spec": "Optional upgrade",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 980000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_epoxy",
+      "name": "Epoxy floor coating kit 20 m²",
+      "classId": "c020",
+      "className": "Floor coatings",
+      "department": "bm",
+      "spec": "Two-pack, anti-slip",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 185000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_paint",
+      "name": "Exterior PVA paint 20 L",
+      "classId": "c040",
+      "className": "Paint",
+      "department": "bm",
+      "spec": "Weather-resistant",
+      "unit": "tin",
+      "step": 1,
+      "priceCents": 119000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "edoor",
+      "name": "Exterior steel door and frame",
+      "classId": "c014",
+      "className": "Doors",
+      "department": "bm",
+      "spec": "Powder coated, lockable · sample price",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 245000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "extr",
+      "name": "Extractor",
+      "classId": "c017",
+      "className": "Extractors",
+      "department": "app",
+      "spec": "Canopy 600 mm · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 180000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "fbrick",
+      "name": "Face brick",
+      "classId": "c018",
+      "className": "Face bricks",
+      "department": "bm",
+      "spec": "SANS 227 · 222 x 106 x 73 mm · sample price",
+      "unit": "brick",
+      "step": 1,
+      "priceCents": 495,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_fascia",
+      "name": "Fascia and barge board 6 m",
+      "classId": "c048",
+      "className": "Roof finishes",
+      "department": "bm",
+      "spec": "Treated pine",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 34500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "fascia",
+      "name": "Fascia board 3.6 m",
+      "classId": "c047",
+      "className": "Roof accessories",
+      "department": "bm",
+      "spec": "Treated pine · sample price",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 24000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "router",
+      "name": "Fibre or LTE router",
+      "classId": "c039",
+      "className": "Networking",
+      "department": "elec",
+      "spec": "Wi-Fi 6 · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 149900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "tile",
+      "name": "Floor tile 600 x 600",
+      "classId": "c021",
+      "className": "Floor tiles",
+      "department": "decor",
+      "spec": "SANS 20 · R10 slip",
+      "unit": "m²",
+      "step": 1,
+      "priceCents": 18900,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": ["adh", "grout", "spacer"]
+    },
+    {
+      "id": "stove",
+      "name": "Freestanding stove",
+      "classId": "c060",
+      "className": "Stoves",
+      "department": "app",
+      "spec": "Gas and electric · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 680000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "fridge",
+      "name": "Fridge freezer 400 L",
+      "classId": "c022",
+      "className": "Fridges",
+      "department": "app",
+      "spec": "Frost free · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 890000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [["Capacity", "400 L"], ["Energy label", "Check supplier datasheet"], ["Warranty", "Manufacturer warranty"]],
+      "related": []
+    },
+    {
+      "id": "g_m_t",
+      "name": "Garage door motor 1000N, battery backup, Wi-Fi",
+      "classId": "c013",
+      "className": "Door motors",
+      "department": "bm",
+      "spec": "Best · app control and backup",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 649000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_m_g",
+      "name": "Garage door motor 600N with 2 remotes",
+      "classId": "c013",
+      "className": "Door motors",
+      "department": "bm",
+      "spec": "Good",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 299000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_m_b",
+      "name": "Garage door motor 800N with battery backup",
+      "classId": "c013",
+      "className": "Door motors",
+      "department": "bm",
+      "spec": "Better · works during load shedding",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 459000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "hob",
+      "name": "Gas hob",
+      "classId": "c028",
+      "className": "Hobs",
+      "department": "app",
+      "spec": "4 burner · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 290000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "geo",
+      "name": "Geotextile 50 m² roll",
+      "classId": "c043",
+      "className": "Paving accessories",
+      "department": "bm",
+      "spec": "Bidim type · sample price",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 62000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cboard",
+      "name": "Gypsum ceiling board 1.2 x 3.0 m",
+      "classId": "c008",
+      "className": "Ceilings",
+      "department": "bm",
+      "spec": "6.4 mm",
+      "unit": "sheet",
+      "step": 1,
+      "priceCents": 19000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_rack",
+      "name": "Heavy-duty racking unit 2000 x 900",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "300 kg per shelf",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 215000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "inv",
+      "name": "Hybrid inverter 5 kW",
+      "classId": "c031",
+      "className": "Inverters",
+      "department": "energy",
+      "spec": "Single phase · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 1850000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "ibr",
+      "name": "IBR roof sheet 0.5 mm x 6 m",
+      "classId": "c029",
+      "className": "IBR roofing",
+      "department": "bm",
+      "spec": "Z275 · 686 mm cover",
+      "unit": "sheet",
+      "step": 1,
+      "priceCents": 58800,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [
+        ["Profile", "IBR, 0.5 mm Z200 galvanised"],
+        ["Length", "6 m sheet"],
+        ["Cover width", "686 mm"],
+        ["Fixing", "Roof screws, about 6 per sheet"]
+      ],
+      "related": ["timber", "screws", "ridge"]
+    },
+    {
+      "id": "g_ibr",
+      "name": "IBR roof sheet 0.5 mm x 6 m",
+      "classId": "c029",
+      "className": "IBR roofing",
+      "department": "bm",
+      "spec": "Z275 · 686 mm cover",
+      "unit": "sheet",
+      "step": 1,
+      "priceCents": 58800,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_b2",
+      "name": "Insulated sectional garage door 2.4 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Better · 40 mm insulated panels",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 980000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_b1",
+      "name": "Insulated sectional garage door 4.8 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Better · 40 mm insulated panels",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 1790000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "idoor",
+      "name": "Interior door, hollow core",
+      "classId": "c014",
+      "className": "Doors",
+      "department": "bm",
+      "spec": "813 x 2032 mm · sample price",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 78000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "paver",
+      "name": "Interlocking paver 60 mm",
+      "classId": "c042",
+      "className": "Pavers",
+      "department": "bm",
+      "spec": "SANS 1058 · 60 mm · grey",
+      "unit": "m²",
+      "step": 1,
+      "priceCents": 16800,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [
+        ["Type", "Concrete paver"],
+        ["Thickness", "50 mm for foot traffic, 60 mm for light vehicles"],
+        ["Coverage", "About 45 per m²"]
+      ],
+      "related": ["bedsand", "edging", "geo"]
+    },
+    {
+      "id": "cab",
+      "name": "Kitchen cabinets per metre",
+      "classId": "c032",
+      "className": "Kitchen units",
+      "department": "decor",
+      "spec": "Melamine carcass · sample price",
+      "unit": "metre",
+      "step": 1,
+      "priceCents": 320000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_led",
+      "name": "LED batten light 1.2 m",
+      "classId": "c034",
+      "className": "Lighting",
+      "department": "bm",
+      "spec": "Cool white",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 17500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop 15 inch",
+      "classId": "c033",
+      "className": "Laptops",
+      "department": "elec",
+      "spec": "16 GB, 512 GB · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 1199900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "batt",
+      "name": "LiFePO4 battery 5 kWh",
+      "classId": "c006",
+      "className": "Batteries",
+      "department": "energy",
+      "spec": "Rack mount · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 2450000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_sw",
+      "name": "Light switch, 1 lever",
+      "classId": "c015",
+      "className": "Electrical",
+      "department": "bm",
+      "spec": "Surface mount",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 4500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_lockc",
+      "name": "Lockable wall cabinet",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "Steel",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 445000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "micro",
+      "name": "Microwave 28 L",
+      "classId": "c038",
+      "className": "Microwaves",
+      "department": "app",
+      "spec": "Grill function · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 195000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "tap",
+      "name": "Mixer tap",
+      "classId": "c062",
+      "className": "Taps",
+      "department": "decor",
+      "spec": "Chrome · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 59000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_flood",
+      "name": "Motion floodlight, LED",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "Wall mount",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 56000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_ohead",
+      "name": "Overhead storage rack 1.2 x 2.4 m",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "200 kg ceiling mounted",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 189000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "paint",
+      "name": "PVA interior paint 20 L",
+      "classId": "c040",
+      "className": "Paint",
+      "department": "decor",
+      "spec": "Matt white",
+      "unit": "tin",
+      "step": 1,
+      "priceCents": 89900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": ["roller"]
+    },
+    {
+      "id": "gutter",
+      "name": "PVC gutter 4 m",
+      "classId": "c027",
+      "className": "Gutters",
+      "department": "bm",
+      "spec": "Half round · sample price",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 18500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "bedsand",
+      "name": "Paver bedding sand",
+      "classId": "c002",
+      "className": "Aggregates",
+      "department": "bm",
+      "spec": "Coarse, per m³",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 38000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "edging",
+      "name": "Paver edging kerb 1 m",
+      "classId": "c043",
+      "className": "Paving accessories",
+      "department": "bm",
+      "spec": "Concrete kerb · sample price",
+      "unit": "piece",
+      "step": 1,
+      "priceCents": 3800,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "gen",
+      "name": "Petrol generator 3 kVA",
+      "classId": "c025",
+      "className": "Generators",
+      "department": "energy",
+      "spec": "Recoil start · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 980000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_psand",
+      "name": "Plaster sand",
+      "classId": "c002",
+      "className": "Aggregates",
+      "department": "bm",
+      "spec": "Washed plaster sand",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 42000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_truss",
+      "name": "Prefabricated roof truss, 6.6 m span",
+      "classId": "c050",
+      "className": "Roof trusses",
+      "department": "bm",
+      "spec": "SANS 1783 · engineer-designed",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 165000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_gutter",
+      "name": "Rainwater gutter 5.5 m",
+      "classId": "c027",
+      "className": "Gutters",
+      "department": "bm",
+      "spec": "PVC, 100 mm",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 25500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "mix",
+      "name": "Ready-mix concrete 25 MPa",
+      "classId": "c045",
+      "className": "Ready-mix",
+      "department": "bm",
+      "spec": "SANS 1083 · 19 mm stone",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 185000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_slab",
+      "name": "Ready-mix concrete 25 MPa",
+      "classId": "c045",
+      "className": "Ready-mix",
+      "department": "bm",
+      "spec": "SANS 1083 · 19 mm stone",
+      "unit": "m³",
+      "step": 1,
+      "priceCents": 185000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_sarking",
+      "name": "Reflective sarking roll 1.2 x 40 m",
+      "classId": "c049",
+      "className": "Roof insulation",
+      "department": "bm",
+      "spec": "Foil, class 1 reflective",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 128000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_mesh",
+      "name": "Reinforcing mesh Ref 193, 2.4 x 6 m",
+      "classId": "c046",
+      "className": "Reinforcing steel",
+      "department": "bm",
+      "spec": "SANS 1024 · 14.4 m² sheet",
+      "unit": "sheet",
+      "step": 1,
+      "priceCents": 96000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "rebar",
+      "name": "Reinforcing steel Y12 x 6 m",
+      "classId": "c046",
+      "className": "Reinforcing steel",
+      "department": "bm",
+      "spec": "SANS 920",
+      "unit": "bar",
+      "step": 1,
+      "priceCents": 18500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [["Standard", "SANS 920"], ["Length", "6 m bar"], ["Use", "Slabs, beams, footings"]],
+      "related": []
+    },
+    {
+      "id": "g_y12",
+      "name": "Reinforcing steel Y12 x 6 m (footings)",
+      "classId": "c046",
+      "className": "Reinforcing steel",
+      "department": "bm",
+      "spec": "SANS 920",
+      "unit": "bar",
+      "step": 1,
+      "priceCents": 18500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_ridge",
+      "name": "Ridge cap 0.5 mm x 2 m",
+      "classId": "c051",
+      "className": "Roofing accessories",
+      "department": "bm",
+      "spec": "Z275",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 16500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "ridge",
+      "name": "Ridge cap 6 m",
+      "classId": "c047",
+      "className": "Roof accessories",
+      "department": "bm",
+      "spec": "Z275 galvanised · sample price",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 16500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "roller",
+      "name": "Roller and brush set",
+      "classId": "c041",
+      "className": "Painting accessories",
+      "department": "decor",
+      "spec": "Medium pile",
+      "unit": "set",
+      "step": 1,
+      "priceCents": 14900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "insul",
+      "name": "Roof insulation roll 14 m²",
+      "classId": "c030",
+      "className": "Insulation",
+      "department": "bm",
+      "spec": "135 mm glass wool · sample price",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 78000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "timber",
+      "name": "Roof purlin pine 38 x 76 x 6 m",
+      "classId": "c061",
+      "className": "Structural timber",
+      "department": "bm",
+      "spec": "SANS 1783 · S5",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 21500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_purlin",
+      "name": "Roof purlin pine 38 x 76 x 6 m",
+      "classId": "c061",
+      "className": "Structural timber",
+      "department": "bm",
+      "spec": "SANS 1783 · S5",
+      "unit": "length",
+      "step": 1,
+      "priceCents": 21500,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "screws",
+      "name": "Roof screws 65 mm box of 100",
+      "classId": "c019",
+      "className": "Fasteners",
+      "department": "bm",
+      "spec": "Class 3 coated",
+      "unit": "box",
+      "step": 1,
+      "priceCents": 18900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_screw",
+      "name": "Roof screws 65 mm box of 100",
+      "classId": "c019",
+      "className": "Fasteners",
+      "department": "bm",
+      "spec": "Class 3 coated",
+      "unit": "box",
+      "step": 1,
+      "priceCents": 18900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_t2",
+      "name": "Sectional door with vision panels 2.4 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Best · insulated, vision panels, powder coat",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 1350000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_t1",
+      "name": "Sectional door with vision panels 4.8 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Best · insulated, vision panels, powder coat",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 2350000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "shower",
+      "name": "Shower set",
+      "classId": "c052",
+      "className": "Sanitaryware",
+      "department": "decor",
+      "spec": "Mixer and rail · sample price",
+      "unit": "set",
+      "step": 1,
+      "priceCents": 145000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "sink",
+      "name": "Sink and mixer",
+      "classId": "c032",
+      "className": "Kitchen units",
+      "department": "decor",
+      "spec": "Stainless steel · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 165000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "spk",
+      "name": "Smart speaker",
+      "classId": "c055",
+      "className": "Smart home",
+      "department": "elec",
+      "spec": "Voice control · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 179900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "phone",
+      "name": "Smartphone",
+      "classId": "c044",
+      "className": "Phones",
+      "department": "elec",
+      "spec": "128 GB · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 699900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "scable",
+      "name": "Solar cable 50 m",
+      "classId": "c056",
+      "className": "Solar accessories",
+      "department": "energy",
+      "spec": "6 mm DC · sample price",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 140000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "mount",
+      "name": "Solar mounting kit",
+      "classId": "c056",
+      "className": "Solar accessories",
+      "department": "energy",
+      "spec": "Per 6 panels · sample price",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 120000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "panel",
+      "name": "Solar panel 550 W",
+      "classId": "c057",
+      "className": "Solar panels",
+      "department": "energy",
+      "spec": "Mono, tier 1 · sample price",
+      "unit": "panel",
+      "step": 1,
+      "priceCents": 245000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [["Power", "550 W, mono"], ["Warranty", "Product and performance warranty from supplier"], ["Fixing", "Needs mounting kit"]],
+      "related": ["inv", "batt", "mount"]
+    },
+    {
+      "id": "gate",
+      "name": "Steel gate 3 m",
+      "classId": "c024",
+      "className": "Gates",
+      "department": "bm",
+      "spec": "Powder coated · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 485000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_dlintel",
+      "name": "Steel lintel for door opening 2.7 m",
+      "classId": "c035",
+      "className": "Lintels",
+      "department": "bm",
+      "spec": "Galvanised angle",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 69000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_ped",
+      "name": "Steel pedestrian door set 900 x 2100",
+      "classId": "c058",
+      "className": "Steel doors",
+      "department": "bm",
+      "spec": "Frame, lock and hinges",
+      "unit": "set",
+      "step": 1,
+      "priceCents": 289000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_g1",
+      "name": "Steel sectional garage door 4.8 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Good · single large door",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 1390000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_shelf",
+      "name": "Steel shelving unit 1800 x 900, 5 tier",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "Garage grade",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 129000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_d_g2",
+      "name": "Steel tip-up garage door 2.4 x 2.1 m",
+      "classId": "c023",
+      "className": "Garage doors",
+      "department": "bm",
+      "spec": "Good · galvanised, painted",
+      "unit": "door",
+      "step": 1,
+      "priceCents": 590000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_benchp",
+      "name": "Steel workbench cabinet 1800 mm",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "Lockable drawers",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 699000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "tv",
+      "name": "Television 55 inch",
+      "classId": "c063",
+      "className": "Televisions",
+      "department": "elec",
+      "spec": "4K smart · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 899900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "adh",
+      "name": "Tile adhesive 20 kg",
+      "classId": "c001",
+      "className": "Adhesives",
+      "department": "bm",
+      "spec": "C1 cementitious",
+      "unit": "bag",
+      "step": 1,
+      "priceCents": 12900,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "grout",
+      "name": "Tile grout 5 kg",
+      "classId": "c026",
+      "className": "Grout",
+      "department": "decor",
+      "spec": "Cement based",
+      "unit": "bag",
+      "step": 1,
+      "priceCents": 7900,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "spacer",
+      "name": "Tile spacers 3 mm pack",
+      "classId": "c000",
+      "className": "Accessories",
+      "department": "decor",
+      "spec": "200 pieces",
+      "unit": "pack",
+      "step": 1,
+      "priceCents": 3500,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "toilet",
+      "name": "Toilet suite",
+      "classId": "c052",
+      "className": "Sanitaryware",
+      "department": "decor",
+      "spec": "Close coupled · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 135000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_tool",
+      "name": "Tool wall panel kit",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "Hooks and rails",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 69000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cab15",
+      "name": "Twin and earth cable 1.5 mm x 50 m",
+      "classId": "c016",
+      "className": "Electrical cable",
+      "department": "bm",
+      "spec": "Lighting circuit",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 79000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_cab25",
+      "name": "Twin and earth cable 2.5 mm x 50 m",
+      "classId": "c016",
+      "className": "Electrical cable",
+      "department": "bm",
+      "spec": "Sockets circuit",
+      "unit": "roll",
+      "step": 1,
+      "priceCents": 119000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "ups",
+      "name": "UPS 1 kVA",
+      "classId": "c005",
+      "className": "Backup power",
+      "department": "energy",
+      "spec": "Line interactive · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 320000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "vanity",
+      "name": "Vanity unit",
+      "classId": "c052",
+      "className": "Sanitaryware",
+      "department": "decor",
+      "spec": "Single, with top · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 210000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "basin",
+      "name": "Wash basin",
+      "classId": "c052",
+      "className": "Sanitaryware",
+      "department": "decor",
+      "spec": "Vitreous china · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 62000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "wash",
+      "name": "Washing machine 8 kg",
+      "classId": "c064",
+      "className": "Washing machines",
+      "department": "app",
+      "spec": "Front load · sample price",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 790000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_alarm",
+      "name": "Wireless alarm kit, 4 sensors",
+      "classId": "c053",
+      "className": "Security",
+      "department": "bm",
+      "spec": "App alerts",
+      "unit": "kit",
+      "step": 1,
+      "priceCents": 349000,
+      "heavy": false,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    },
+    {
+      "id": "g_bench",
+      "name": "Workbench with drawers",
+      "classId": "c059",
+      "className": "Storage",
+      "department": "bm",
+      "spec": "Steel top",
+      "unit": "unit",
+      "step": 1,
+      "priceCents": 399000,
+      "heavy": true,
+      "pargoEligible": false,
+      "specs": [],
+      "related": []
+    }
+  ],
+  "marketing": [
+    {
+      "title": "Roof it right",
+      "body": "A complete roofing bundle on credit, with delivery in 2 to 14 working days.",
+      "tag": "Roofing"
+    },
+    {
+      "title": "Build your garage",
+      "body": "Walls, slab, roof, door, motor, lights and storage in one project, financed by Nedbank. Subject to Nedbank assessment.",
+      "tag": "Garage"
+    },
+    {
+      "title": "Pave the driveway",
+      "body": "Pavers, sand and edging delivered to your area. Credit from R30 000, subject to approval.",
+      "tag": "Paving"
+    }
+  ],
+  "bundles": [
+    {
+      "id": "b-tiling",
+      "kind": "Bundle",
+      "title": "Bedroom floor tiling",
+      "blurb": "Tiles, adhesive, grout and spacers sized to your room.",
+      "hearts": 128,
+      "comments": 14,
+      "components": ["tiling"]
+    },
+    {
+      "id": "b-roof",
+      "kind": "Bundle",
+      "title": "IBR roofing, 30 sheets",
+      "blurb": "Sheets, purlins and screws. 30 sheets at R588 is R17 640 before uplift.",
+      "hearts": 96,
+      "comments": 9,
+      "components": ["roofing"]
+    },
+    {
+      "id": "b-paving",
+      "kind": "Bundle",
+      "title": "Driveway paving",
+      "blurb": "Pavers and bedding sand for your driveway area.",
+      "hearts": 74,
+      "comments": 6,
+      "components": ["paving"]
+    },
+    {
+      "id": "b-paint",
+      "kind": "Bundle",
+      "title": "Paint the house",
+      "blurb": "Paint, rollers and brushes. Add painters as optional labour.",
+      "hearts": 51,
+      "comments": 4,
+      "components": ["painting"]
+    },
+    {
+      "id": "c-kitchen",
+      "kind": "Combo",
+      "title": "Kitchen makeover",
+      "blurb": "Floor tiling plus painting in one adjustable combo.",
+      "hearts": 342,
+      "comments": 41,
+      "components": ["tiling", "painting"]
+    },
+    {
+      "id": "s-garage",
+      "kind": "Full Suite",
+      "title": "Double garage, complete",
+      "blurb": "A full project template: slab, walls, roof, doors and motors, electrical, ceiling, storage and security. Labour is compulsory at 35%.",
+      "hearts": 203,
+      "comments": 22,
+      "components": []
+    }
+  ],
+  "components": {
+    "tiling": {
+      "label": "Floor tiling",
+      "primary": "tile",
+      "area": {
+        "def": 14,
+        "waste": 1.1,
+        "label": "Room area (m²)"
+      },
+      "deps": [["adh", 4], ["grout", 10], ["spacer", 10]]
+    },
+    "roofing": {
+      "label": "Roofing",
+      "primary": "ibr",
+      "base": 30,
+      "deps": [["timber", 1.25], ["screws", 5]]
+    },
+    "paving": {
+      "label": "Paving",
+      "primary": "paver",
+      "area": {
+        "def": 40,
+        "waste": 1.05,
+        "label": "Paved area (m²)"
+      },
+      "deps": [["bedsand", 20]]
+    },
+    "painting": {
+      "label": "Painting",
+      "primary": "paint",
+      "base": 6,
+      "deps": [["roller", 2]]
+    },
+    "walls": {
+      "label": "Brickwork",
+      "primary": "brick",
+      "base": 10000,
+      "deps": [["cement", 160], ["sand", 1000]]
+    },
+    "slab": {
+      "label": "Foundation slab",
+      "primary": "mix",
+      "base": 12,
+      "deps": [["rebar", 0.34]]
+    },
+    "windows": {
+      "label": "Windows",
+      "primary": "win",
+      "base": 2,
+      "deps": []
+    },
+    "tpl": {
+      "label": "Garage template",
+      "primary": "g_slab",
+      "deps": []
+    }
+  },
+  "templates": [
+    {
+      "id": "roof",
+      "name": "Roof replacement",
+      "inputs": [
+        {
+          "key": "n",
+          "label": "IBR sheets",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "id": "paving",
+      "name": "Paving",
+      "inputs": [
+        {
+          "key": "a",
+          "label": "Area m²",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "Boundary wall and gate",
+      "inputs": [
+        {
+          "key": "l",
+          "label": "Length m",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "inputs": [
+        {
+          "key": "a",
+          "label": "Floor m²",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "kit",
+      "name": "Kitchen",
+      "inputs": [
+        {
+          "key": "l",
+          "label": "Cabinet run m",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "solar",
+      "name": "Solar and backup power",
+      "inputs": [
+        {
+          "key": "n",
+          "label": "Panels",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "ext",
+      "name": "Room extension",
+      "inputs": [
+        {
+          "key": "a",
+          "label": "Area m²",
+          "value": 20
+        }
+      ]
+    }
+  ],
+  "towns": [
+    {
+      "n": "Umhlanga",
+      "z": "KZN",
+      "d": "2 to 5 working days",
+      "p": "Local supplier fleet"
+    },
+    {
+      "n": "Durban",
+      "z": "KZN",
+      "d": "2 to 5 working days",
+      "p": "Local supplier fleet"
+    },
+    {
+      "n": "Pietermaritzburg",
+      "z": "KZN",
+      "d": "3 to 7 working days",
+      "p": "Supplier fleet and courier"
+    },
+    {
+      "n": "Johannesburg",
+      "z": "GP",
+      "d": "4 to 10 working days",
+      "p": "National courier partner"
+    },
+    {
+      "n": "Pretoria",
+      "z": "GP",
+      "d": "4 to 10 working days",
+      "p": "National courier partner"
+    },
+    {
+      "n": "Cape Town",
+      "z": "WC",
+      "d": "5 to 14 working days",
+      "p": "National courier partner"
+    },
+    {
+      "n": "Gqeberha",
+      "z": "EC",
+      "d": "5 to 12 working days",
+      "p": "National courier partner"
+    },
+    {
+      "n": "Bloemfontein",
+      "z": "FS",
+      "d": "5 to 12 working days",
+      "p": "National courier partner"
+    },
+    {
+      "n": "Polokwane",
+      "z": "LP",
+      "d": "6 to 14 working days",
+      "p": "National courier partner"
+    }
+  ],
+  "languages": {
+    "English": {
+      "h": "Shop on credit, powered by Nedbank",
+      "s": "Search products, projects, services",
+      "how": "How it works"
+    },
+    "isiZulu": {
+      "h": "Thenga ngesikweletu, ngosizo lukaNedbank",
+      "s": "Sesha imikhiqizo, amaphrojekthi, amasevisi",
+      "how": "Indlela esebenza ngayo"
+    },
+    "Afrikaans": {
+      "h": "Koop op krediet, aangedryf deur Nedbank",
+      "s": "Soek produkte, projekte, dienste",
+      "how": "Hoe dit werk"
+    }
+  }
+}

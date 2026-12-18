@@ -1,0 +1,58 @@
+---
+interface Props {
+  cartCount?: number;
+}
+const { cartCount = 0 } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: "/coverage", label: "Coverage" },
+  { href: "/projects", label: "Projects" },
+  { href: "/rewards", label: "Rewards" },
+];
+---
+<header class="sticky top-0 z-30 bg-basalt text-limestone">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-2.5">
+    <a href="/" class="flex items-center gap-2.5" aria-label="Aggregated Aggregates Credit home">
+      <svg width="30" height="30" viewBox="0 0 40 40" role="img" aria-label="Aggregated Aggregates">
+        <rect x="15" y="2" width="10" height="6" fill="#C08A34"></rect>
+        <rect x="12" y="9.5" width="16" height="6" fill="#F2EFE9"></rect>
+        <rect x="9" y="17" width="22" height="6" fill="#F2EFE9"></rect>
+        <rect x="6" y="24.5" width="28" height="6" fill="#F2EFE9"></rect>
+        <rect x="3" y="32" width="34" height="6" fill="#F2EFE9"></rect>
+      </svg>
+      <span class="font-display text-[15px] font-bold leading-4">
+        Aggregated Aggregates
+        <small class="block font-mono text-[11px] font-normal text-line">CREDIT</small>
+      </span>
+    </a>
+    <form action="/search" method="get" class="min-w-0 flex-1" role="search">
+      <label for="q" class="sr-only">Search products, projects and services</label>
+      <input
+        id="q"
+        name="q"
+        type="search"
+        placeholder="Search products, projects, services"
+        class="min-h-[40px] w-full rounded-lg border-0 bg-limestone px-3.5 text-base text-basalt"
+      />
+    </form>
+    <nav aria-label="Secondary" class="hidden items-center gap-1 md:flex">
+      {
+        nav.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              'inline-flex min-h-[40px] items-center rounded-lg border border-limestone/60 px-3 text-sm',
+              path === item.href ? 'bg-limestone text-basalt' : 'text-limestone hover:bg-limestone/10',
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+    <a href="/cart" class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-limestone px-3 text-sm">
+      Cart
+      <span class="rounded-full bg-ochre px-2 py-0.5 font-mono text-[12px] text-basalt" data-cart-count>{cartCount}</span>
+    </a>
+  </div>
+</header>

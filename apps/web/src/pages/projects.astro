@@ -1,0 +1,85 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, priceCart, readCart } from "../lib/cart.ts";
+import { bundles, fixture } from "../lib/catalogue.ts";
+import { bundleLines } from "../lib/recipes.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const withItems = await Promise.all(
+  bundles.map(async (bundle) => {
+    const lines = bundleLines(bundle.id);
+    const price =
+      lines.length > 0
+        ? await priceCart(lines.map((line) => ({ productId: line.productId, quantity: line.quantity, labourInLoan: line.labourInLoan })))
+        : null;
+    return { ...bundle, lines, price };
+  }),
+);
+const services = fixture.marketing.filter((post) => post.tag.toLowerCase().includes("service"));
+---
+<Base title="Project bundles — Aggregated Aggregates Credit">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-4xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Build a whole project</h1>
+    <p class="small mt-1">Start from a bundle, then edit quantities in the cart. The full drag-and-drop builder is task W-002.</p>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      {
+        withItems.map((bundle) => (
+          <article id={bundle.id} class="card p-4">
+            <span class="chip">{bundle.kind.toUpperCase()}</span>
+            <h2 class="mt-2 font-display text-lg leading-6">{bundle.title}</h2>
+            <p class="small mt-1">{bundle.blurb}</p>
+            {bundle.price && (
+              <p class="mt-2">
+                <span class="money">{formatRand(bundle.price.breakdown.totalCents)}</span>
+                <span class="small"> financed · from {formatRand(bundle.price.monthlyCents)} / month*</span>
+              </p>
+            )}
+            {bundle.lines.length > 0 ? (
+              <>
+                <ul class="mt-2 space-y-1">
+                  {bundle.lines.map((line) => (
+                    <li class="small">· {line.name} × {line.quantity}</li>
+                  ))}
+                </ul>
+                <form method="post" action="/api/cart/add-bundle" class="mt-3">
+                  <input type="hidden" name="bundleId" value={bundle.id} />
+                  <button type="submit" class="btn-cta w-full">Add bundle to cart</button>
+                </form>
+              </>
+            ) : (
+              <p class="small mt-3">
+                This suite is a template with a garage-sized scope. <a href="/templates" class="underline">See the template inputs</a>.
+              </p>
+            )}
+          </article>
+        ))
+      }
+    </div>
+
+    <section class="mt-8">
+      <h2 class="font-display text-xl">Services</h2>
+      <p class="small mt-1">Affiliated builders and plumbers. Labour is estimated at 35% of materials and financed inside the loan.</p>
+      <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+        {
+          services.map((service) => (
+            <li class="card p-3.5">
+              <p class="font-semibold">{service.title}</p>
+              <p class="small mt-1">{service.body}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

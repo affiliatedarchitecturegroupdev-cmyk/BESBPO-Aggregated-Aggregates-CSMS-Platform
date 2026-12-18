@@ -1,0 +1,20 @@
+name = "csms-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+[vars]
+ENVIRONMENT = "development"            # production requires SESSION_SECRET as a secret
+LENDER = "mock"                     # "nedbank" only after sandbox sign-off
+[[d1_databases]]
+binding = "DB"
+database_name = "csms"
+database_id = "REPLACE_ME"
+migrations_dir = "../../packages/db/migrations"
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "csms-assets"
+[[kv_namespaces]]
+binding = "KV"
+id = "REPLACE_ME"
+[triggers]
+crons = ["0 * * * *"]               # hourly loan reconciliation
+# Secrets (never in this file): wrangler secret put NEDBANK_CLIENT_ID | NEDBANK_CLIENT_SECRET | SUPABASE_JWT_SECRET | RESEND_API_KEY

@@ -1,0 +1,14 @@
+:root {
+  --basalt: #1c1b1a;
+  --lime: #f2efe9;
+  --slate: #6b6560;
+  --seam: #2c4a5e;
+  --ochre: #c08a34;
+  --card: #ffffff;
+  --line: #d9d4cb;
+  --ok: #2f6b4f;
+  --bad: #a3392f;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}

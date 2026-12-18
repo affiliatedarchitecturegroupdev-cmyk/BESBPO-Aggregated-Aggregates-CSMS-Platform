@@ -1,0 +1,43 @@
+---
+interface Props {
+  cartCount?: number;
+}
+const { cartCount = 0 } = Astro.props;
+const path = Astro.url.pathname;
+const items = [
+  { href: "/", label: "Feed", icon: "M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { href: "/projects", label: "Projects", icon: "M4 5h16v4H4zm0 6h7v9H4zm9 0h7v9h-7z" },
+  { href: "/cart", label: "Cart", icon: "M3 4h2l2.4 11h10.2L20 7H6m2 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2" },
+  { href: "/rewards", label: "Rewards", icon: "M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z" },
+  { href: "/account", label: "You", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-8 9a8 8 0 0 1 16 0" },
+];
+---
+<nav
+  aria-label="Primary"
+  class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+>
+  <ul class="grid h-[68px] grid-cols-5">
+    {
+      items.map((item) => {
+        const active = item.href === '/' ? path === '/' : path.startsWith(item.href);
+        return (
+          <li>
+            <a
+              href={item.href}
+              class:list={['flex h-full flex-col items-center justify-center gap-0.5 text-[11px]', active ? 'text-seam font-semibold' : 'text-slate']}
+              aria-current={active ? 'page' : undefined}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d={item.icon} />
+              </svg>
+              <span>{item.label}</span>
+              {item.href === '/cart' && cartCount > 0 && (
+                <span class="absolute mt-[-34px] ml-8 rounded-full bg-ochre px-1.5 font-mono text-[10px] text-basalt">{cartCount}</span>
+              )}
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+</nav>

@@ -1,0 +1,458 @@
+{
+ "slab": [
+  "Ready-mix concrete 25 MPa",
+  "Ready-mix",
+  "SANS 1083 · 19 mm stone",
+  "m³",
+  1850,
+  1
+ ],
+ "mesh": [
+  "Reinforcing mesh Ref 193, 2.4 x 6 m",
+  "Reinforcing steel",
+  "SANS 1024 · 14.4 m² sheet",
+  "sheet",
+  960,
+  1
+ ],
+ "dpm": [
+  "Damp-proof membrane 250 micron, 3 x 30 m",
+  "Membranes",
+  "SANS 952 · under slab",
+  "roll",
+  780,
+  0
+ ],
+ "y12": [
+  "Reinforcing steel Y12 x 6 m (footings)",
+  "Reinforcing steel",
+  "SANS 920",
+  "bar",
+  185,
+  1
+ ],
+ "brick": [
+  "Clay stock brick",
+  "Clay stock bricks",
+  "SANS 227 · 222 x 106 x 73 mm",
+  "brick",
+  3.86,
+  1
+ ],
+ "mcem": [
+  "Cement 50 kg 42.5N (mortar)",
+  "Cement",
+  "SANS 50197-1 · CEM II",
+  "bag",
+  105,
+  1
+ ],
+ "msand": [
+  "Building sand (mortar)",
+  "Aggregates",
+  "Washed plaster sand",
+  "m³",
+  420,
+  1
+ ],
+ "bforce": [
+  "Brickforce 150 mm x 20 m roll",
+  "Masonry reinforcing",
+  "Galvanised",
+  "roll",
+  165,
+  0
+ ],
+ "lintel": [
+  "Concrete lintel 1.2 m",
+  "Lintels",
+  "Prestressed",
+  "unit",
+  210,
+  1
+ ],
+ "dlintel": [
+  "Steel lintel for door opening 2.7 m",
+  "Lintels",
+  "Galvanised angle",
+  "unit",
+  690,
+  1
+ ],
+ "truss": [
+  "Prefabricated roof truss, 6.6 m span",
+  "Roof trusses",
+  "SANS 1783 · engineer-designed",
+  "unit",
+  1650,
+  1
+ ],
+ "purlin": [
+  "Roof purlin pine 38 x 76 x 6 m",
+  "Structural timber",
+  "SANS 1783 · S5",
+  "length",
+  215,
+  1
+ ],
+ "ibr": [
+  "IBR roof sheet 0.5 mm x 6 m",
+  "IBR roofing",
+  "Z275 · 686 mm cover",
+  "sheet",
+  588,
+  1
+ ],
+ "screw": [
+  "Roof screws 65 mm box of 100",
+  "Fasteners",
+  "Class 3 coated",
+  "box",
+  189,
+  0
+ ],
+ "ridge": [
+  "Ridge cap 0.5 mm x 2 m",
+  "Roofing accessories",
+  "Z275",
+  "unit",
+  165,
+  0
+ ],
+ "sarking": [
+  "Reflective sarking roll 1.2 x 40 m",
+  "Roof insulation",
+  "Foil, class 1 reflective",
+  "roll",
+  1280,
+  0
+ ],
+ "gutter": [
+  "Rainwater gutter 5.5 m",
+  "Gutters",
+  "PVC, 100 mm",
+  "length",
+  255,
+  0
+ ],
+ "dpipe": [
+  "Downpipe with brackets 2.5 m",
+  "Gutters",
+  "PVC, 75 mm",
+  "unit",
+  210,
+  0
+ ],
+ "fascia": [
+  "Fascia and barge board 6 m",
+  "Roof finishes",
+  "Treated pine",
+  "length",
+  345,
+  1
+ ],
+ "win": [
+  "Aluminium window 1200 x 1200",
+  "Aluminium windows",
+  "Powder coated",
+  "unit",
+  2450,
+  1
+ ],
+ "ped": [
+  "Steel pedestrian door set 900 x 2100",
+  "Steel doors",
+  "Frame, lock and hinges",
+  "set",
+  2890,
+  1
+ ],
+ "d_g2": [
+  "Steel tip-up garage door 2.4 x 2.1 m",
+  "Garage doors",
+  "Good · galvanised, painted",
+  "door",
+  5900,
+  1
+ ],
+ "d_b2": [
+  "Insulated sectional garage door 2.4 x 2.1 m",
+  "Garage doors",
+  "Better · 40 mm insulated panels",
+  "door",
+  9800,
+  1
+ ],
+ "d_t2": [
+  "Sectional door with vision panels 2.4 x 2.1 m",
+  "Garage doors",
+  "Best · insulated, vision panels, powder coat",
+  "door",
+  13500,
+  1
+ ],
+ "d_g1": [
+  "Steel sectional garage door 4.8 x 2.1 m",
+  "Garage doors",
+  "Good · single large door",
+  "door",
+  13900,
+  1
+ ],
+ "d_b1": [
+  "Insulated sectional garage door 4.8 x 2.1 m",
+  "Garage doors",
+  "Better · 40 mm insulated panels",
+  "door",
+  17900,
+  1
+ ],
+ "d_t1": [
+  "Sectional door with vision panels 4.8 x 2.1 m",
+  "Garage doors",
+  "Best · insulated, vision panels, powder coat",
+  "door",
+  23500,
+  1
+ ],
+ "m_g": [
+  "Garage door motor 600N with 2 remotes",
+  "Door motors",
+  "Good",
+  "unit",
+  2990,
+  0
+ ],
+ "m_b": [
+  "Garage door motor 800N with battery backup",
+  "Door motors",
+  "Better · works during load shedding",
+  "unit",
+  4590,
+  0
+ ],
+ "m_t": [
+  "Garage door motor 1000N, battery backup, Wi-Fi",
+  "Door motors",
+  "Best · app control and backup",
+  "unit",
+  6490,
+  0
+ ],
+ "db": [
+  "Distribution board 4-way with earth leakage",
+  "Electrical",
+  "SANS 10142-1",
+  "unit",
+  1450,
+  0
+ ],
+ "cab25": [
+  "Twin and earth cable 2.5 mm x 50 m",
+  "Electrical cable",
+  "Sockets circuit",
+  "roll",
+  1190,
+  0
+ ],
+ "cab15": [
+  "Twin and earth cable 1.5 mm x 50 m",
+  "Electrical cable",
+  "Lighting circuit",
+  "roll",
+  790,
+  0
+ ],
+ "sock": [
+  "Double switched socket outlet",
+  "Electrical",
+  "16 A",
+  "unit",
+  89,
+  0
+ ],
+ "led": [
+  "LED batten light 1.2 m",
+  "Lighting",
+  "Cool white",
+  "unit",
+  175,
+  0
+ ],
+ "sw": [
+  "Light switch, 1 lever",
+  "Electrical",
+  "Surface mount",
+  "unit",
+  45,
+  0
+ ],
+ "ev": [
+  "EV charger wallbox 7 kW, installed circuit",
+  "Electrical",
+  "Optional upgrade",
+  "unit",
+  9800,
+  0
+ ],
+ "cboard": [
+  "Gypsum ceiling board 1.2 x 3.0 m",
+  "Ceilings",
+  "6.4 mm",
+  "sheet",
+  190,
+  0
+ ],
+ "cbat": [
+  "Ceiling batten 38 x 38 x 6 m",
+  "Structural timber",
+  "Treated pine",
+  "length",
+  129,
+  1
+ ],
+ "cins": [
+  "Ceiling insulation roll 135 mm",
+  "Ceiling insulation",
+  "R3.2",
+  "roll",
+  1450,
+  0
+ ],
+ "pcem": [
+  "Cement 50 kg 42.5N (plaster)",
+  "Cement",
+  "SANS 50197-1 · CEM II",
+  "bag",
+  105,
+  1
+ ],
+ "psand": [
+  "Plaster sand",
+  "Aggregates",
+  "Washed plaster sand",
+  "m³",
+  420,
+  1
+ ],
+ "paint": [
+  "Exterior PVA paint 20 L",
+  "Paint",
+  "Weather-resistant",
+  "tin",
+  1190,
+  0
+ ],
+ "epoxy": [
+  "Epoxy floor coating kit 20 m²",
+  "Floor coatings",
+  "Two-pack, anti-slip",
+  "kit",
+  1850,
+  0
+ ],
+ "shelf": [
+  "Steel shelving unit 1800 x 900, 5 tier",
+  "Storage",
+  "Garage grade",
+  "unit",
+  1290,
+  0
+ ],
+ "tool": [
+  "Tool wall panel kit",
+  "Storage",
+  "Hooks and rails",
+  "kit",
+  690,
+  0
+ ],
+ "bench": [
+  "Workbench with drawers",
+  "Storage",
+  "Steel top",
+  "unit",
+  3990,
+  1
+ ],
+ "rack": [
+  "Heavy-duty racking unit 2000 x 900",
+  "Storage",
+  "300 kg per shelf",
+  "unit",
+  2150,
+  1
+ ],
+ "benchp": [
+  "Steel workbench cabinet 1800 mm",
+  "Storage",
+  "Lockable drawers",
+  "unit",
+  6990,
+  1
+ ],
+ "lockc": [
+  "Lockable wall cabinet",
+  "Storage",
+  "Steel",
+  "unit",
+  4450,
+  0
+ ],
+ "ohead": [
+  "Overhead storage rack 1.2 x 2.4 m",
+  "Storage",
+  "200 kg ceiling mounted",
+  "unit",
+  1890,
+  0
+ ],
+ "bars": [
+  "Burglar bars for window",
+  "Security",
+  "Powder coated steel",
+  "unit",
+  590,
+  0
+ ],
+ "hasp": [
+  "Deadlock and hasp set",
+  "Security",
+  "For pedestrian door",
+  "set",
+  420,
+  0
+ ],
+ "alarm": [
+  "Wireless alarm kit, 4 sensors",
+  "Security",
+  "App alerts",
+  "kit",
+  3490,
+  0
+ ],
+ "flood": [
+  "Motion floodlight, LED",
+  "Security",
+  "Wall mount",
+  "unit",
+  560,
+  0
+ ],
+ "cctv": [
+  "CCTV 4 camera kit with recorder",
+  "Security",
+  "1080p, night vision",
+  "kit",
+  6990,
+  0
+ ],
+ "safe": [
+  "Bolt-down safe 60 L",
+  "Security",
+  "Fire rated",
+  "unit",
+  4200,
+  1
+ ]
+}
