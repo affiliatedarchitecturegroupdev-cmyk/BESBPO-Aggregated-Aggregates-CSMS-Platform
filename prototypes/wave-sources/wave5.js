@@ -1,0 +1,16 @@
+/* ===== WAVE 5 ===== */
+var HC={on:false,n:0};
+var HREP=['Hi, this is Naledi from the sales team. I have your cart in front of me. How can I help?','Yes, we can check that with the supplier. I will confirm stock and come back to you here and by email.','Your price stays locked for 30 days from the invoice date. Nedbank makes the final credit decision, not us.','Thank you. I have noted this on your application and a sales agent will call you within one working day.'];
+(function(){var h=document.querySelector('#chatp .row.sp');if(h){var b=document.createElement('button');b.className='ic';b.id='humanBtn';b.type='button';b.textContent='Talk to a person';h.insertBefore(b,h.lastElementChild);
+ b.addEventListener('click',function(){HC.on=!HC.on;b.textContent=HC.on?'Back to assistant':'Talk to a person';$('chati').placeholder=HC.on?'Message the sales team':'e.g. 14 m2 bedroom tiling';
+  say(HC.on?'Connecting you to a sales agent. Office hours are Monday to Friday, 8:00 to 17:00. Outside these hours your message is emailed to the team (prototype).':'You are back with the shopping assistant.',false);if(HC.on){HC.n=0;setTimeout(function(){if(HC.on){say(HREP[0],false);if(window.W&&W.notif)toast('A sales agent joined the chat')}},1200)}})}
+ $('chatf').addEventListener('submit',function(ev){if(!HC.on)return;ev.stopImmediatePropagation();ev.preventDefault();var v=$('chati').value.trim();if(!v)return;say(v,true);$('chati').value='';HC.n=Math.min(HC.n+1,HREP.length-1);setTimeout(function(){if(HC.on)say(HREP[HC.n],false)},900)},true)})();
+var rf5=renderFeed;renderFeed=function(){rf5.apply(this,arguments);document.querySelectorAll('#feed article.fc').forEach(function(a){var b=a.querySelector('[data-a="addp"]');if(b){a.draggable=true;a.dataset.pid=b.dataset.v;a.title='Drag onto the PAC button to add'}})};
+document.addEventListener('dragstart',function(e){var a=e.target.closest&&e.target.closest('article.fc[data-pid]');if(a){e.dataTransfer.setData('text/plain','pid:'+a.dataset.pid);e.dataTransfer.effectAllowed='copy'}});
+['fabPac','pacBtn'].forEach(function(id){var t=$(id);if(!t)return;t.addEventListener('dragover',function(e){e.preventDefault();t.style.outline='3px solid #C08A34'});t.addEventListener('dragleave',function(){t.style.outline=''});
+ t.addEventListener('drop',function(e){e.preventDefault();t.style.outline='';var d=e.dataTransfer.getData('text/plain');if(d.indexOf('pid:')===0&&P[d.slice(4)]){var pid=d.slice(4);S.pac.push(prodLine(pid,P[pid].step));renderHead();toast('Added by drag: '+P[pid].n)}})});
+var dp5=drawPac;drawPac=function(){dp5.apply(this,arguments);var sh=$('sheetPac'),bx=[].filter.call(sh.querySelectorAll('.box'),function(b){return b.querySelector('[data-a="editline"]')});
+ if(bx.length>1){var hint=document.createElement('div');hint.className='small';hint.textContent='Drag a line to change its order.';bx[0].parentNode.insertBefore(hint,bx[0])}
+ bx.forEach(function(b,i){b.draggable=true;b.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain','line:'+i)});b.addEventListener('dragover',function(e){e.preventDefault()});
+  b.addEventListener('drop',function(e){e.preventDefault();var d=e.dataTransfer.getData('text/plain');if(d.indexOf('line:')!==0)return;var f=+d.slice(5);if(f===i)return;var m=S.pac.splice(f,1)[0];S.pac.splice(i,0,m);drawPac()})})};
+renderFeed();

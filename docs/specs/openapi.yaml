@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info: { title: CSMS API, version: 0.1.0, description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money." }
+servers: [{ url: https://api.credit.aggregated.besbpo.co.za }]
+components:
+  securitySchemes: { customerJwt: { type: http, scheme: bearer }, staffJwt: { type: http, scheme: bearer, description: "Staff hostname only, 2FA enforced" } }
+  schemas:
+    Error: { type: object, required: [error], properties: { error: { type: object, required: [code], properties: { code: { type: string, enum: [invalid_request, unauthorised, forbidden, not_found, conflict, rate_limited, lender_unavailable, internal_error] }, message: { type: string }, reference: { type: string } } } } }
+    Cents: { type: integer, minimum: 0, description: "Amount in cents" }
+    PriceLine: { type: object, required: [productId, quantity, labourInLoan], properties: { productId: { type: string }, quantity: { type: integer, minimum: 1 }, labourInLoan: { type: boolean } } }
+    FeeBreakdown: { type: object, properties: { materialsCents: { $ref: '#/components/schemas/Cents' }, labourCents: { $ref: '#/components/schemas/Cents' }, surchargeCents: { $ref: '#/components/schemas/Cents' }, consultationFeeCents: { $ref: '#/components/schemas/Cents' }, orchestrationFeeCents: { $ref: '#/components/schemas/Cents' }, totalCents: { $ref: '#/components/schemas/Cents' }, limit: { type: string, enum: [ok, below_minimum, above_maximum, empty] } } }
+    OrderState: { type: string, enum: [draft, quoted, credit_pending, credit_approved, funds_received, suppliers_ordered, in_delivery, delivered, closed, credit_declined, cancelled, unwinding] }
+    LoanState: { type: string, enum: [draft, intent_created, bank_checked, offers_ready, accepted, loan_created, funds_received, unwinding, closed, declined, abandoned, failed] }
+paths:
+  /health: { get: { summary: Liveness, responses: { '200': { description: ok } } } }
+  /v1/catalogue/products: { get: { summary: List products, parameters: [{ name: dept, in: query, schema: { type: string } }], responses: { '200': { description: items } } } }
+  /v1/catalogue/products/{id}: { get: { summary: Product detail incl. spec rows and related, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: product }, '404': { description: not found } } } }
+  /v1/quotes/price:
+    post: { summary: Stateless pricing via fee engine, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [lines], properties: { lines: { type: array, items: { $ref: '#/components/schemas/PriceLine' } }, surchargeMode: { type: string, enum: [flat, tiered] }, upliftPercent: { type: number } } } } } }, responses: { '200': { description: breakdown, content: { application/json: { schema: { $ref: '#/components/schemas/FeeBreakdown' } } } } } }
+  /v1/quotes: { post: { summary: Create and lock a quote (30-day price lock), security: [{ customerJwt: [] }], responses: { '201': { description: locked quote } } } }
+  /v1/orders: { post: { summary: Create order from locked quote, security: [{ customerJwt: [] }], responses: { '201': { description: order with orderRef } } } }
+  /v1/orders/{id}/transition: { post: { summary: Move order state (409 if illegal), responses: { '200': { description: ok }, '409': { description: conflict } } } }
+  /v1/orders/{ref}/cancel-estimate: { post: { summary: Unwind estimate (policy draft), responses: { '200': { description: estimate } } } }
+  /v1/loans/{orderId}/start: { post: { summary: Consent then create lender intent; money guard first, responses: { '200': { description: lenderRef } } } }
+  /v1/loans/{orderId}/bank-status: { get: { responses: { '200': { description: status flags } } } }
+  /v1/loans/{orderId}/offers: { get: { summary: All offers; terms 6 to 72 months always returned for display, responses: { '200': { description: offers } } } }
+  /v1/loans/{orderId}/offer-detail: { get: { parameters: [{ name: term, in: query, schema: { type: integer, minimum: 6, maximum: 72 } }], responses: { '200': { description: detail } } } }
+  /v1/loans/{orderId}/accept: { post: { summary: Never retried blindly; check status after timeout, responses: { '200': { description: loan reference } } } }
+  /v1/loans/{orderId}/status: { get: { responses: { '200': { description: state } } } }
+  /v1/webhooks/lender: { post: { summary: Only if Nedbank offers webhooks; triggers the same status check as polling, responses: { '202': { description: accepted } } } }
+  /v1/admin/applications: { get: { security: [{ staffJwt: [] }], summary: Applications queue, responses: { '200': { description: items } } } }
+  /v1/admin/orders/{id}/funds-received: { post: { security: [{ staffJwt: [] }], summary: Manager or management only; matched to lender payment, responses: { '200': { description: recorded }, '403': { description: forbidden } } } }
+  /v1/admin/supplier-payments: { post: { security: [{ staffJwt: [] }], summary: Prepare payment; approval by a different person, responses: { '201': { description: prepared } } } }
+  /v1/admin/settings: { put: { security: [{ staffJwt: [] }], summary: Management only; audited, responses: { '200': { description: saved } } } }

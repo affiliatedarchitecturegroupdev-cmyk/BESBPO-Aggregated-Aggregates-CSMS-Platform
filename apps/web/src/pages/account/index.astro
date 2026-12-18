@@ -1,0 +1,72 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { field } from "../../lib/http.ts";
+import { clearSession, ensureCustomer, readSession } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  if (form.get("intent") === "logout") {
+    clearSession(Astro.cookies);
+    return Astro.redirect("/");
+  }
+  const email = field(form, "email", 160).toLowerCase();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    await ensureCustomer(Astro.cookies, email, field(form, "name", 80));
+    return Astro.redirect("/account");
+  }
+  return Astro.redirect("/account?error=email");
+}
+
+const session = await readSession(Astro.cookies);
+const error = Astro.url.searchParams.get("error");
+---
+<Base title="Your account — Aggregated Aggregates Credit" noindex>
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Your account</h1>
+    {
+      session ? (
+        <>
+          <section class="card mt-4 p-4">
+            <p class="small">Signed in as</p>
+            <p class="font-display text-lg">{session.name ?? session.email}</p>
+            <p class="mono text-slate">{session.email}</p>
+            <p class="small mt-2">Role: {session.role}. CSMS stores no ID number, bank details or payslips.</p>
+          </section>
+          <nav class="mt-4 grid gap-2">
+            <a href="/account/orders" class="btn-seam w-full">Your orders</a>
+            <a href="/cart" class="btn-ghost w-full">Your cart</a>
+            <a href="/rewards" class="btn-ghost w-full">Creator programme</a>
+          </nav>
+          <form method="post" class="mt-4">
+            <input type="hidden" name="intent" value="logout" />
+            <button type="submit" class="text-sm text-slate underline">Sign out</button>
+          </form>
+        </>
+      ) : (
+        <form method="post" class="card mt-4 space-y-3 p-4">
+          <p class="small">
+            Sign in with an email to see your orders. Supabase Auth replaces this simple sign-in before launch (decision D04); there is no password yet.
+          </p>
+          {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter a valid email address.</p>}
+          <label class="label" for="email">Email</label>
+          <input id="email" name="email" type="email" class="field" required autocomplete="email" />
+          <label class="label" for="name">Name (optional)</label>
+          <input id="name" name="name" class="field" autocomplete="name" />
+          <button type="submit" class="btn-cta w-full">Continue</button>
+        </form>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

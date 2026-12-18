@@ -1,0 +1,56 @@
+[
+ {
+  "n": "Umhlanga",
+  "z": "KZN",
+  "d": "2 to 5 working days",
+  "p": "Local supplier fleet"
+ },
+ {
+  "n": "Durban",
+  "z": "KZN",
+  "d": "2 to 5 working days",
+  "p": "Local supplier fleet"
+ },
+ {
+  "n": "Pietermaritzburg",
+  "z": "KZN",
+  "d": "3 to 7 working days",
+  "p": "Supplier fleet and courier"
+ },
+ {
+  "n": "Johannesburg",
+  "z": "GP",
+  "d": "4 to 10 working days",
+  "p": "National courier partner"
+ },
+ {
+  "n": "Pretoria",
+  "z": "GP",
+  "d": "4 to 10 working days",
+  "p": "National courier partner"
+ },
+ {
+  "n": "Cape Town",
+  "z": "WC",
+  "d": "5 to 14 working days",
+  "p": "National courier partner"
+ },
+ {
+  "n": "Gqeberha",
+  "z": "EC",
+  "d": "5 to 12 working days",
+  "p": "National courier partner"
+ },
+ {
+  "n": "Bloemfontein",
+  "z": "FS",
+  "d": "5 to 12 working days",
+  "p": "National courier partner"
+ },
+ {
+  "n": "Polokwane",
+  "z": "LP",
+  "d": "6 to 14 working days",
+  "p": "National courier partner"
+ }
+]

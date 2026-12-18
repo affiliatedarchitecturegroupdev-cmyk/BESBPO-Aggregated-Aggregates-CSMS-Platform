@@ -1,0 +1,146 @@
+import { applyUplift, computeFees, DEFAULT_CONFIG, indicativeInstalmentCents } from "@csms/fee-engine";
+import fixtureJson from "../data/catalogue.json";
+import { api } from "./api.ts";
+
+export interface SpecRow {
+  label: string;
+  value: string;
+}
+export interface Product {
+  id: string;
+  name: string;
+  className: string;
+  department: string;
+  spec: string | null;
+  unit: string;
+  step: number;
+  priceCents: number;
+  heavy: boolean;
+  pargoEligible: boolean;
+  specs: SpecRow[];
+  related: string[];
+}
+
+interface Fixture {
+  sample: boolean;
+  note: string;
+  departments: { id: string; label: string }[];
+  classes: { id: string; name: string; department: string }[];
+  products: Product[];
+  marketing: { title: string; body: string; tag: string }[];
+  bundles: { id: string; kind: string; title: string; blurb: string; hearts: number; comments: number; components: string[] }[];
+  templates: { id: string; name: string; inputs: { key: string; label: string; value: number }[] }[];
+  towns: { n: string; z: string; d: string; p: string }[];
+  languages: Record<string, { h: string; s: string; how: string }>;
+}
+
+export const fixture = fixtureJson as unknown as Fixture;
+export const departments = fixture.departments;
+export const classes = fixture.classes;
+export const marketing = fixture.marketing;
+export const bundles = fixture.bundles;
+export const templates = fixture.templates;
+export const towns = fixture.towns;
+export const languages = fixture.languages;
+
+/** Prototype default: 14.75% over 48 months, always labelled indicative (decision D20). */
+export const INDICATIVE_RATE_PERCENT = 14.75;
+export const INDICATIVE_TERM_MONTHS = 48;
+
+export interface CardPrice {
+  totalCents: number;
+  monthlyCents: number;
+  labourCents: number;
+}
+
+/** Server-side only. The browser never computes money. */
+export function cardPrice(product: Product): CardPrice {
+  const materialCents = applyUplift(product.priceCents, 8);
+  const fees = computeFees([{ materialCents, labourInLoan: true }], DEFAULT_CONFIG);
+  return {
+    totalCents: fees.totalCents,
+    monthlyCents: indicativeInstalmentCents(fees.totalCents, INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS),
+    labourCents: fees.labourCents,
+  };
+}
+
+interface ApiProduct {
+  id: string;
+  name: string;
+  className?: string;
+  department: string;
+  spec?: string | null;
+  unit: string;
+  step: number;
+  basePriceCents: number;
+  heavy: boolean;
+  pargoEligible: boolean;
+  specs?: SpecRow[];
+  related?: ApiProduct[];
+}
+
+const toProduct = (row: ApiProduct): Product => ({
+  id: row.id,
+  name: row.name,
+  className: row.className ?? "",
+  department: row.department,
+  spec: row.spec ?? null,
+  unit: row.unit,
+  step: row.step,
+  priceCents: row.basePriceCents,
+  heavy: row.heavy,
+  pargoEligible: row.pargoEligible,
+  specs: row.specs ?? [],
+  related: (row.related ?? []).map((item) => item.id),
+});
+
+const filterFixture = (opts: { dept?: string; className?: string; q?: string; limit?: number }): Product[] => {
+  const q = opts.q?.toLowerCase();
+  return fixture.products
+    .filter((product) => (opts.dept ? product.department === opts.dept : true))
+    .filter((product) => (opts.className ? product.className === opts.className : true))
+    .filter((product) => (q ? `${product.name} ${product.className} ${product.spec ?? ""}`.toLowerCase().includes(q) : true))
+    .slice(0, opts.limit ?? 60);
+};
+
+export interface CatalogueResult {
+  items: Product[];
+  offline: boolean;
+}
+
+export async function listProducts(opts: { dept?: string; className?: string; q?: string; limit?: number } = {}): Promise<CatalogueResult> {
+  const params = new URLSearchParams();
+  if (opts.dept) params.set("dept", opts.dept);
+  if (opts.className) params.set("class", opts.className);
+  if (opts.q) params.set("q", opts.q);
+  params.set("limit", String(opts.limit ?? 60));
+  try {
+    const data = await api<{ items: ApiProduct[] }>(`/v1/catalogue/products?${params.toString()}`);
+    return { items: data.items.map(toProduct), offline: false };
+  } catch {
+    return { items: filterFixture(opts), offline: true };
+  }
+}
+
+export async function getProduct(id: string): Promise<{ product: Product; related: Product[]; offline: boolean } | null> {
+  try {
+    const data = await api<ApiProduct>(`/v1/catalogue/products/${encodeURIComponent(id)}`);
+    return { product: toProduct(data), related: (data.related ?? []).map(toProduct), offline: false };
+  } catch {
+    const product = fixture.products.find((item) => item.id === id);
+    if (!product) return null;
+    const related = product.related
+      .map((relatedId) => fixture.products.find((item) => item.id === relatedId))
+      .filter((item): item is Product => Boolean(item));
+    return { product, related, offline: true };
+  }
+}
+
+export async function getTowns(): Promise<{ town: string; province: string; leadTime: string; fulfilment: string }[]> {
+  try {
+    const data = await api<{ items: { town: string; province: string; lead_time: string; fulfilment: string }[] }>("/v1/catalogue/towns");
+    return data.items.map((row) => ({ town: row.town, province: row.province, leadTime: row.lead_time, fulfilment: row.fulfilment }));
+  } catch {
+    return fixture.towns.map((row) => ({ town: row.n, province: row.z, leadTime: row.d, fulfilment: row.p }));
+  }
+}

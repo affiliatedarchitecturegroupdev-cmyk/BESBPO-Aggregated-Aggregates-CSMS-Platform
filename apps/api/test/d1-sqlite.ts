@@ -1,0 +1,71 @@
+/**
+ * Minimal D1 adapter over Node's built-in SQLite, so API tests exercise the real SQL,
+ * migrations and constraints instead of mocking the database.
+ */
+
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+class Statement {
+  private db: DatabaseSync;
+  private sql: string;
+  private params: unknown[] = [];
+  constructor(db: DatabaseSync, sql: string) {
+    this.db = db;
+    this.sql = sql;
+  }
+  bind(...params: unknown[]) {
+    this.params = params.map((p) => (p === undefined ? null : p));
+    return this;
+  }
+  private rows(): Record<string, unknown>[] {
+    return this.db.prepare(this.sql).all(...(this.params as never[])) as Record<string, unknown>[];
+  }
+  async all<T = Record<string, unknown>>(): Promise<{ results: T[]; success: true; meta: Record<string, unknown> }> {
+    return { results: this.rows() as T[], success: true, meta: {} };
+  }
+  async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+    const rows = this.rows();
+    if (rows.length === 0) return null;
+    const row = rows[0] as Record<string, unknown>;
+    return (column ? row[column] : row) as T;
+  }
+  async run(): Promise<{ success: true; meta: { changes: number; last_row_id: number } }> {
+    const result = this.db.prepare(this.sql).run(...(this.params as never[]));
+    return { success: true, meta: { changes: Number(result.changes), last_row_id: Number(result.lastInsertRowid) } };
+  }
+}
+
+class D1 {
+  db: DatabaseSync;
+  constructor(db: DatabaseSync) {
+    this.db = db;
+  }
+  prepare(sql: string) {
+    return new Statement(this.db, sql) as unknown as D1PreparedStatement;
+  }
+  async batch(statements: D1PreparedStatement[]): Promise<unknown[]> {
+    const out: unknown[] = [];
+    this.db.exec("BEGIN");
+    try {
+      for (const statement of statements) out.push(await (statement as unknown as Statement).run());
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+    return out;
+  }
+}
+
+export function freshD1(): D1Database {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys=ON");
+  db.exec(read("../../../packages/db/migrations/0001_init.sql"));
+  db.exec(read("../../../packages/db/migrations/0002_specs_coverage_delivery.sql"));
+  db.exec(read("../../../packages/db/seed.sql"));
+  db.exec(read("../../../packages/db/seed_reference.sql"));
+  return new D1(db) as unknown as D1Database;
+}

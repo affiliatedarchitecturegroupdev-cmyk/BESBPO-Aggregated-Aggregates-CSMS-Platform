@@ -1,0 +1,39 @@
+{
+ "brick": [
+  "cement",
+  "sand",
+  "rebar"
+ ],
+ "cement": [
+  "sand",
+  "brick",
+  "mix"
+ ],
+ "ibr": [
+  "timber",
+  "screws",
+  "ridge"
+ ],
+ "sand": [
+  "cement",
+  "brick"
+ ],
+ "paver": [
+  "bedsand",
+  "edging",
+  "geo"
+ ],
+ "tile": [
+  "adh",
+  "grout",
+  "spacer"
+ ],
+ "paint": [
+  "roller"
+ ],
+ "panel": [
+  "inv",
+  "batt",
+  "mount"
+ ]
+}

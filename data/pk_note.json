@@ -1,0 +1,14 @@
+{
+ "storage": {
+  "none": "No storage",
+  "good": "2 shelving units",
+  "better": "Shelving, tool wall, workbench",
+  "best": "Racking, tool wall, cabinet, overhead racks"
+ },
+ "security": {
+  "none": "No security extras",
+  "good": "Window bars and door lock",
+  "better": "Adds alarm and floodlight",
+  "best": "Adds CCTV, second floodlight and safe"
+ }
+}

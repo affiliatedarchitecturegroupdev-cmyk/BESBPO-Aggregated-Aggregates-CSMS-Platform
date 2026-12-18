@@ -1,0 +1,16 @@
+# Increment log
+
+One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC, excluding prototypes, generated data, build output and dependencies) and from `git status`/`git diff --stat` for the change itself.
+
+| # | Date | Increment | Tasks | Files (total) | LoC (total) | Δ files | Δ LoC | Tests | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 2026-12-18 | Baseline: scaffold, packages, API, storefront, console | FND-001/003/005/006/008, CAT-001, PAC-001/002, CHK-001/002/003, LND-001/002, ORD-001, SUP-003, CON-001/002/003/006/007, AUTH-003, QA-001, WEB-001/002/003/005/007 | 163 | 8,911 | +163 | +8,911 | 14 pass (5 shared, 9 API) | First measured snapshot. Journey verified locally: cart → checkout → mock offer → accept → order page; console funds and two-person payment. |
+| 1 | 2026-12-18 | Live API wiring, dev secret fallback, supplier seeds, tracking model | FND-003, SUP-001, SUP-002, CON-003, SUP-003, LND-002 | 166 | 9,602 | +3 | +691 | 14 pass | Storefront and console now read the live API. Added `ENVIRONMENT` and dev-only session fallback, seeded suppliers, made seeds idempotent, added `docs/PROGRESS.md`, `docs/DEVELOPMENT_METRICS.md`, `docs/AGENTIC_DEVELOPMENT.md` and `tools/dev-metrics.mjs`, `tools/progress.mjs`. |
+| 2 | 2026-12-18 | Financed-amount guard, lint gate green, API test | ORD-001, QA-001 | 166 | 9,634 | 0 | +32 | 15 pass (5 shared, 10 API) | Orders reject financed totals outside R30 000–R400 000 with a reference. Biome scoped to source and made green. |
+
+## How to add a row
+
+1. Finish and verify the task.
+2. `pnpm metrics` with a label, then `pnpm progress`.
+3. Copy the new totals from `docs/DEVELOPMENT_METRICS.md`; compute Δ against the previous row.
+4. Add the row above, update `docs/specs/backlog-status.csv`, and open the PR.

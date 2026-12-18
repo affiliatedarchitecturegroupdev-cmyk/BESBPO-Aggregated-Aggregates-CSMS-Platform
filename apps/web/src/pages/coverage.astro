@@ -1,0 +1,69 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+import { getTowns } from "../lib/catalogue.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const towns = await getTowns();
+const query = Astro.url.searchParams.get("town")?.trim().toLowerCase() ?? "";
+const match = query ? towns.find((town) => town.town.toLowerCase().includes(query)) : null;
+---
+<Base title="Delivery coverage — Aggregated Aggregates Credit">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Where we deliver</h1>
+    <p class="small mt-1">
+      Nine launch towns are listed below. Heavy materials travel on the supplier fleet; parcels go by courier. Outside these towns, the sales desk
+      quotes delivery before dispatch.
+    </p>
+
+    <form method="get" class="card mt-4 flex flex-wrap items-end gap-2 p-4">
+      <label class="label flex-1" for="town">Check your town
+        <input id="town" name="town" class="field mt-1" value={query} placeholder="e.g. Durban" />
+      </label>
+      <button type="submit" class="btn-seam">Check</button>
+    </form>
+
+    {query && (
+      <p class:list={['mt-3 rounded-lg px-3 py-2 text-sm', match ? 'border border-ok/50 bg-ok/10' : 'border border-ochre/60 bg-ochre/10']} role="status">
+        {match
+          ? `${match.town} is covered: ${match.leadTime.toLowerCase()}, ${match.fulfilment.toLowerCase()}.`
+          : `We do not have ${query} in the launch table. Place the order and the sales desk will quote delivery, or collect from a branch.`}
+      </p>
+    )}
+
+    <div class="card mt-4 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-limestone">
+          <tr>
+            <th class="px-3 py-2 font-semibold">Town</th>
+            <th class="px-3 py-2 font-semibold">Province</th>
+            <th class="px-3 py-2 font-semibold">Lead time</th>
+            <th class="px-3 py-2 font-semibold">Fulfilment</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          {
+            towns.map((town) => (
+              <tr>
+                <td class="px-3 py-2">{town.town}</td>
+                <td class="px-3 py-2">{town.province}</td>
+                <td class="px-3 py-2">{town.leadTime}</td>
+                <td class="px-3 py-2">{town.fulfilment}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="small mt-3">Pargo pickup is available for small parcels. Heavy items are never sent to a pickup point.</p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

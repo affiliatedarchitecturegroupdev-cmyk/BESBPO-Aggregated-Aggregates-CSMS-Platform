@@ -1,0 +1,110 @@
+{
+ "storage": {
+  "label": "Storage pack",
+  "opts": {
+   "none": [],
+   "good": [
+    [
+     "shelf",
+     2
+    ]
+   ],
+   "better": [
+    [
+     "shelf",
+     3
+    ],
+    [
+     "tool",
+     2
+    ],
+    [
+     "bench",
+     1
+    ]
+   ],
+   "best": [
+    [
+     "rack",
+     3
+    ],
+    [
+     "tool",
+     4
+    ],
+    [
+     "benchp",
+     1
+    ],
+    [
+     "lockc",
+     1
+    ],
+    [
+     "ohead",
+     2
+    ]
+   ]
+  }
+ },
+ "security": {
+  "label": "Security pack",
+  "opts": {
+   "none": [],
+   "good": [
+    [
+     "bars",
+     2
+    ],
+    [
+     "hasp",
+     1
+    ]
+   ],
+   "better": [
+    [
+     "bars",
+     2
+    ],
+    [
+     "hasp",
+     1
+    ],
+    [
+     "alarm",
+     1
+    ],
+    [
+     "flood",
+     1
+    ]
+   ],
+   "best": [
+    [
+     "bars",
+     2
+    ],
+    [
+     "hasp",
+     1
+    ],
+    [
+     "alarm",
+     1
+    ],
+    [
+     "flood",
+     2
+    ],
+    [
+     "cctv",
+     1
+    ],
+    [
+     "safe",
+     1
+    ]
+   ]
+  }
+ }
+}

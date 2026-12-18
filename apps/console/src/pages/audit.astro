@@ -1,0 +1,50 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+interface Entry {
+  at: string;
+  actor_role: string;
+  action: string;
+  entity: string;
+  entity_id: string;
+  detail_json: string | null;
+}
+let items: Entry[] = [];
+let error = "";
+try {
+  items = (await api<{ items: Entry[] }>("/v1/admin/audit?limit=200", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+---
+<Console title="Roles and audit" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Your permissions</h2>
+    <p class="small mt-1">
+      Role <b>{staff.role}</b>. Agents see orders and applications. Sales managers record funds received. Finance prepares supplier payments. A
+      different manager approves them. Management edits settings. Every mutation below is written to the audit log.
+    </p>
+  </section>
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>When</th><th>Role</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+      <tbody>
+        {items.map((entry) => (
+          <tr>
+            <td class="mono">{new Date(entry.at).toLocaleString('en-ZA')}</td>
+            <td>{entry.actor_role}</td>
+            <td class="mono">{entry.action}</td>
+            <td class="mono">{entry.entity}:{entry.entity_id}</td>
+            <td class="mono max-w-[320px] truncate">{entry.detail_json ?? ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {items.length === 0 && <p class="p-4 text-sm">No audit entries yet.</p>}
+  </div>
+</Console>

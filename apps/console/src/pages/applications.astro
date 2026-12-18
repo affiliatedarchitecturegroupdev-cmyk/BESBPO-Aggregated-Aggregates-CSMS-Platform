@@ -1,0 +1,47 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+let items: {
+  id: string;
+  order_ref: string;
+  state: string;
+  total_cents: number;
+  email: string;
+  full_name: string | null;
+  loan_state: string | null;
+  created_at: string;
+}[] = [];
+let error = "";
+try {
+  items = (await api<{ items: typeof items }>("/v1/admin/applications", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+---
+<Console title="Applications" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <p class="small mb-3">Orders waiting on a Nedbank decision. Recording funds received is limited to sales managers and management (decision D12).</p>
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Loan state</th><th>Order state</th><th>Total</th><th>Created</th></tr></thead>
+      <tbody>
+        {items.map((item) => (
+          <tr>
+            <td><a href={`/orders/${item.id}`} class="mono underline">{item.order_ref}</a></td>
+            <td>{item.full_name ?? item.email}<span class="block mono text-slate">{item.email}</span></td>
+            <td><span class="chip">{item.loan_state ?? '—'}</span></td>
+            <td>{item.state}</td>
+            <td class="mono">{formatRand(item.total_cents)}</td>
+            <td class="mono">{new Date(item.created_at).toLocaleDateString('en-ZA')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {items.length === 0 && <p class="p-4 text-sm">No applications waiting.</p>}
+  </div>
+</Console>

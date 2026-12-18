@@ -1,0 +1,76 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../../layouts/Console.astro";
+import { api, describe } from "../../lib/api.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const state = Astro.url.searchParams.get("state") ?? "";
+const q = Astro.url.searchParams.get("q") ?? "";
+const params = new URLSearchParams();
+if (state) params.set("state", state);
+if (q) params.set("q", q);
+
+let items: {
+  id: string;
+  order_ref: string;
+  state: string;
+  total_cents: number;
+  email: string;
+  full_name: string | null;
+  loan_state: string | null;
+  created_at: string;
+}[] = [];
+let error = "";
+try {
+  items = (await api<{ items: typeof items }>(`/v1/admin/orders?${params.toString()}`, { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+const states = [
+  "quoted",
+  "credit_pending",
+  "credit_approved",
+  "funds_received",
+  "suppliers_ordered",
+  "in_delivery",
+  "delivered",
+  "closed",
+  "cancelled",
+  "unwinding",
+];
+---
+<Console title="Orders" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <form method="get" class="card mb-3 flex flex-wrap items-end gap-2 p-3">
+    <label class="label flex-1" for="q">Search order or email
+      <input id="q" name="q" class="field mt-1" value={q} />
+    </label>
+    <label class="label" for="state">State
+      <select id="state" name="state" class="field mt-1">
+        <option value="">Any</option>
+        {states.map((option) => <option value={option} selected={state === option}>{option}</option>)}
+      </select>
+    </label>
+    <button type="submit" class="btn-primary">Filter</button>
+  </form>
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Order state</th><th>Loan state</th><th>Total</th><th>Created</th></tr></thead>
+      <tbody>
+        {items.map((item) => (
+          <tr>
+            <td><a href={`/orders/${item.id}`} class="mono underline">{item.order_ref}</a></td>
+            <td>{item.full_name ?? item.email}<span class="block mono text-slate">{item.email}</span></td>
+            <td>{item.state}</td>
+            <td><span class="chip">{item.loan_state ?? '—'}</span></td>
+            <td class="mono">{formatRand(item.total_cents)}</td>
+            <td class="mono">{new Date(item.created_at).toLocaleDateString('en-ZA')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {items.length === 0 && <p class="p-4 text-sm">No orders match.</p>}
+  </div>
+</Console>

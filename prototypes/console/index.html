@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSMS Admin and Sales Console (prototype)</title>
+<meta name="claude:search" content="Interactive prototype of a back-office console for a credit-based building materials shop. Staff switch roles and work through credit applications, supplier payments, template validation, affiliate payouts, ads, moderation, reports and an audit log. Sample data only. Looks like a CRM or order management admin dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bas:#1C1B1A;--lime:#F2EFE9;--slate:#6B6560;--seam:#2C4A5E;--och:#C08A34;--line:#D9D4CB;--ok:#2F6B4F;--bad:#A3392F}
+*{box-sizing:border-box}body{margin:0;font:14px/20px Inter,sans-serif;background:var(--lime);color:var(--bas)}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0}.mono{font-family:'IBM Plex Mono',monospace}.small{font-size:12px;color:var(--slate)}
+button{font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--bas);cursor:pointer}
+button.p{background:var(--seam);border-color:var(--seam);color:#fff}button.c{background:var(--och);border-color:var(--och);color:var(--bas)}button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--bas);color:var(--lime);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.top b{font:700 16px 'Space Grotesk'}.top select{min-height:34px;border-radius:6px;padding:0 8px;font:500 13px Inter}
+.shell{display:flex;min-height:calc(100vh - 56px)}
+nav{width:200px;flex:none;background:#fff;border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:2px}
+nav button{text-align:left;border:0;background:transparent;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+nav button.on{background:var(--lime);font-weight:700;box-shadow:inset 3px 0 0 var(--och)}
+nav .n{background:var(--seam);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;line-height:18px}
+main{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:760px){.shell{flex-direction:column}nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}nav button{white-space:nowrap}}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi b{font:700 26px/30px 'Space Grotesk'}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:left;font-weight:600;color:var(--slate);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.tbl tr.row{cursor:pointer}.tbl tr.row:hover{background:var(--lime)}
+.wrap{overflow-x:auto}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--lime);border:1px solid var(--line)}
+.s-Approved,.s-Funded,.s-Confirmed,.s-Paid,.s-Validated{background:#E4EFE8;border-color:var(--ok);color:var(--ok)}
+.s-Declined,.s-Reversed,.s-Held,.s-Overdue{background:#F5E4E1;border-color:var(--bad);color:var(--bad)}
+.s-Pending,.s-Submitted,.s-Draft,.s-Awaiting{background:#F6EBD6;border-color:var(--och)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:13px}.ln.t{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;border-left:1px solid var(--line);z-index:40;overflow:auto;padding:16px;display:none;flex-direction:column;gap:12px;box-shadow:-8px 0 24px rgba(28,27,26,.15)}
+.drawer.show{display:flex}
+.tl{display:flex;flex-direction:column;gap:6px;border-left:2px solid var(--line);margin-left:6px;padding-left:12px}.tl div{position:relative;font-size:13px}.tl div:before{content:'';position:absolute;left:-18px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--seam)}
+.inp{min-height:36px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:14px Inter;background:#fff}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--seam)}
+.note{background:var(--lime);border:1px solid var(--slate);border-radius:8px;padding:8px 12px;font-size:13px}
+.warn{border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:13px;background:#fff}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--bas);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:60;max-width:90%}
+.modal{position:fixed;inset:0;background:rgba(28,27,26,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:8px;padding:18px;width:min(560px,100%);display:flex;flex-direction:column;gap:12px}
+</style>
+
+<header class="top"><div class="row"><b>CSMS Console</b><span class="small" style="color:#D9D4CB">Aggregated Aggregates · prototype with sample data</span></div>
+<label class="row" style="gap:8px;color:#D9D4CB">Acting as <select id="role"></select></label></header>
+<div class="shell"><nav id="nav" aria-label="Console sections"></nav><main id="main"></main></div>
+<aside class="drawer" id="drawer" aria-label="Detail"></aside>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- roles and permissions ---------- */
+var ROLES={
+ agent:{n:'Sales agent',can:['view','note','nudge','invoice','cash']},
+ manager:{n:'Sales manager',can:['view','note','nudge','invoice','cash','status','approveeft','assign','moderate','ads','pay_approve']},
+ finance:{n:'Finance officer',can:['view','note','prepareeft','payprepare']},
+ mgmt:{n:'Management',can:['view','note','nudge','invoice','cash','status','approveeft','assign','validate','pay_approve','ads','moderate','suspend','price']},
+ qs:{n:'Quantity surveyor',can:['view','note','validate','validate_final']}
+};
+var role='manager';
+function can(a){return ROLES[role].can.indexOf(a)>-1}
+/* ---------- fee engine (same rules as the app) ---------- */
+function financed(V,L){var base=V+L,s=base<=150000?.08:.03,sub=base+base*s+599,proc=Math.floor(sub*.015*100+1e-6)/100;return {sur:base*s,fee:599,proc:proc,total:sub+proc}}
+function R(n){return 'R'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function R2(n){var s=n.toFixed(2).split('.');return 'R'+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+s[1]}
+/* ---------- sample data ---------- */
+var APPS=[
+ {id:'A-1042',who:'T. Mkhize',town:'Durban',what:'Double garage, complete',V:141152,mode:'inside',src:'Card',st:'Pending',age:'1h',own:'Naledi',ref:'Thandi Builds',term:60},
+ {id:'A-1041',who:'S. Naidoo',town:'Umhlanga',what:'IBR roofing, 30 sheets',V:21800,mode:'inside',src:'Card',st:'Quoted',age:'3h',own:'Naledi',ref:'',term:36},
+ {id:'A-1040',who:'P. Dlamini',town:'Pietermaritzburg',what:'Driveway paving 60 m²',V:44200,mode:'inside',src:'Invoice PDF',st:'Submitted',age:'5h',own:'Sipho',ref:'',term:48},
+ {id:'A-1039',who:'J. van Wyk',town:'Johannesburg',what:'Second dwelling shell',V:285000,mode:'mandate',src:'Quote upload',st:'Pending',age:'1d',own:'Sipho',ref:'Home Hub (affiliate)',term:72},
+ {id:'A-1038',who:'N. Zulu',town:'Durban',what:'Kitchen makeover combo',V:63400,mode:'inside',src:'Card',st:'Approved',age:'1d',own:'Naledi',ref:'',term:48},
+ {id:'A-1037',who:'M. Pillay',town:'Durban',what:'10 000 clay stock bricks',V:38600,mode:'none',src:'Invoice PDF',st:'Funded',age:'2d',own:'Sipho',ref:'',term:24},
+ {id:'A-1036',who:'L. Botha',town:'Cape Town',what:'Roof, trusses and sheets',V:92500,mode:'inside',src:'Card',st:'Declined',age:'2d',own:'Naledi',ref:'Thandi Builds',term:60},
+ {id:'A-1035',who:'K. Ndlovu',town:'Gqeberha',what:'Bathroom fit-out',V:58900,mode:'inside',src:'Wishlist',st:'Funded',age:'3d',own:'Sipho',ref:'',term:48},
+ {id:'A-1034',who:'R. Govender',town:'Durban',what:'Boundary wall and gate',V:120300,mode:'inside',src:'Card',st:'Funded',age:'4d',own:'Naledi',ref:'Home Hub (affiliate)',term:60},
+ {id:'A-1033',who:'A. Smit',town:'Pretoria',what:'Solar and backup power',V:98000,mode:'none',src:'Quote upload',st:'Draft',age:'5d',own:'Sipho',ref:'',term:48}
+];
+var FLOW=['Draft','Quoted','Submitted','Pending','Approved','Funded'];
+var STORE={}; // notes by id
+var ORDERS=[
+ {id:'O-0871',app:'A-1037',sup:'Coastal Brick Works',what:'10 000 clay stock bricks, delivery',cost:33200,stock:'Confirmed',fundsAt:20,prep:null,appr:null,paid:false},
+ {id:'O-0870',app:'A-1035',sup:'Eastern Sanitaryware',what:'Bathroom set, 4 items',cost:41200,stock:'Awaiting',fundsAt:6,prep:null,appr:null,paid:false},
+ {id:'O-0870b',app:'A-1035',sup:'Cape Tiles and Fittings',what:'Tiles, adhesive, grout',cost:9800,stock:'Confirmed',fundsAt:6,prep:null,appr:null,paid:false},
+ {id:'O-0866',app:'A-1034',sup:'KZN Block and Paving',what:'Blocks, cement, sand',cost:71500,stock:'Confirmed',fundsAt:11,prep:'Finance officer',appr:null,paid:false}
+];
+var TPL=[
+ {n:'Garage, 6 m by 6 m',v:'v1',lines:38,st:'Draft',by:'Management (interim)',date:'8 Dec 2026'},
+ {n:'Pitched roof, IBR',v:'v1',lines:19,st:'Draft',by:'',date:''},
+ {n:'Driveway paving',v:'v1',lines:12,st:'Draft',by:'',date:''},
+ {n:'Boundary wall and gate',v:'v0',lines:0,st:'Planned',by:'',date:''},
+ {n:'Bathroom',v:'v0',lines:0,st:'Planned',by:'',date:''}
+];
+var COVER=[['Clay stock bricks',92,'class image allowed'],['Cement',100,'class image allowed'],['Aggregates',88,'class image allowed'],['Aluminium windows',34,'product images'],['Garage doors',12,'product images'],['Solar panels',5,'product images']];
+var IMGQ=[['Sectional garage door 2.4 x 2.1 m',2140],['Insulated roof sheet',1630],['Reflective sarking roll',980],['Steel pedestrian door set',910],['LED batten light 1.2 m',770]];
+var AFF=[
+ {n:'Thandi Builds',mode:'Cash (RAS)',pend:4120,conf:7480,rate:'0.8%',st:'Confirmed',bank:'Verified',first:false},
+ {n:'Home Hub',mode:'Cash (RAS)',pend:9600,conf:0,rate:'1.2%',st:'Held',bank:'Name mismatch',first:true},
+ {n:'K. Radebe',mode:'Voucher (SVR)',pend:1900,conf:640,rate:'SVR 0.8%',st:'Confirmed',bank:'n/a',first:false}
+];
+var ADS=[['Homepage hero, slot 1','Premium fixed','Cashbuild-style brand sample','Live','R12 000 / month'],['Timeline, every 8th card','Interactive','Paint bundle (default)','Live','House ad'],['Roofing class top','Sponsored card','Supplier sample','Review','R4 500 / month']];
+var MOD=[['"Delivery took 5 days, quantities matched"','Verified buyer','Clean'],['"Where can I get this cheaper?" with a link to another site','Account without purchase','Circumvention link'],['"Does this include labour?"','Account without purchase','Question: route to sales']];
+var AUDIT=[['09:12','Sales manager','Moved A-1038 to Approved (Nedbank webhook confirmed)'],['08:40','Finance officer','Prepared EFT for O-0866'],['Yesterday','Management','Validated garage template v1 as interim validator'],['Yesterday','Management','Set uplift to 8% (was 8%)']];
+var NOTIF=[];
+var PAY={prepBy:null,apprBy:null,run:false};
+var view='dash',sel=null;
+/* ---------- helpers ---------- */
+function $(i){return document.getElementById(i)}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2800)}
+function log(a){AUDIT.unshift(['Now',ROLES[role].n,a])}
+function tag(s){return '<span class="tag s-'+s+'">'+s+'</span>'}
+function need(a,msg){if(can(a))return true;toast(msg||('Your role ('+ROLES[role].n+') cannot do this'));return false}
+function calc(a){var L=a.mode==='inside'?a.V*.35:0,f=financed(a.V,L);return {L:L,f:f,total:f.total}}
+/* ---------- nav ---------- */
+var NAV=[['dash','Dashboard'],['apps','Applications'],['orders','Orders and suppliers'],['cat','Templates and catalogue'],['aff','Affiliates and SVR'],['ads','Ads and moderation'],['rep','Reports'],['roles','Roles and audit']];
+function drawNav(){var open=APPS.filter(function(a){return a.st==='Pending'||a.st==='Submitted'}).length,due=ORDERS.filter(function(o){return !o.paid}).length;
+ $('nav').innerHTML=NAV.map(function(n){var c=n[0]==='apps'?open:n[0]==='orders'?due:n[0]==='aff'?AFF.filter(function(a){return a.st==='Held'}).length:0;return '<button class="'+(view===n[0]?'on':'')+'" data-v="'+n[0]+'">'+n[1]+(c?'<span class="n">'+c+'</span>':'')+'</button>'}).join('')}
+$('nav').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;view=b.dataset.v;draw();window.scrollTo(0,0)});
+$('role').innerHTML=Object.keys(ROLES).map(function(k){return '<option value="'+k+'"'+(k===role?' selected':'')+'>'+ROLES[k].n+'</option>'}).join('');
+$('role').addEventListener('change',function(){role=this.value;draw();if(sel)openApp(sel)});
+/* ---------- dashboard ---------- */
+function dash(){var pend=APPS.filter(function(a){return a.st==='Pending'}),val=APPS.filter(function(a){return a.st==='Funded'}).reduce(function(s,a){return s+calc(a).total},0);
+ var late=ORDERS.filter(function(o){return !o.paid&&o.fundsAt>=20}).length;
+ return '<h2>Today</h2><div class="grid"><div class="card kpi"><span class="small">Applications waiting on Nedbank</span><b>'+pend.length+'</b></div><div class="card kpi"><span class="small">Funded this week</span><b>'+R(val)+'</b></div><div class="card kpi"><span class="small">Supplier payments due</span><b>'+ORDERS.filter(function(o){return !o.paid}).length+'</b><span class="small">'+late+' within 4 hours of the 24-hour limit</span></div><div class="card kpi"><span class="small">Approval rate, last 30 days</span><b>71%</b><span class="small">Sample figure</span></div></div>'+
+ '<div class="card"><b>Needs attention</b>'+
+ APPS.filter(function(a){return a.st==='Pending'&&(a.V>200000||a.age==='1d')}).map(function(a){return '<div class="row sp"><span>'+a.id+' · '+esc(a.who)+' · pending '+a.age+' · '+R(calc(a).total)+'</span><button data-open="'+a.id+'">Open</button></div>'}).join('')+
+ ORDERS.filter(function(o){return !o.paid&&o.stock==='Awaiting'}).map(function(o){return '<div class="row sp"><span>'+o.id+' · '+esc(o.sup)+' has not confirmed stock. Funds arrived '+o.fundsAt+'h ago.</span><button data-go="orders">Chase</button></div>'}).join('')+
+ AFF.filter(function(a){return a.st==='Held'}).map(function(a){return '<div class="row sp"><span>Affiliate '+esc(a.n)+': payout held. '+esc(a.bank)+'.</span><button data-go="aff">Review</button></div>'}).join('')+'</div>'+
+ '<div class="card"><b>What this console is for</b><div class="small">Sales and management run credit applications, supplier payments, templates, affiliate payouts and ads here. Customer identity documents never appear: Nedbank holds them. Change the role in the top bar to see what each person can and cannot do.</div></div>'}
+/* ---------- applications ---------- */
+var filt='All';
+function apps(){var list=APPS.filter(function(a){return filt==='All'||a.st===filt});
+ var h='<div class="row sp"><h2>Applications</h2><div class="row"><button class="p" id="imp">Import invoice PDF</button></div></div><div class="row">'+['All'].concat(FLOW,['Declined']).map(function(s){return '<button class="'+(filt===s?'p':'')+'" data-f="'+s+'">'+s+'</button>'}).join('')+'</div>';
+ h+='<div class="card wrap"><table class="tbl"><tr><th>ID</th><th>Customer</th><th>Project</th><th>Source</th><th>Labour</th><th>Financed</th><th>Status</th><th>Owner</th></tr>';
+ list.forEach(function(a){var c=calc(a);h+='<tr class="row" data-open="'+a.id+'"><td class="mono">'+a.id+'</td><td>'+esc(a.who)+'<div class="small">'+esc(a.town)+'</div></td><td>'+esc(a.what)+'</td><td>'+esc(a.src)+'</td><td>'+({inside:'In loan',mandate:'Mandate',none:'None'})[a.mode]+'</td><td>'+R(c.total)+(c.total>400000?' <span class="tag s-Declined">over limit</span>':'')+'</td><td>'+tag(a.st)+'</td><td>'+a.own+'</td></tr>'});
+ return h+'</table></div>'}
+function openApp(id){sel=id;var a=APPS.filter(function(x){return x.id===id})[0],c=calc(a),i=FLOW.indexOf(a.st);var d=$('drawer');
+ var margin=a.V-a.V/1.08, comm=a.ref?a.V*(a.ref.indexOf('affiliate')>-1?.012:.008):0;
+ d.innerHTML='<div class="row sp"><h3>'+a.id+' · '+esc(a.who)+'</h3><button id="dx">Close</button></div><div class="row">'+tag(a.st)+'<span class="small">'+esc(a.what)+' · '+esc(a.town)+' · '+a.term+' months</span></div>'+
+ '<div class="note">Identity documents and the credit file are held by Nedbank. This screen only shows the application status and order value Nedbank returns.</div>'+
+ '<div class="card"><b>Money</b><div class="ln"><span>Materials and services</span><span>'+R(a.V)+'</span></div>'+(c.L?'<div class="ln"><span>Labour estimate (35%, in loan)</span><span>'+R(c.L)+'</span></div>':'')+'<div class="ln"><span>Facilitation surcharge</span><span>'+R(c.f.sur)+'</span></div><div class="ln"><span>Consultation fee</span><span>R599</span></div><div class="ln"><span>Orchestration fee (1.5%)</span><span>'+R2(c.f.proc)+'</span></div><div class="ln t"><span>Total financed</span><span>'+R2(c.total)+'</span></div>'+(c.total>400000?'<div class="warn">Over the R400 000 limit. Reduce the order or switch labour to the mandate mode.</div>':'')+'<div class="small">Estimated platform income: surcharge and fees '+R(c.f.sur+599+c.f.proc)+' plus uplift margin about '+R(margin)+'. Commission to referrer about '+R(comm)+'. Sample estimate, supplier cost assumed at the uplifted price less 8%.</div></div>'+
+ '<div class="card"><b>Labour mode</b><div class="small">'+({inside:'Labour is inside the loan at 35% of materials.',mandate:'Materials use the loan. The customer signed a mandate to appoint Affiliated Builders, Finishes Construction or an approved builder, and pays labour separately.',none:'No labour on this order.'})[a.mode]+'</div>'+(a.mode==='mandate'?'<div class="row"><span class="tag s-Confirmed">Mandate signed</span><span class="small">Stored with the application</span></div>':'')+'</div>'+
+ '<div class="card"><b>Progress</b><div class="tl">'+FLOW.map(function(s,k){return '<div style="'+(k>i?'color:var(--slate)':'')+'">'+s+(k===i?' (now)':'')+'</div>'}).join('')+(a.st==='Declined'?'<div>Declined by Nedbank</div>':'')+'</div></div>'+
+ '<div class="card"><b>Actions</b><div class="row">'+
+ '<button id="bn">Add note</button><button id="bg">Send nudge</button>'+
+ (a.st==='Declined'?'<button class="c" id="bc">Offer cash invoice</button>':'')+
+ (['Pending','Submitted','Quoted'].indexOf(a.st)>-1?'<button class="p" id="bs">Simulate Nedbank result</button>':'')+
+ (a.st==='Approved'?'<button class="p" id="bf">Mark funds received</button>':'')+
+ '</div><div class="small">Status changes normally arrive from the Nedbank connection. The buttons simulate them for this demo, and need a manager.</div></div>'+
+ '<div class="card"><b>Notes</b>'+((STORE[a.id]||[]).map(function(n){return '<div class="note">'+esc(n)+'</div>'}).join('')||'<div class="small">No notes yet.</div>')+'</div>';
+ d.classList.add('show');
+ $('dx').onclick=function(){d.classList.remove('show');sel=null};
+ $('bn').onclick=function(){if(!need('note'))return;var t=prompt2('Note for '+a.id,function(v){if(!v)return;(STORE[a.id]=STORE[a.id]||[]).push(ROLES[role].n+': '+v);log('Added a note to '+a.id);openApp(a.id)})};
+ $('bg').onclick=function(){if(!need('nudge'))return;log('Sent a nudge to '+a.who);toast('WhatsApp nudge queued for '+a.who+' (demo)')};
+ if($('bc'))$('bc').onclick=function(){if(!need('cash'))return;log('Generated cash invoice for '+a.id);toast('Cash invoice with company banking details created (demo)')};
+ if($('bs'))$('bs').onclick=function(){if(!need('status','Only a sales manager or management can record a Nedbank result in this demo'))return;a.st=c.total>400000?'Declined':'Approved';log('Nedbank result recorded for '+a.id+': '+a.st);draw();openApp(a.id)};
+ if($('bf'))$('bf').onclick=function(){if(!need('status','Only a sales manager or management can confirm funds'))return;a.st='Funded';ORDERS.push({id:'O-09'+a.id.slice(-2),app:a.id,sup:'Assigned on funding',what:a.what,cost:Math.round(a.V*.9),stock:'Awaiting',fundsAt:1,prep:null,appr:null,paid:false});log('Funds received for '+a.id+'. Supplier orders created.');draw();openApp(a.id)}}
+/* small prompt dialog (browser prompt is blocked) */
+function prompt2(title,cb){$('mbox').innerHTML='<h3>'+esc(title)+'</h3><textarea class="inp" id="pv" rows="3" style="padding:8px"></textarea><div class="row"><button class="p" id="po">Save</button><button id="pc">Cancel</button></div>';$('modal').classList.add('show');$('po').onclick=function(){var v=$('pv').value.trim();$('modal').classList.remove('show');cb(v)};$('pc').onclick=function(){$('modal').classList.remove('show')}}
+function importInvoice(){$('mbox').innerHTML='<h3>Import an invoice PDF</h3><div class="small">For invoices made by the storefront or the invoicing system. The reader proposes the lines; a person confirms them before any application starts.</div>'+
+ '<div class="card"><div class="row sp"><span><b>INV-48812.pdf</b> <span class="small">sample</span></span><span class="tag s-Confirmed">Read</span></div><table class="tbl"><tr><th>Line</th><th>Qty</th><th>Amount</th><th>Match</th></tr><tr><td>Clay stock brick</td><td>10 000</td><td>R38 600</td><td><span class="tag s-Confirmed">Catalogue match</span></td></tr><tr><td>Delivery, Durban</td><td>1</td><td>R0</td><td><span class="tag s-Confirmed">Included</span></td></tr></table>'+
+ '<div class="ln"><span>Invoice total</span><span>R38 600</span></div><div class="ln"><span>Checks</span><span>Total matches lines · price lock 30 days · not already financed</span></div></div>'+
+ '<label class="small">Labour mode</label><select class="inp" id="im"><option>No labour</option><option>Labour in the loan, 35%</option><option>Materials only, builder mandate</option></select>'+
+ '<div class="row"><button class="p" id="ic">Confirm and create application</button><button id="ix">Cancel</button></div>';
+ $('modal').classList.add('show');$('ix').onclick=function(){$('modal').classList.remove('show')};
+ $('ic').onclick=function(){if(!need('invoice'))return;var m=$('im').selectedIndex;APPS.unshift({id:'A-'+(1043+APPS.length-10),who:'New customer',town:'Durban',what:'10 000 clay stock bricks (invoice import)',V:38600,mode:['none','inside','mandate'][m],src:'Invoice PDF',st:'Quoted',age:'now',own:ROLES[role].n,ref:'',term:24});log('Imported invoice INV-48812 into a new application');$('modal').classList.remove('show');filt='All';draw();toast('Application created from the invoice, status Quoted')}}
+/* ---------- orders and suppliers ---------- */
+function orders(){var h='<h2>Orders and supplier payments</h2><div class="note">Rule: pay the supplier by EFT within 24 hours of funds received, after the supplier confirms stock and price in writing. One person prepares the EFT, a different person approves it.</div>';
+ h+='<div class="card wrap"><table class="tbl"><tr><th>Order</th><th>Supplier</th><th>Goods</th><th>Cost</th><th>Stock</th><th>24h clock</th><th>EFT</th><th></th></tr>';
+ ORDERS.forEach(function(o,i){var hrs=Math.max(0,24-o.fundsAt),clock=o.paid?'Paid':hrs+'h left';var st=o.paid?'<span class="tag s-Paid">Paid</span>':o.appr?'<span class="tag s-Confirmed">Approved</span>':o.prep?'<span class="tag s-Pending">Prepared by '+o.prep+'</span>':'<span class="tag s-Draft">Not prepared</span>';
+  var btn='';if(!o.paid){if(o.stock==='Awaiting')btn='<button data-oc="'+i+'">Request confirmation</button>';else if(!o.prep)btn='<button class="p" data-op="'+i+'">Prepare EFT</button>';else if(!o.appr)btn='<button class="c" data-oa="'+i+'">Approve EFT</button>';else btn='<button class="p" data-ox="'+i+'">Release payment</button>'}
+  h+='<tr><td class="mono">'+o.id+'<div class="small">'+o.app+'</div></td><td>'+esc(o.sup)+'</td><td>'+esc(o.what)+'</td><td>'+R(o.cost)+'</td><td>'+tag(o.stock)+'</td><td>'+clock+'</td><td>'+st+'</td><td>'+btn+'</td></tr>'});
+ h+='</table></div>';
+ h+='<div class="card"><b>Failed delivery</b><div class="small">Aggregated Aggregates owns every failed delivery. Open a case to redeliver or change supplier; the supplier agreement lets us recover the cost, and the customer is never asked to chase.</div><div class="row"><button id="fd">Open a failed-delivery case</button></div><div id="fdo"></div></div>';
+ h+='<div class="card"><b>Supplier onboarding</b><div class="small">A supplier cannot receive orders until the signed standard agreement, bank letter and callback verification are on file.</div><div class="row"><span class="tag s-Confirmed">Coastal Brick Works: live</span><span class="tag s-Pending">KZN Block and Paving: agreement sent</span><span class="tag s-Draft">Eastern Sanitaryware: bank check pending</span></div></div>';
+ return h}
+/* ---------- templates and catalogue ---------- */
+function cat(){var h='<h2>Templates and catalogue</h2><div class="note">Templates are validated by a quantity surveyor and a builder, and the quantity surveyor has the highest precedence. Until they are hired, management validates. Unvalidated drafts are never shown to customers.</div><div class="card wrap"><table class="tbl"><tr><th>Template</th><th>Version</th><th>Lines</th><th>Status</th><th>Validated by</th><th></th></tr>';
+ TPL.forEach(function(t,i){h+='<tr><td>'+esc(t.n)+'</td><td>'+t.v+'</td><td>'+t.lines+'</td><td>'+tag(t.st==='Planned'?'Draft':t.st)+(t.st==='Planned'?' <span class="small">planned</span>':'')+'</td><td>'+(t.by?esc(t.by)+'<div class="small">'+t.date+'</div>':'<span class="small">none</span>')+'</td><td>'+(t.st==='Planned'?'':'<button data-tv="'+i+'">Validate</button>')+'</td></tr>'});
+ h+='</table></div><div class="grid"><div class="card"><b>Image coverage by class</b>'+COVER.map(function(c){return '<div><div class="row sp"><span>'+c[0]+'</span><span class="small">'+c[1]+'%</span></div><div class="bar"><i style="width:'+c[1]+'%"></i></div><div class="small">'+c[2]+'</div></div>'}).join('')+'</div>'+
+ '<div class="card"><b>Missing-image queue</b><div class="small">Ranked by views. Suppliers can upload; staff approve.</div>'+IMGQ.map(function(q){return '<div class="row sp"><span>'+q[0]+'<div class="small">'+q[1]+' views</div></span><button data-img="'+esc(q[0])+'">Approve upload</button></div>'}).join('')+'</div></div>';
+ h+='<div class="card"><b>Price changes</b><div class="small">Supplier price updates arrive as a file. Each change shows old and new price and the affected cards and open quotes. A manager approves before anything reprices, and quotes already issued keep their price for 30 days.</div><div class="row"><button data-pc="1">Review sample price file</button></div><div id="pco"></div></div>';
+ return h}
+/* ---------- affiliates ---------- */
+function aff(){var h='<h2>Affiliates and SVR</h2><div class="note">Commission is on materials and services only, never on fees or interest. Earnings are Pending until delivery plus the cancellation window, then Confirmed. Paid monthly by EFT, minimum R500, statement by the 3rd working day. First payout is held for review.</div><div class="card wrap"><table class="tbl"><tr><th>Member</th><th>Mode</th><th>Rate</th><th>Pending</th><th>Confirmed</th><th>Bank</th><th>Status</th><th></th></tr>';
+ AFF.forEach(function(a,i){h+='<tr><td>'+esc(a.n)+(a.first?'<div class="small">First payout</div>':'')+'</td><td>'+a.mode+'</td><td>'+a.rate+'</td><td>'+R(a.pend)+'</td><td>'+R(a.conf)+'</td><td>'+esc(a.bank)+'</td><td>'+tag(a.st)+'</td><td>'+(a.st==='Held'?'<button data-ar="'+i+'">Release</button> <button data-as="'+i+'">Suspend</button>':'<button data-av="'+i+'">Statement</button>')+'</td></tr>'});
+ h+='</table></div><div class="card"><b>Monthly payout run</b><div class="small">Confirmed cash earnings of '+R(AFF.filter(function(a){return a.mode.indexOf('Cash')>-1&&a.st==='Confirmed'}).reduce(function(s,a){return s+a.conf},0))+' for the run. Prepared by Finance, approved by a manager or management.</div><div class="row"><span>'+(PAY.prepBy?'<span class="tag s-Pending">Prepared by '+PAY.prepBy+'</span>':'<span class="tag s-Draft">Not prepared</span>')+' '+(PAY.run?'<span class="tag s-Paid">Paid</span>':PAY.apprBy?'<span class="tag s-Confirmed">Approved</span>':'')+'</div><div class="row">'+(!PAY.prepBy?'<button class="p" id="pp">Prepare payout run</button>':!PAY.apprBy?'<button class="c" id="pa">Approve payout run</button>':!PAY.run?'<button class="p" id="pr">Release payments</button>':'')+'</div></div><div class="card"><b>Fraud checks</b><div class="small">Own-link purchases earn nothing. Bank name must match the member. 30-day last-click attribution. Reversals apply on cancellation or unwind, not on later loan default.</div></div>';
+ return h}
+/* ---------- ads and moderation ---------- */
+function ads(){var h='<h2>Ads and moderation</h2><div class="card wrap"><b>Ad slots</b><table class="tbl"><tr><th>Slot</th><th>Type</th><th>Advertiser</th><th>Status</th><th>Price</th><th></th></tr>';
+ ADS.forEach(function(a,i){h+='<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+tag(a[3]==='Live'?'Confirmed':'Pending')+' '+a[3]+'</td><td>'+a[4]+'</td><td>'+(a[3]==='Review'?'<button data-ad="'+i+'">Approve</button>':'')+'</td></tr>'});
+ h+='</table><div class="small">Every ad is labelled Sponsored. Suppliers cannot sell outside the platform through an ad (supplier agreement clause 9).</div></div><div class="card"><b>Moderation queue</b>';
+ MOD.forEach(function(m,i){h+='<div class="note"><div>'+esc(m[0])+'</div><div class="small">'+m[1]+' · '+m[2]+'</div><div class="row" style="margin-top:6px"><button data-mo="'+i+'|ok">Publish</button><button data-mo="'+i+'|rm">Remove</button></div></div>'});
+ return h+'</div>'}
+/* ---------- reports ---------- */
+function rep(){var f=[['Cards viewed',12400],['Checkout started',1380],['Submitted to Nedbank',910],['Approved',646],['Funded and delivered',590]],mx=12400;
+ var h='<h2>Reports</h2><div class="small">Sample figures to show the shape of the reports.</div><div class="card"><b>Funnel, last 30 days</b>';
+ f.forEach(function(x){h+='<div><div class="row sp"><span>'+x[0]+'</span><span class="mono">'+x[1].toLocaleString('en-ZA')+'</span></div><div class="bar"><i style="width:'+Math.max(2,x[1]/mx*100)+'%"></i></div></div>'});
+ h+='</div><div class="grid"><div class="card"><b>Average financed order</b><div class="kpi"><b>R92 400</b></div><div class="small">Funded orders, sample</div></div><div class="card"><b>Average margin per order</b><div class="kpi"><b>R12 300</b></div><div class="small">After supplier cost, commission and delivery. Sample</div></div><div class="card"><b>Decline reasons from Nedbank</b><div class="small">Only the categories Nedbank shares. Used to improve guidance, never to contact customers about their credit.</div></div></div>'+
+ '<div class="card"><b>Reports planned</b><div class="small">Margin by project type · supplier on-time delivery · failed deliveries and recovery · affiliate performance and fraud flags · image coverage vs sales · template accuracy: quantities customers changed from the default.</div></div>';
+ return h}
+/* ---------- roles and audit ---------- */
+function roles(){var acts=[['view','View applications and orders'],['note','Add notes'],['nudge','Send nudges'],['invoice','Import invoices, create cash invoices'],['status','Record Nedbank results, funds'],['prepareeft','Prepare EFT batches'],['approveeft','Approve EFT batches'],['validate','Validate templates (interim)'],['validate_final','Validate templates (final)'],['moderate','Moderate comments'],['ads','Approve ads'],['suspend','Suspend affiliates'],['price','Approve price changes']];
+ var h='<h2>Roles and audit</h2><div class="card wrap"><table class="tbl"><tr><th>Permission</th>'+Object.keys(ROLES).map(function(k){return '<th>'+ROLES[k].n+'</th>'}).join('')+'</tr>';
+ acts.forEach(function(a){h+='<tr><td>'+a[1]+'</td>'+Object.keys(ROLES).map(function(k){var ok=ROLES[k].can.indexOf(a[0])>-1||(a[0]==='price'&&k==='mgmt');return '<td>'+(ok?'Yes':'<span class="small">No</span>')+'</td>'}).join('')+'</tr>'});
+ h+='</table></div><div class="note">No one can both prepare and approve the same payment. Nobody can see customer identity documents: Nedbank holds them.</div><div class="card"><b>Audit log</b>'+AUDIT.map(function(a){return '<div class="ln"><span><span class="small">'+a[0]+'</span> · '+esc(a[1])+'</span><span style="text-align:right">'+esc(a[2])+'</span></div>'}).join('')+'</div>';
+ return h}
+/* ---------- render and events ---------- */
+function draw(){drawNav();var m={dash:dash,apps:apps,orders:orders,cat:cat,aff:aff,ads:ads,rep:rep,roles:roles};$('main').innerHTML=m[view]();var b=$('imp');if(b)b.onclick=importInvoice}
+document.addEventListener('click',function(e){var t=e.target.closest('button,tr.row');if(!t)return;var d=t.dataset;
+ if(d.open){openApp(d.open);return}
+ if(d.go){view=d.go;draw();return}
+ if(d.f){filt=d.f;draw();return}
+ if(d.oc){ORDERS[+d.oc].stock='Confirmed';log('Supplier confirmed stock on '+ORDERS[+d.oc].id);draw();toast('Supplier confirmed (demo)');return}
+ if(d.op){if(!need('prepareeft','Only Finance prepares EFT batches'))return;var o=ORDERS[+d.op];o.prep=ROLES[role].n;log('Prepared EFT for '+o.id);draw();return}
+ if(d.oa){var o2=ORDERS[+d.oa];if(!need('approveeft','Only a manager or management approves EFT batches'))return;if(o2.prep===ROLES[role].n){toast('The preparer cannot approve the same payment');return}o2.appr=ROLES[role].n;log('Approved EFT for '+o2.id);draw();return}
+ if(d.ox){var o3=ORDERS[+d.ox];if(!(can('approveeft')||can('prepareeft'))){toast('Not allowed');return}o3.paid=true;log('Released EFT for '+o3.id+' to '+o3.sup);draw();toast('Payment released (demo)');return}
+ if(t.id==='fd'){$('fdo').innerHTML='<div class="note" style="margin-top:8px"><b>Case F-0017 opened</b><div class="small">Steps: confirm the failure with the customer; offer redelivery or replacement within 24 hours; if the supplier cannot fix it, buy from another supplier and recover the extra cost and 10% penalty from the supplier. The customer repayment is not affected.</div></div>';log('Opened failed-delivery case F-0017');return}
+ if(d.tv){var tp=TPL[+d.tv];if(role==='qs'){tp.st='Validated';tp.by='Quantity surveyor (final)';tp.date='Today';log('Final validation of '+tp.n)}else if(need('validate','Only management or the quantity surveyor can validate templates')){if(tp.by.indexOf('Quantity')===0){toast('A quantity surveyor has already validated this; management cannot override');return}tp.st='Validated';tp.by='Management (interim)';tp.date='Today';log('Interim validation of '+tp.n)}draw();return}
+ if(d.img){IMGQ=IMGQ.filter(function(q){return q[0]!==d.img});log('Approved supplier image for '+d.img);draw();toast('Image approved. The card now uses it as a background.');return}
+ if(d.pc){$('pco').innerHTML='<div class="note" style="margin-top:8px">Sectional garage door 2.4 x 2.1 m: R9 800 to R10 400 (+6.1%). Affects 1 card and 3 open quotes. Open quotes keep their price for 30 days.<div class="row" style="margin-top:6px"><button class="p" data-pa="1">Approve change</button></div></div>';return}
+ if(d.pa){if(!need('price','Only management approves price changes'))return;log('Approved supplier price change for garage doors');$('pco').innerHTML='<div class="note">Price change approved and queued. Customers see it on new quotes.</div>';return}
+ if(d.ar){if(!need('suspend','Only management releases held payouts'))return;AFF[+d.ar].st='Confirmed';AFF[+d.ar].bank='Verified manually';log('Released held payout for '+AFF[+d.ar].n);draw();return}
+ if(d.as){if(!need('suspend','Only management suspends affiliates'))return;AFF[+d.as].st='Held';AFF[+d.as].mode='Suspended';log('Suspended affiliate '+AFF[+d.as].n);draw();return}
+ if(d.av){var a=AFF[+d.av];$('mbox').innerHTML='<h3>Statement: '+esc(a.n)+'</h3><div class="ln"><span>Opening balance</span><span>R0</span></div><div class="ln"><span>Confirmed earnings (2 orders)</span><span>'+R(a.conf)+'</span></div><div class="ln"><span>Reversals</span><span>R0</span></div><div class="ln t"><span>Net payable</span><span>'+R(a.conf)+'</span></div><div class="small">Payment date: on or before the 21st working day. Bank reference shown once paid.</div><button id="sx">Close</button>';$('modal').classList.add('show');$('sx').onclick=function(){$('modal').classList.remove('show')};return}
+ if(d.ad){if(!need('ads'))return;ADS[+d.ad][3]='Live';log('Approved ad slot: '+ADS[+d.ad][0]);draw();return}
+ if(d.mo){if(!need('moderate','Only a sales manager or management moderates'))return;var p=d.mo.split('|');log((p[1]==='ok'?'Published':'Removed')+' a comment');MOD.splice(+p[0],1);draw();return}
+ if(t.id==='pp'){if(!need('payprepare','Only Finance prepares the payout run'))return;PAY.prepBy=ROLES[role].n;log('Prepared affiliate payout run');draw();return}
+ if(t.id==='pa'){if(!need('pay_approve','Only a manager or management approves the run'))return;if(PAY.prepBy===ROLES[role].n){toast('The preparer cannot approve the same run');return}PAY.apprBy=ROLES[role].n;log('Approved affiliate payout run');draw();return}
+ if(t.id==='pr'){PAY.run=true;AFF.forEach(function(a){if(a.mode.indexOf('Cash')>-1&&a.st==='Confirmed'){a.conf=0}});log('Released affiliate payments');draw();toast('Payments released (demo)')}
+});
+draw();
+</script>
+</body>
+</html>

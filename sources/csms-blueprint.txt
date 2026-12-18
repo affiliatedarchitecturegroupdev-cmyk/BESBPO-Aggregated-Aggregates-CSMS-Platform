@@ -1,0 +1,1159 @@
+AGGREGATED AGGREGATES CREDIT SOCIAL MEDIA SALES (CSMS) APP DESIGN &
+IDEAS
+
+  1.​ Architectural Design
+      1.1 The architectural design for CSMS has to be unique, intuitive and based on a
+      hybrid model for sales data.
+
+     1.2 The architectural design has to feature a model and a mechanism for the application
+     and processing of credit applications based on derived invoices generated either by the
+     direct online sales invoicing system or the default e-commerce platform
+     (aaggregates.store) or derived natively on the CSMS App / sales platform through a
+     unique drag and drop system of the products which should function as a simpler and
+     more intuitive social media shopping experience.
+
+     1.3 Therefore the design of the application has to accommodate both these models to
+     make it easy for our customers to shop using the credit model either through completion
+     of the sales process on their own on the back of our invoices (in PDF format) or
+     initializing a new sale or quotation on their own using a completely different system than
+     a traditional / standard e-commerce platform.
+
+     1.4 This system will be accessible on a unique subdomain
+     credit.aggregated.besbpo.co.za / therefore this application will add a layer of
+     backend / server-side functionality into the corporate landing website; therefore this
+     system will be attached natively to the corporate landing website - which in turn will give
+     it a layer of dynamism and revenue generation, going beyond a more informational
+     interface and a sales pitch.
+
+     1.5 Therefore the design will follow the common aesthetics established on both the
+     corporate landing website and the e-commerce website, however, the overall
+     architecture has to be different and function as a direct hybrid of the corporate landing
+     website and the e-commerce website in terms of depth and critical sections.
+
+     1.6 The CSMS has to feature an isolated account system which has to enable users /
+     customers to register accounts with a sign-up and sign-in functionality - which will give
+     users account management functions regarding their credit applications.
+
+     1.7 Overall the system should be signed to accommodate the API system made
+     available by Nedbank in terms of the overall process & workflow which has to balance
+     how Nedbank wants the system to function and how we want our overall user
+     experience to be like for our clients / customers.
+
+     1.8 The overall structural design of the application / website has to follow the design
+     structure and functionality of a social media application from the onboarding process all
+     the way to the application process and the completion thereof; henceforth, users should
+find the workflows to be semi native to how social media applications such as Facebook,
+Instagram & X function even though the core design has to be based on Pinterest.
+
+1.9 This will ensure that we give comfort to our social media derived customers as
+99.9% of our clients come from social media as unique leads; which stands apart from
+business clients whom we pitch and who have Lula as the default mechanism for the
+sale of building materials.
+
+1.10 Therefore the overall structure has to be intuitive and well balanced.
+
+1.11 Drag & Drop Product, Bundle, Combo & Full Suite Projects Cards - In this
+regard, these cards will be one for the core foundational cards regarding the structure of
+the system / timeline / storefront.
+
+1.11.1 These will feature some of the headline financial products (the collective term for
+what can be purchased by clients on the platform).
+
+1.11.2 Shoppers can shop these cards directly which should provide product information,
+images and pricing information and data regarding what the client gets; this will be good
+for projects such as second dwellings, garages, swimming pools, roofing, fencing,
+paving, plumbing, electrical, kitchen makeover, etc.
+
+1.11.3 There has to be a way for users to drag and drop to edit these cards to make
+them specific to their requirements factoring space, budgets, preferences and other
+elements that can influence the overall outcome of these cards before financing
+application or they can drag and drop and create their own based on requirements. This
+process has to be influenced by the combination of smart natural language typing &
+card based selection, mirroring a conversation with an AI agent and browsing a social
+media feed at the same time to build up the Products Application Cart (PAC), which
+will function like a cart which will be a preliminary step before the Checkout
+Affordability (Checkout) - which as defined will commence the application process.
+
+1.12 Products - in the simplest sense products will be the individual itemized products
+shoppers can buy on the platform with all the standard requirements such as pricing
+data, specifications, product information and a way to control quantity, volume or mass
+subject to the type of product.
+
+1.12.1 Users for example can purchase IBR roofing sheets such as 6m sheets * 30 for
+R588 * 30 = R17 640. The user can buy only this product or add more such as roofing
+timber.
+
+1.13 Bundles - in this regards, bundles are complementary products that are well
+selected to be fit for purpose for a particular project such as a floor tiling bundle for a
+bedroom; such will include tiles, grout, spacers & accessories for a full tiling project +
+the option of a labour / service quotation for the tiling work via our subsidiaries such
+as Affiliated Builders or Finishes Construction as our company offers turkey
+construction and finishes work.
+
+1.13.1 Shoppers as contemplated will have the option to adjust bundles to suit their
+requirements or create their own bundles through a drag and drop functionality.
+
+1.14 Combos - in this regard, combos are independent bundles that are
+complementary such as a tiling bundle + painting bundle to complete the renovation
+or a tiling + kitchen built-ins + appliances + plumbing + fittings + ceiling for a
+completely new kitchen or a massive kitchen makeover.
+
+1.14.1 As shoppers will be able to adjust their bundles and since this can be a complex
+process - there has to be a smart AI based process of applying collateral realignment
+whenever a customer chooses to adjust a combo or bundle within a combo to make sure
+whatever they buy makes sense and is complementary to ensure they don't overspend
+or buy little when they don't have a technically trained person to assist them all the way
+with their purchasing.
+
+1.14.2 Similar to Bundles, combos will have the option for labour which will be charged
+separately.
+
+1.15 Full Suite Projects - in this regard, Full Suite Projects will be combos that are
+more structural such as a full list of materials for a second dwelling or a double garage +
+construction labour which will be compulsory.
+
+1.15.1 To maximize access to as much credit as possible, clients will get the powerful
+option of exhausting the entire R400 000 on materials with a contractually binding
+mandate to nominate and hire Affiliated Builders or Finishes Construction or any
+entity recommended by Aggregated Aggregates, either a group division or a their party
+company to build the project or undertake the project.
+
+1.15.2 This option will come in handy in the case whereby the customer or partner (s) to
+the project will finance the labour in cash or will use other credit means to finance the
+construction labour.
+
+
+1.16 Shopping Process Summary Banner: This will be a critical banner for the
+platform / website (CSMS); therefore it should be placed right below the header and has
+to serve the primary purpose of showcasing to users that this platform is different from
+the core storefront and that the shopping process, cart (PAC), checkout (Checkout
+Affordability) are completely different and that the system works on one payment
+method a Nedbank API (Loans API) for credit purchases to the value of R400 000
+with 6 months - 72 months to pay.
+1.16.1 Despite the system being radically different, it will be instrumental for the platform
+to state early and in detail that purchases here are done on credit and the system was
+designed to offer our clients affordability and flexibility regarding their project
+requirements, therefore enhancing accessibility subject to qualification criteria.
+
+1.16.2 The system has to state plainly that it is primarily for salaried employees with a
+permanent job, good credit score & who can readily afford to take a loan of at
+least R30 000 to finance the purchase of the 10 000+ building materials, furniture, home
+appliances, solar and smart home automation products available on Aggregated
+Aggregates.
+
+1.16.3 This banner should function as a split infinite carousel to showcase how this
+works with the use of custom graphics and images sourced from platforms such as
+Unsplash, Pexels and Pixabay.
+
+1.16.4 This banner has to function as a critical sales pitch or an investor pitch deck to
+sell our model to clients.
+
+1.17 Construction Labour Estimation:
+
+1.17.1 Construction Labour Services offered in the company through Affiliated
+Builders & Finishes Construction will be competitive and charged relative to the cost
+of the materials and the project with 35% the default charge. For example: a client
+project costing R250 000, the labour cost will be R87 500, effectively having the entire
+project costing R337 500, which will be the entire quotation value to be generated by the
+system in order for the customer to apply for credit to the value of R337 500, subject to
+the assessment by Nedbank for affordability and financing.
+
+1.17.2 The 35% Construction Labour Fee will be all inclusive in respect of labour as per
+the defined scope, exclusive of consultancy & professional fees (5% - 22%) [subject
+to project scope and complexity (architects, engineers, and quantity surveyors)],
+planning, approvals & legal / regulatory fees (1% - 5%) [municipal submissions,
+statutory compliance such as SANS 10400 and NHBRC requirements], and
+contingencies (5% - 15%) [for delays, unexpected site issues or scope changes].
+
+1.17.3 For other projects other rates or specific industry best practices can be used to
+value the labour cost going beyond core structural work such as masonry, concrete &
+roofing work.
+
+1.17.4 Extensive market research about the South African construction industry across
+the board and the segmentation thereof has to be conducted to ensure that Aggregated
+Aggregates (CSMS) uses competitive rates and cost models and other derivatives to
+ensure users get the best quotes before financing.
+   1.18 Reviews & Ratings:
+   1.18.1 The reviews and ratings system has to be implemented in a way that resembles
+   the function of social media platforms.
+
+   1.18.2 For ratings, instead of stars, the system has to use hearts as reactions similar to
+   X.
+
+   1.18.3 For reviews, the structure of the reviews should be in the form of social media
+   comments.
+
+   1.18.4 The rules are simple: all those with an account can rate and review and only
+   those with an approved credit purchase record can leave a review; this will ensure that
+   reviews are authentic and only based on real purchase experience and actual delivery
+   of products.
+
+   1.19 Social Media Sign-in/Authentication:
+   1.19.1 The platform has to feature more sign-up options beyond email, these include X,
+   Facebook, Gmail, & Microsoft.
+
+2.​ Technologies
+    2.1 The system has to be based on a stack of Astro + Cloudflare Workers + Hono:
+    Frontend
+        ●​ Astro
+        ●​ Tailwind CSS
+        ●​ Alpine.js (or HTMX)
+
+   Backend
+      ●​ Cloudflare Workers
+
+   Database
+      ●​ Cloudflare D1
+
+   Storage
+      ●​ Cloudflare R2
+
+   Authentication
+      ●​ Supabase Auth
+
+   Search
+      ●​ Typesense (self-host) or Cloudflare-native search
+
+   Payments / Financing
+      ●​ Nedbank Loans API
+   Analytics
+      ●​ Cloudflare Analytics
+      ●​ Microsoft Clarity
+
+   CRM
+     ●​ To be custom developed.
+
+   API
+      ●​ Hono
+
+3.​ Integration:
+    3.1 The CSMS system and website has to be integrated with the corporate landing
+    website and the e-commerce website.
+
+   3.2 Therefore all data or updates in policy across Aggregated Aggregates, has to reflect
+   across all platforms, therefore APIs and data sharing mechanisms have to be developed
+   to ensure common data or information across all platforms.
+
+   3.3 Therefore - features, core design aesthetics have to be shared across the board.
+
+4.​ Business Model & Logic
+    4.1 The architectural design, technology stack and overall functionality should mirror
+    exactly how the CSMS system has been envisioned; furthermore, the overall business
+    model and operations of Aggregated Aggregates has to be reflected and enhanced by
+    the business model and logic of the application.
+
+   4.2 As contemplated in our documentation on About Us on the corporate landing
+   website, Aggregated Aggregates operates a digital e-commerce building materials and
+   services platform that will compete with the likes of Buco, Cashbuild, Built-it, Leroy
+   Merlin without physical storefronts.
+
+   4.3 Henceforth, the business logic has to be implemented without deviation from what
+   the CSMS Application is about.
+
+   4.4 Therefore the set of backend rules and workflows that govern how pricing, inventory,
+   orders, cart, checkout and user permissions should be similar to the core e-commerce
+   platform, with a higher level set of rules that will govern the unique system designed for
+   credit and how the CSMS website is designed.
+
+5.​ Partner Bank
+    5.1 The partner bank as contemplated will be Nedbank, therefore the service will be
+    powered by Nedbank.
+   5.2 Therefore users / clients have to readily see that Nedbank is the institution that will
+   undertake the formal assessment process and the subsequent issuing of credit with
+   Aggregated Aggregates, the orchestration platform.
+
+6.​ Sales Process
+    6.1 The sales process as defined will be different from a standard e-commerce store with
+    a checkout flow and a cart.
+
+   6.2 The CSMS will be different, the cart and checkout will be different as the purchases
+   will be financed by Nedbank and the overall sales process will be primarily about larger
+   purchases for whole projects such as roofing, bathrooms, renovations, paving,
+   structural walls / masonry, furniture and appliances; therefore the sales process has
+   to promote/recommend bundles.
+
+   6.3 The system should not readily dictate to the user how much they should spend;
+   however, the majority of deals should start from R30 000 as the credit facility offered by
+   Nedbank offers credit purchases amounting to R400 000.
+
+   6.4 Therefore the overall objective should not be to tie up shoppers to long term debt;
+   however, since the storefront has various payment methods powered by BNPLs and
+   other modern consumer centric payment methods, it will be better suited for standard
+   and smaller deals.
+
+   6.5 The sales process should be paired with an affordability calculator that should
+   showcase to customers how much they will pay per month as a guideline based on the
+   repayment timelines and terms and conditions offered by Nedbank. This will ensure that
+   before clients complete their shopping and checkout affordability application, they will
+   have a realtime overview of the impending debt servicing costs.
+
+   6.6 The Checkout Button should be termed Checkout Affordability. The checkout
+   affordability should be the final frontier from the functional side of the CSMS - therefore it
+   should interface / call the Loans API from Nedbank with the system designed to
+   populate critical fields or provide all or majority of the information required by Nedbank to
+   assess the affordability of the user; therefore commencing the application process -
+   whereby success thereof; shall constitute a sale more like how the user would have paid
+   in the general e-commerce sense.
+
+   6.7 With a successful sale the user has to be notified of the success regarding their
+   application on the back of the communication of success from the Nedbank interface.
+
+   6.8 On the back of the successful sale there has to be a prompt that will give the user
+   the option to follow how we work or how we will deliver after the funds have been
+   credited into our account - even though there will be dedicated pages for this; on this
+   process the information should be showcased in a unique way such as an interactive
+   roadmap to guide the customer on how our sales team will follow on from the process
+   and how communication and their orders will be handled.
+
+7.​ Data Capturing - All forms of data capturing on the platform should be in line with
+    POPIA and other relevant laws and regulations.
+    7.1 Beyond user data; performance data, analytical data, credit application data
+    (approvals + rejection) and traffic data should be captured and fed to an internal
+    advanced smart data analysis system on the administration panel/backend for the
+    sales team and management to make use of for business decision making.
+
+
+8.​ Client Onboarding & Account Management
+    8.1 As contemplated the system will support account creation, Sign-up and Sign-in
+    based on Supabase Auth; therefore clients can create their own accounts privately
+    without requiring assistance from Aggregated Aggregates beyond basic support.
+
+   8.2 Since 99.9% of our leads come from social media, there has to be an invite system
+   based on Resend to invite clients via email to sign-up as an option.
+
+   8.3 Therefore client onboarding can happen organically through word of mouth,
+   marketing leads, sales team invite or through the website link for the CSMS system.
+
+   8.4 Through Account Management, customers should be able to manage their personal
+   details and update critical information such as delivery details.
+
+9.​ APIs
+    9.1 The architecture of the application has to be modular / monorepo and the APIs
+    designed and developed to run the application have to be secure and have to integrate
+    with critical third party APIs for optimal performance.
+
+10.​Critical Problems Solved
+    10.1 The CSMS system will solve various problems for Aggregated Aggregates and the
+    BESBPO GROUP as a whole; henceforth, the platform will resolve key issues such as
+    trust, reliability, social media derived sales, poor leads, revenue growth issues,
+    expansion issues, localisation issues and prevent fraud.
+
+   10.2 Therefore this system will work hand in hand will the core systems that underpin
+   Aggregated Aggregates (Core E-commerce, CSMS Platform, Corporate Landing
+   Platform & other components) to make sure that we build instant trust and walk the
+   entire process from quotation - financing - purchasing - delivery; this process is often
+   hindered by safety concerns and the inability to exchange money with online
+   businesses within the South African digital commercial landscape.
+   10.3 Having an application built around a major institution such as Nedbank with the
+   ability to scale across South Africa and with a reputation for professionalism, reliability
+   and the capacity to finance major projects; clients will have the peace of mind in terms of
+   having minimal to no doubt about whether we can deliver on our claims.
+
+11.​Structure & Content
+    11.1 As contemplated the structural system has to be modelled after social media
+    platforms with Pinterest the predominant platform the system has to be modelled after.
+
+   11.2 However, despite the user experience similar to social media platforms; the design
+   has to be fit for purpose, carry similar aesthetics as the other components of Aggregated
+   Aggregates; with the design to support a more intuitive user experience.
+
+   11.3 Furthermore, the system and design structure has to incorporate common website /
+   sales platform common sections such as the header section + an interactive hero slider
+   to showcase how we work, our products and services.
+
+   11.4 As contemplated, the CSMS has to feature merchandising sections that will make
+   the user experience pleasant with the search function / section readily available for
+   clients; the timeline/storefront has to feature unique sections that will balance sales in
+   credit, product discovery, services, group services and what the CSMS is about.
+
+   11.5 The content structure has to be modelled on a card based system + chat bubbles
+   for content.
+
+   11.6 The footer just like standard e-commerce websites similar to the core storefront has
+   to be extensive with all the mandatory and page links applied; however, it should be
+   collapsible by default, therefore it should remain hidden.
+
+   11.7 The content structure has to be developed for Desktop and Mobile, and large
+   screens such as TVs, therefore it has to be scalable even for smart glasses and other
+   unique devices such as the iPhone Duo (foldables).
+
+
+12.​AI Integration
+    12.1 The system will need an advanced agents orchestration model to ensure that all
+    critical AI applications and automated functions are carried out.
+
+   12.2 There has to be a cost effective system custom designed for the application and the
+   requirements of the platform.
+
+   12.3 There has to be a system aware, products aware and context aware bot, a
+   shopping bot based on a custom designed system based on automation as opposed to
+   an LLM API or subscription.
+13.​Sales Management
+    13.1 The sales on the platform regarding all orders including both approved and declined
+    should be accessible on the backend administration panel controlled by the sales team.
+
+   13.2 As Nedbank will be the primary engine for the financing of deals or the lack thereof;
+   the results pertaining to the outcomes and the value of the deals should be tracked by
+   the sales team for internal and strategic purposes.
+
+14.​Products & Placement
+    14.1 The products will be placed differently from the core e-commerce platform
+    (storefront) in this regard, the placement of products will follow a Product Class Model.
+
+   14.2 The product class model will showcase the headline product image as a type or
+   class as a headline representation of similar products; therefore the actual products will
+   be named and won't have a dedicated image apart from the class derivative; however,
+   will feature technical specifications as opposed to a fully fledged product page found on
+   the storefront.
+
+   14.3 This will enable a more streamlined product browsing experience that will align with
+   the core logic of the system or application to be about getting the right products financed
+   whereby the user would have been briefed about by the sales team or having seen them
+   on the core storefront.
+
+   14.4 Therefore products should appear more like text cards or comments like on a social
+   media post or predicative search results.
+
+   14.5 Shoppers should be able to share the products to their social media platforms;
+   therefore buttons such as share on WhatsApp, Facebook, X and Instagram should be
+   available.
+
+   14.6 Despite the unique structure and placement of products, all the products should
+   have pricing data; henceforth, therefore the add to quote option should not be the default
+   model in this regard.
+
+   14.7 All the 10 000+ products should be accessible on the platform, therefore the CSMS
+   Platform should feature the same catalogue as the one from the core storefront.
+
+   14.7.1 Therefore the catalogue should be syndicated to ensure that critical common
+   details remain similar across all frontends of the Aggregated Aggregates E-commerce
+   Platform.
+14.7.2 However the placement of products on the CSMS platform will be different as
+contemplated, therefore despite the bundles, combos & full suite projects, this
+platform has to feature headline products or products that are mostly in demand.
+
+14.7.3 Therefore, there has to be a mechanism that will group the most in demand or
+best selling online building materials and related products, the system has to split the
+core building materials, decor & furniture, appliances & electronics.
+
+14.7.4 Since the core e-commerce platform is still under development and yet to record
+sales with demand factored by the sales experience of the founder; the placement of
+such products should be based on extensive research obtained from leading research
+institutions such as Stats SA, Leading Academic Institutions, Research Firms, Sales
+Data From JSE listed companies such as Cashbuild & Afrimat, credible newspaper
+articles, & other quality sources.
+
+14.7.5 This data will be instrumental in terms of how products are positioned and how
+combos, bundles and full suite projects are structured.
+
+14.7.6 As per the founder, one of the core products that are highly in demand or those
+that respond very well to customer enquiries from ad placements or social media posts,
+include but not limited to: IBR Roofing Sheets, Structural Roofing Timber,
+Reinforcing Steel, Clay Stock Bricks, Cement Stock Bricks, Pavers, Cement,
+Aggregates, Ready-mix Concrete, Face Bricks, Semi Face Bricks, Concrete
+Roofing Tiles, Aluminium Windows + Doors.
+
+14.7.7 Therefore a research led approach will make sure that the structure is more
+inviting and aligned with the immediate expectations of customers - therefore driving
+expectations.
+
+14.7.8 The overall sales experience or placement of the products should be based on 3
+primary pillars (smart tracking algorithm, research data & sales data from the
+CSMS + Core Storefront.
+
+14.7.9 Henceforth, this will be an incremental experience that will change with time as
+the algorithm learns more from users regarding their preferences across the entire
+platform and individuals based on what they are searching for, viewing, sharing and their
+interaction on the Sales Timeline.
+
+14.7.9 The research data will be instrumental in terms of the default or first generation
+placement of products across the major designations (Building Materials, Decor &
+Furniture, Energy, Appliances & Electronics) which will anchor the 35+ Departments,
+125+ Categories & hundreds of subcategories as per the structure of the overall
+sales platform across the board.
+14.7.10 Therefore since some of these major designations are new as the company
+primarily started with Aggregates and expanded to encompass the entire building
+materials product arsenal to compete directly with the likes of Built-it, Buco,
+Cashbuild and Builders, and taking a further step based on the expansion and
+innovations of hardware giants such as Builders to incorporate home appliances into
+their sales pipeline; the company has expanded to include Furniture + Decor, Home
+Appliances and then Electronics which are an obvious next step and logically related
+to appliances; furthermore, energy has earned its unique major designation as it
+encompasses (solar panels, ups, inverters, batteries, accessories, generators, &
+fuel).
+
+14.7.11 Henceforth, market intelligence should influence how the headline products are
+curated and placed to ensure that despite having over 10 000+ unique products as a
+blended catalogue encompassing unique SKU and unique product families;
+shoppers should find it easy to focus mainly on what they want.
+
+14.7.12 Despite the strength of the overall retail industry, since this is originally an online
+platform for building materials, they should take precedence in terms of the arrangement.
+
+14.7.12 To make things easier since we have 5 Major Designations (Building
+Materials, Decor + Furniture, Energy, Appliances and Electronics, different panes
+should be designed to separate the designations to follow the same Pinterest + Card
+Based + Drag & Drop Design Philosophy.
+
+14.7.13 Additional catalogues have to be developed for Electronics, & Energy as the
+core storefront planning and research documentation don't yet have these on record for
+Aggregated Aggregates.
+
+14.7.14 The 10 000+ products catalogue will be subject to change as a consequence
+of building the dedicated catalogue for Electronics and a dedicated catalogue for
+Energy even though there are a few products on record for solar products.
+
+14.7.15 These catalogues have to be as comprehensive to compete with leaders in the
+market such as Incredible, Game & Makro for Electronics and the Energy catalogue as
+it is more complex with a wide array of products, and has to be highly competitive when
+compared to industry leaders across the board.
+
+14.7.16 Therefore thousands of products have to be built up to ensure a more
+competitive catalogue expansion with at least 12 000+ products overall.
+
+14.8 Despite the catalogue being the same with the core storefront, and with the
+adjustments made as contemplated; as a consequence of convenience to make similar
+orders more expensive; the prices on the CSMS have to be 4% - 16% more expensive
+than those of the core storefront relative to Retail Walk-in Pricing.
+   14.9 The adjusted prices will boost earnings and remain competitive as the core
+   storefront prices are benchmarked against our biggest competition in terms of Buco,
+   Cashbuild, Built-it and Leroy Merlin.
+
+   14.10 Therefore the slight adjustment will make it possible for the company to capitalize
+   on the credit facility made available by Nedbank and the instant buying power of our
+   customers subject to the loan allocation / affordability. Therefore not being cash based
+   should be a business advantage for the company to maximize profits whilst staying in
+   line with the industry or not being overboard.
+
+   14.11 The difference in pricing will also set the platform apart from the main e-commerce
+   website irrespective of the design and functional changes.
+
+   14.12 Pricing data and product information will be provided in due course during the
+   development of the CSMS platform.
+
+15.​Credit Application Status Tracking
+    15.1 The system to be developed in this regard has to be in line with the API
+    documentation offered by Nedbank as the system has a fast or instant processing and
+    funding; therefore the data or API feedback regarding the processing of the application
+    should be integrated with sales and admin API data backend for transparent and
+    accurate data processing.
+
+16.​Ad System
+    16.1 Despite the system being centered around credit sales exclusively, the ad system
+    has to be designed to be comprehensive with strategically placed ads on the main
+    timeline/storefront of the CSMS, this will enhance products and brand visibility to our
+    credit shoppers.
+
+   16.2 Therefore, the ad system has to be designed to enhance online sales and product
+   discovery for Aggregated Aggregates; however, the other component or part of the ad
+   system has to generate revenue for Aggregated Aggregates whereby brands, service
+   providers, producers and other parties relevant to the services and products offered by
+   the company across the board such as the storefront which will have over 10 000+
+   products available across 1000+ suppliers, manufacturers and brands should purchase
+   ad slots on the platform.
+
+   16.3 The ad system has to be comprehensive and world-class with ads designed and
+   offered across the standard formats and models that dominate the market to ensure that
+   marketers can buy slots that are interactive and premium slots that remain stationary or
+   the same for a prolonged period of time.
+   16.4 The ad system has to play a critical role in terms of enhancing the bundles,
+   combos & full suite projects that will be financed by Nedbank making it possible for
+   clients to finish entire projects or start larger projects such as small family houses with
+   financing up to R400 000 as contemplated.
+
+   16.5 Therefore some of the ads could be centred around the completion of projects with
+   everything found under one roof such as a painting ad with paint, brushes, rollers and
+   painters all in one such as a R50 000 bundle consisting of materials, accessories,
+   utilities & labour to get the project done.
+
+   16.6 The ads have to be highly interactive, catchy with some default system based and
+   others paid for by marketers or brands as contemplated.
+
+17.​Additional Features
+    17.1 Additional logical features have to be incorporated such as products calculator,
+    affordability calculator, location detection selection, delivery coverage map and
+    various other features to complete the social e-commerce platform.
+
+18.​Additional Pages
+    17.1 In this regard, all the standard pages required for an e-commerce platform in South
+    Africa should be included such as Cookie Policy, POPIA Notice, Returns Policy,
+    Privacy Policy, PAIA manual and other structural pages should be incorporated to
+    make sure the website/platform is fully complete as per the South African E-commerce
+    Website Page Architecture document which accompany this document.
+
+   17.2 The platform should feature other standard pages such as FAQ, Contact, About,
+   Hire & Services, Trade & Projects, Partners,
+
+19.​Additional Group Company Information
+    19.1 Additional Information such as the full group name Besbpo Group (Pty) Ltd T/A
+    Aggregated Aggregates, Registration Number: 2026/490480/07.
+
+   19.2 Registered office: 2 Ncondo Place, Ridgeside Dr, Umhlanga Ridge, Durban,
+   KwaZulu-Natal, 4319
+
+   19.3 Social Media Icons for Facebook, Instagram, X, LinkedIn, TikTok, YouTube,
+   Behance, WhatsApp.
+
+   19.4 Contact Details
+   19.4.1 General Enquires: 087 265 2505.
+   19.4.2 WhatsApp: 068 367 6276.
+   19.4.3 Sales: sales@aaggregates.store
+   19.4.4 Partners & Suppliers: partners@besbpo.co.za
+   19.5 Corporate Landing Website Link: aggregated.besbpo.co.za
+   19.6 E-commerce Platform Website (Core Storefront) Link: https://aaggregates.store
+
+20.​Credit Convenience & Consultancy Fees
+    20.1 In this regard; there has to be a mechanism to grow revenue for Aggregated
+    Aggregates without becoming a credit provider nor acting like one; therefore these
+    innovations should add revenue streams for the company without overwhelming clients
+    nor breaking the law.
+
+   20.2 Therefore these fees should be about convenience, facilitation & consultation as
+   the company irrespective or whether the user finds the platform on their own via word of
+   mouth or a referral and purchases building materials, one way or the other there is
+   bound to be a form of communication and consultation between the buyer and the sales
+   team of Aggregated Aggregates by means of facilitation (through the technology
+   platform) and convenience made possible by Nedbank have to be billable.
+
+   20.3 The billing can add a 3 - 8% Facilitation Surcharge to the order value, R599
+   Default Pre / Post Consultation Fee and 1.5% Processing Fee.
+
+   20.4 Therefore a client purchasing materials on the storefront or the direct sales channel
+   to the value of R38 600 for 10 000 clay stock bricks including delivery, a client using the
+   CSMS platform for the same 10 000 clay stock bricks will pay/acquire credit valued at
+   R38 600 + 8% + R599 + 1.5% which equals ([8% of R38 600 = R3088, R38 600 +
+   R3088 + R599 = R42 287 + 1.5% (R634.30) R42 287 + R634.30 = R42921.30.)
+
+   20.5 Therefore this will ensure the platform earns system based / orchestration revenue
+   of R3088 + R599 + R634.30 = R4321.30; this will build on the applied price
+   adjustments of 4 - 16% as per [14 Products & Placement (14.8)]
+
+   20.6 The additional revenue will make the CSMS a highly valuable platform for
+   Aggregated Aggregates and will make more sense as credit based users by default
+   understand the applicable repayment terms incur additional charges throughout the loan
+   lifecycle; therefore, Aggregated Aggregates has to profit from this fact and leverage its
+   platform to earn more revenue out of the convenience of credit and the risk thereof.
+
+   20.7 The 8% facilitation surcharge will apply to all orders up to R150 000 and all
+   subsequent orders to R400 000 will have the 3% facilitation surcharge applied.
+
+
+21.​Nedbank Loans API Details:
+    21.1 This is the link for the APIs platform https://apim.nedbank.africa/find-the-right-api/
+    loans-api.html
+
+   21.2 We'll use the loans API for the loans services with loans up to R400 000 - with 6 -
+   72 months to pay.
+22.​Social Share System:
+    22.1 The Social Share System will be an innovative system that drives sales and social
+    media engagement.
+
+   22.2 To function more like how the social media model works, users can share the
+   default bundles, combo, full suite projects or products on social media whereby
+   customers sign-up and buy on credit based on the share-link the user who shared the
+   original link for every unique sign-up and order will earn Socal Volt Rewards, which will
+   act like a rewards currency in line with rewards laws and not in any contravention of the
+   law regarding online payments, crypto coins or any other technology.
+
+   22.3 This will be strictly about rewards, users can redeem to buy actual products on the
+   platform to prove the value of the social engagement model.
+
+   22.4 The rewards system will use a symbol / graphic SVR similarly to the R sign for
+   Rands, therefore a 1000 rewards will be labeled SVR1000.
+
+   22.5 The SVR model will be similar to the Referral Affiliate System (RAS) however, the
+   calculation of rewards or gains will be different, furthermore, the SVR model will be
+   platform locked-in - therefore, customers can only redeem their rewards for Purchase
+   Vouchers, the Purchase Vouchers will be another social derived purchasing model
+   different from the default credit purchase model.
+
+   22.6 For example, a client that earns R5000 in SVR’s will be entitled to buy products on
+   the platform to the actual value of R5000 such as buying a R2500 microwave and a
+   R2000 air fryer with R500 reserved for delivery.
+
+   22.7 This will be an innovative system that will reward influencer level accounts and
+   small accounts.
+
+   22.8 The rewards apportionment will be capped at 0.8% of every sale they had refereed
+   via the social share function. For example, sharing a combo worth R50 000, will yield
+   R400 in equivalent SVR’s which will be SVR3200 (R400 actual rand value) as the
+   multiple will be 8 fold for every R1 rewards value - therefore R1 = SVR8.
+
+23.​Referrals Affiliate System:
+    23.1 In this regard, unlike with the SVR model the Referrals Affiliate System (RAS)
+    model will be applicable across all the different products available on the platform
+    including services.
+
+   23.2 Therefore it will not be limited to Combos, Bundles and Full Suite Projects,
+   everything available on the platform, from the 10 000+ individual products across the
+   vast categories will be part of the RAS system.
+23.3 What should set apart the RAS model from the SVR model is that it should be
+designed to influence customers to rapidly recommend our system; therefore it will be a
+major customer acquisition engine that will generate large sales numbers going
+beyond the scope of the SVR in a sense that the overall objective is to have thousands
+of dedicated professionals who will make a living by driving sales into the platform
+through our affiliate model.
+
+23.4 Therefore this platform will borrow from the Amazon Affiliate Programme, which
+gave Amazon an edge on the market.
+
+23.5 The system will reward affiliate members 0.5% - 1.2% of the sale price for all
+products and services in actual cash in Rands as opposed to points and redeemed
+vouchers to buy on the platform.
+
+23.6 Clients / Affiliate members will be entitled to withdraw the funds into their bank
+accounts based on a controlled affiliate model at the end of each month - within 21
+working days.
+
+23.7 For example an affiliate member who successfully onboards a new customer via an
+affiliate link who makes a successful application and gets funded for products or a
+service to the value of R100 000 - the affiliate member will be entitled to R1200 as their
+share of the sale.
+
+23.8 The R1200 shall be payable on the subsequent month within 21 working days, for
+example a client (affiliate member) successfully convinces a colleague to buy on the
+platform via our credit model on the 5th of January 2027, the processing of the payment
+will be from the 1st of February 2027 to the 21st business day of February.
+
+23.8 In the event that the same affiliate member gets more clients, the system will
+recognize the payments, for example if the January earnings across different deals
+equates to R12 000 overall; the same R12 000 will be paid in full once-off on or before
+the 21st day of the subsequent month, the only cutoff for January will be on the last day,
+for February sales the same process applies all the way to March and so on.
+
+23.9 Therefore the affiliate programme has to be designed and implemented with the set
+of rules applied to ensure consistency.
+
+23.10 Security measures have to be put in place to prevent fraud or any form of data
+injection for criminal networks or hackers to try and steal on the platform without getting
+any work done.
+   23.11 The major distinction between this programme and the Social Share System is
+   that users will be more dedicated to driving sales with a financial motive rather than for
+   vouchers to buy on the platform.
+
+   23.12 Furthermore, there has to be a predefined or designed model to provide marketing
+   content or information cards that will make it easy for affiliate marketers to market our
+   platform and add their own creativity to drive sales into the platform and most importantly
+   exposure.
+
+   23.13 Stringent rules have to be developed to ensure that the affiliate programme
+   doesn't get abused by affiliate members; therefore affiliate member accounts should be
+   managed to ensure compliance with our rules and other regulatory frameworks
+   concerning financial conduct mandated by the Republic of South Africa.
+
+24.​Influencer Accounts, Follow System & Public Profiles:
+    24.1 This will be another radical system that will make Aggregated Aggregates Credit
+    Social Media Shopping Website a one of a kind globally and a pioneer in the digital e-
+    commerce age.
+
+   24.2 These features will make shopping on our platform more engaging with more
+   convenience and the added benefit of credit purchase support + influencer support and
+   more real experience from other shoppers going beyond comments.
+
+   24.3 Therefore shoppers with the aim to become influencer shoppers can turn on
+   influencer mode which will activate the Public Profile, and the Follow Functionality.
+
+   24.4 The public profile should be accessible on the Sales Timeline for interested
+   shoppers to follow their favorite accounts.
+
+   24.5 Since the company will expand its supplier database to go from 300+ to well over a
+   thousand suppliers (manufacturers, producers, queries, importers etc).
+
+   24.6 These suppliers such as those that sell more finished products such as furniture,
+   electronics, appliances, decor, permanent fixtures, etc, can create official supplier
+   accounts to provide product support, drive sales, and give the sales Timeline a more
+   meaningful impact.
+
+   24.7 These profiles will be in the form of Facebook like pages built into the platform,
+   complete with product information and other forms of support.
+
+   24.8 Rules have to be in place that no supplier circumvents the platform in any way;
+   therefore shoppers will only be allowed to shop on our platform through credit or other
+   standard means on the core storefront (aaggregates.store), which should be a button
+   away.
+25.​Sales Timeline:
+    25.1 The sales Timeline will showcase some of the trending sales or products within the
+    customer's geographical region such as the city or town.
+
+   25.2 The Sales Timeline will provide more context in terms of sales and other influencer
+   content and internal blogging posts published by our sales team.
+
+   25.3 This timeline or section of the sales storefront should facilitate engagement, sharing
+   of design, decor, and building ideas based on the products sold on the platform.
+
+26.​Services:
+    26.1 As contemplated Aggregated Aggregates offers a comprehensive number of
+    services as documented on the corporate landing website aggregated.besbpo.co.za as
+    a means to go beyond sales and enable our company to offer follow-on valuable
+    services through our specialised group divisions such as Affiliated Builders, Garlaws
+    and Finishes Construction.
+
+   26.2 Therefore there has to be a comprehensive section on the CSMS platform to
+   showcase our services from Architectural Drawings, Plumbing, Building, Finishes,
+   Demolition, Earthmoving, etc; this section has to showcase these services and their
+   associated costs to give more context for clients without having to manually enquire or
+   request a quotation.
+
+   26.3 Similar to the core storefront, these services should be readily priced with special
+   adjustments to build the pricing or request support from the sales team to build up the
+   quotation or use the manual quotation upload feature to upload final quotations
+   submitted by the Aggregated Aggregates Sales Team to enable the Quotation
+   Reading or Processing System (Computer Vision / AI / Automation) based system
+   to auto populate the application process for clients to request funding as a means to buy
+   or sign up for our services in accordance with the terms therein.
+
+   26.4 Aggregated Aggregates in its capacity or through its sister divisions under the
+   Besbpo Group, will undertake such services such as plumbing projects (Bellwether
+   SWE Plumbers), building projects (Affiliated Builders), architectural design &
+   engineering (Bellwether Architecture & Engineering) or partner or nominate other
+   third parties, whereby such parties will be local and deemed competent as per the
+   special assessment to be conducted by Aggregated Aggregates to undertake work on its
+   behalf.
+
+   26.5 Therefore services will be locked-in by default; therefore, as the funds are credited
+   directly into the Besbpo Group Bank Account, no money shall be exchanged between
+   the Besbpo Group and the client or the employer in terms of the contracting formality,
+   only the Besbpo Group, can disburse funds to pay service providers, sub contractors
+   and third parties.
+
+   26.6 Aggregated Aggregates (Besbpo Group) shall undertake all projects as the main
+   contractor or consultant or overseer on behalf of the client to ensure that clients get
+   exactly what they want or were allocated credit for. Henceforth, the documentation
+   regarding services has to be clear and in line with the construction industry standard
+   best practices and formal contracting (JBCC, GCC, NEC, FIDIC).
+
+27.​Turkey Solutions Presentation:
+    27.1 The platform offers turkey solutions, from design & engineering - financing -
+    materials - building/implementation - handover. Therefore despite this being readily
+    obvious, there has to be a dedicated section and page/pages describing the capabilities
+    of our turnkey services and how these services make us stand out from the rest in the
+    industry.
+
+   27.2 This section has to make use of custom ads, graphics and content to sell our turkey
+   services to make consumers see the value of the business model to ensure that no step
+   in the value chain is lost.
+
+   27.3 This section should function as a high level sales presentation with dedicated
+   presentation slides available for customers to have a deep dive on our services.
+
+   27.4 Apart from what we say or what we present, we have to back this up by showcasing
+   research and case studies about the challenges of having various entities with varying
+   levels of competency and professionalism undertake projects without a uniform standard
+   or management, furthermore; the research and the associated case studies should
+   breakdown the costs and risks associated with relying on unprofessional and
+   noncompliant persons and entities and how prevalent this problem is in South Africa.
+
+28.​Project Management Admin Portal
+    28.1 Regarding our services across the board, the management of projects should be
+    conducted on the platform. The management platform has to feature all the key functions
+    to manage projects from inception to handover; therefore all forms of documentation,
+    communication, progress and other technical requirements should be uploaded,
+    managed and conducted natively or directly on the platform.
+
+   28.2 Therefore the admin portal has to be highly capable and competitive with all the
+   required functions to enable our professional teams to conduct their work and
+   communicate or provide updates to clients within the system and through third party
+   communication platforms.
+
+29.​Project Management Client Portal:
+   29.1 The Project Management Client Portal should provide clients with a digital backup
+   and progress trail regarding their project. Clients should access all data including
+   financial data where warranted such as any payments made on their behalf by
+   Aggregated Aggregates (Besbpo Group) to third parties or suppliers
+
+   29.2 This platform has to function as a transparency layer and a means of native
+   communication and data sharing between Aggregated Aggregates and the client.
+
+   29.3 Clients should be able to see all phases of development and a clear roadmap and
+   how tasks are executed.
+
+   29.4 This will be a critical asset as it will showcase how funds will be used; henceforth,
+   before any work can commence, the admin team has to provide a clear breakdown of
+   information and budgeting in accordance with the contract documentation.
+
+   29.5 This portal has to work as a repository for invoices, contracts, certificates and
+   other forms of technical documentation.
+
+30.​Small Installation Works:
+    30.1 This service or model will enable Aggregated Aggregates to compete in the
+    competitive multivendor marketplace market or industry by enabling competent and
+    capable professionals & contractors to bid for small works across the country.
+
+   30.2 For example a customer buys new bathroom products such as a new toilet, basin,
+   bathtub and a shower system. The client can request installers of these products during
+   the application process; whereby the small works will not immediately fall into the scope
+   of Aggregated Aggregates or when Aggregated Aggregates decides to subcontract
+   these services.
+
+   30.3 Therefore this will be like an Uber for small works, this has to be built into the
+   services infrastructure to share resources as opposed to directly competing with the
+   direct infrastructure of the company.
+
+31.​Maintenance & Support Services
+    31.1 The maintenance and support services will build on the services model; however,
+    will provide after-sales support and continuous maintenance over a prolonged period of
+    time.
+
+   31.2 Therefore, these services can be offered on a subscription based model with
+   monthly payments or payments per services rendered over a period of time such as
+   every 3 months.
+   31.3 This will ensure that customers across the board have the added benefit that we will
+   go beyond planning - financing - materials - delivery - building - handover - we can
+   maintain & support.
+
+   31.4 Henceforth, infrastructure, products or systems that require routine maintenance
+   such as cleaning swimming pools, unblocking drains, fixing roofs, paint
+   rehabilitation, gardening & lawn care services, electrical maintenance, renewable
+   energy infrastructure maintenance and other forms of maintenance can be offered to
+   our customers through Aggregated Aggregates services and group division services
+   through divisions such as Garlaws (Lawn & Garden Care, Tree Felling, Property
+   Management) etc.
+
+32.​Settings & Preferences:
+    32.1 As a consequence of the uniqueness of the website / web application, customers
+    should have a way to manage their settings and preferences.
+
+   32.2 Therefore the settings feature or model has to be based on what is logically
+   acceptable for our customers to change on the platform on their own.
+
+   32.3 This system and model has to be based around the functions and the technical
+   depth of the web application to isolate elements that can be subject to change.
+
+   32.4 These settings and preferences should not radically change how the application
+   performs or give clients an ability to alter how we function and generate revenue;
+   henceforth, the system has to be balanced to maintain our core aesthetics whilst giving
+   clients a practical level of customization and control.
+
+33.​Localization & Turnaround Times
+    33.1 As contemplated, this model - the credit store will solve one of the core problems
+    around trust and the exchange of money online or the payment for products and
+    services in the South African e-commerce landscape; however, this does not entirely
+    entail the store / platform should not be as detailed about localization similar to the core
+    e-commerce platform.
+
+   33.2 As contemplated, the average South African consumer has a “local mindset with
+   a digital first point of contact,” in terms of enquiring about products and services;
+   therefore this section and page / pages should cover in detail that our company works
+   with a large number of local suppliers from tier 1 companies to small local producers
+   with over 300 suppliers with progress made to get over 1000+ suppliers on board.
+
+   33.3 Another critical issue this section and associated pages have to cover are
+   turnaround times. As a consequence of how the company functions across the 5 Major
+   Designations; therefore turnaround times will be subject to longer waiting periods with 2
+   - 14 days.
+   33.4 The 2 - 14 working days will give the company sufficient time to fulfill orders
+   across the board, as some products are custom manufactured with some manufacturers
+   requiring 5 - 7 days after payment reflection to manufacturer on our behalf; therefore,
+   this fact has to be sufficiently communicated to ensure that clients know what they are
+   signing up for as the immediate nature of the approval and subsequent disbursement of
+   funds by Nedbank does not immediately mean products will be delivered same day or
+   the following day nor the immediate rendering of services.
+
+34.​Distributed Local Pick-up (Qualifying Products):
+    34.1 For qualifying products such as electronics, small appliances & decor subject to
+    size and weight should be made available for local pickup across South Africa through
+    the use of services offered by Pargo or other similar service providers.
+
+   34.2 Therefore during the checkout process (Checkout Affordability) customers should
+   be provided the option to use a pickup service from one of the leading providers in South
+   Africa.
+
+   34.3 This service will improve customer experience and the overall convenience and the
+   speed of fulfilment, giving Aggregated Aggregates a legitimate physical presence
+   through a growing e-commerce industry fulfilment model.
+
+35.​Delivery Model + Coverage Map + Delivery Partners:
+    35.1 This is another critical area that has to be well executed and to work hand in hand
+    with (Localization & Turnaround Times), as this will be another critical trust badge; “is
+    my area covered, how can you deliver?”
+
+   35.2 These are some of the legitimate pressing questions from clients; henceforth, in
+   accordance with company policy the CSMS platform has to play a crucial role in easing
+   consumer fears by providing concrete proof of concept and working models to ensure
+   users can check their coverage through our coverage map.
+
+   35.3 The coverage map feature has to make use of an open source platform such as
+   openstreet maps; users should be able to search their actual towns or cities on the
+   search box and get concrete results with delivery details and a coverage map.
+
+   35.4 Similar to the core storefront, this will be a critical feature for customers.
+
+   35.5 In terms of delivery partners; the company will partner with a large array of
+   delivery partners across the country including the local fleet of our suppliers, to build a
+   sizable list of delivery partners - sufficient research has to be conducted for all the best
+   delivery partners we'll rely on across South Africa.
+
+36.​Wishlists & Advanced Notifications + Workflows
+   36.1 Wishlists or Credit Wishlists, these have to behave in a different manner
+   compared to default or standard wishlists. Clients should be able to add all forms of
+   fundable products and services, with a credit assessment feature and a roadmap model
+   that can showcase what they can afford to buy based on their credit score on a
+   preliminary basis as a means of assessing affordability before the actual application.
+
+   36.2 Therefore customers who may know upfront that they cannot afford what they want
+   can generate a technical assessment over their wishlist to give them a clue about what
+   they could afford and how they can improve their odds of getting the actual goods and
+   services they want.
+
+   36.3 The functions of the wishlist and its assessment capabilities have to be stated
+   plainly that Aggregated Aggregates is not a financial services provider nor advisor and
+   that our assessments are theoretical and technical based on data at hand and that only
+   Nedbank can assess formally customer affordability.
+
+   36.4 As contemplated the system or platform to be used for transactional emails is
+   Resend, therefore this system has to manage all forms of automated emails; therefore
+   the notifications system has to be a hybrid with in-store notifications subject to the user
+   preferences regarding notifications on their device / browser and transactional emails.
+
+   36.5 The transactional emails have to notify users about the status of their application
+   after Checkout Affordability, Order Confirmation, Confirmation of Payment,
+   Delivery Information, Tracking Updates and other notifications.
+
+   36.6 Therefore, despite the application / website being different, the sales and after sales
+   process in terms of emails has to behave the same as traditional e-commerce platforms,
+   as these emails will contain critical information that users will require.
+
+   36.7 Despite applying for credit on our platform through the Nedbank Loans API, the
+   repayment of the loan and the financial terms therein are between the client and
+   Nedbank and not Aggregated Aggregates; therefore, upon every successful
+   transactional / sale another email has to be generated by the platform and sent to the
+   customer notifying that Aggregated Aggregates will not be involved directly in terms of
+   the loan repayment; with our mandate solely on the delivery of goods and the rendering
+   of services as per the terms of the invoice or any pertinent special terms and conditions
+   or contracting.
+
+37.​Quote & Direct Cash Payment (Fallback)
+    37.1 This will be our fallback in store payment mechanism, it will not rival the default
+    credit payment method; however, it must be used as a prompt or an option for the
+    customer to pay in cash / EFT as the consequence of being rejected as opposed to
+    having the credit application rejection being the final step.
+   37.1 Therefore, the system has to prompt the user as to whether they have the entire
+   funds to pay or would want an adjustment for another application or to scale for a cash
+   sale.
+
+   37.2 In the event that the user opts for a cash sale, the system has to generate a cash
+   invoice the user can use to pay via their banking app.
+
+   37.3 Henceforth, the cash invoice has to be different from the default invoice used for
+   credit applications; the cash invoice has to feature the banking details of the company.
+
+   37.4 There has to be a well developed invoicing system with the capacity to generate
+   invoices without human oversight.
+
+38.​Real Time in Store Communication
+    38.1 The real time store communication will be a hybrid human + agent orchestration,
+    our sales teams will work band in hand with agents to provide support; this system has
+    to be built on the Chat Bot for sales support and the product comments or instant
+    messaging infrastructure.
+
+   38.2 The communication should feature advanced notifications to notify shoppers
+   regarding any formal response from one of our sales team members or agents.
+
+39.​Closing:
+    39.1 On the assessment of the design and development requirements and the overall
+    architecture for the application, additional software, packages, systems and libraries
+    have to be considered and implemented to supplement the core technology stack.
+
+   39.1.1 This will not be a direct conflict with the original development stack; however, it
+   will be in recognition that the system will need a large set of technologies, tools and
+   packages to function at the highest level.
+
+   39.2 The development of the system will use the modern Human in the Loop Agentic
+   Development (HITLAD), therefore, there has to be a comprehensive set of Agentic
+   Rules and Standard Best Practices.
+
+   39.3 There has to be an estimate of the number of files to be created and the number of
+   lines of code to showcase the technical requirements of the platform.
+
+   39.4 Security has to be built-in and not regarded as an afterthought or after the system
+   has been developed.
+
+   39.5 The system in phase one development will require a massive system and
+   architecture design document, design system model, scaffolding, wireframes/mockups,
+   file structure design, complementary roadmap documents, CI/CD directives, PR, commit
+& merger rules, and all other fundamental rules, documents, files, graphics, stock
+images, to start the foundational development.
+
+39.6 From the foundational development to the final working version, there has to be
+clearly defined tasks and supplementary documentation to showcase how the
+development of the web application will be undertaken.
+
+39.7 All forms of documentation have to be well defined and highly comprehensive for
+the Agentic + Human Approval System to be developed as the core model for the
+development of the application.
+
+39.8 Everything based on the development roadmap has to be linear where possible
+with everything based on Phases - Waves - Tasks to manage the overall workflow.
+
+39.9 Every completed task a count of LoC and files has to be conducted with a
+cumulative count produced for every wave of development.
+
+39.10 Effective version control has to be implemented to ensure proper management of
+the application, to make it easy to track developmental changes across the lifecycle of
+the application.
+
+39.11 The backend cost effective system has to be highly modular to ensure that the
+development costs remain efficient if not at a cost at all, with usage, scaling and
+adoption the main contributors for any billing or adoption of additional systems or
+computing power.
+
+39.12 Where sufficient a backend framework can be nominated for the application as the
+majority of projects under the parent company Besbpo Group use NestJS, the solution
+to be adopted has to be compatible with Cloudflare Workers
+
+39.13 A Dokploy + Oracle Cloud system should be on standby or a Coolify on AWS
+whereby the default measures to implement a more efficient and cost effective system
+with Astro + Cloudflare Workers + Hono + Additional Platforms or services proves
+to be ineffective. This has to be the last resort or a workaround has to be established to
+complement the default development stack.
+
+
+39.14 The application by default has to make use of leading open source software for a
+system agnostic architecture to reduce reliance on proprietary software; therefore all
+software selected for various tasks and purposes has to be from open source platforms
+with the preference for self-hosting.
+39.15 The application has to feature all the standard systems such as analytics,
+accounting, crm, etc; however, non core functions should be separated via APIs from the
+core application infrastructure.
+
+39.16 The system has to feature extensive testing code to make sure just about all
+functions are subject to tests to minimize or reduce entirely application errors at run time.
+
+39.16 For every completed phase the development agent has to conduct an extensive
+development audit of the code (application source code + tests) and the interpretation of
+instructions / manuals / wireframes / markdown documents and any other documentation
+including third-party documentation of APIs, best practices where applicable;
+Furthermore, the development agent has to check the version control, commits, PRs,
+human approval labels and merges on GitHub for any possible deviations, errors or
+missed steps or any missing steps before proceeding to the next phase.
+
+39.17 Whereby there could be limitations with Cloudflare Workers, a workaround has to
+be established to architect a Render, Railway, Dokploy level system around it without
+reliance on these major platform; however, finding effective ways to optimize everything
+to deliver a highly advanced system agnostic backend powered by micro services and
+APIs.
+
+39.18 The Zip file which contains the Copilot + Manus Early Stage Blueprint /
+Interpretation of the CSMS platform through the prototype also covers a Blockchain
+System for records transparency. This system should not be built in this first version as it
+will add unwarranted costs. Therefore it will form part of late state features and
+development for improvement and study of the performance of the first version of the
+web application.
+
+39.19 The website has to feature all the required features of a standard e-commerce
+website even those not mentioned in this blueprint / instructions document; everything
+that will be sufficient has to be considered to ensure that the platform is complete and
+competitive; however, such features have to work in line with our overall business model
+and design architecture.
+
+39.20 The store has to feature a link for the corporate landing website which in turn has
+the link for the core e-commerce website. This will make it easy for customers to access
+our corporate website and learn more about our company and have access to Cash,
+EFT, BNPL, Credit Card, Instant EFT and other forms of payment methods available
+through the core e-commerce platform / website.
+
+39.21 The terms used interchangeably client, user, customer, shopper mean the same
+thing, a person acquiring credit to purchase on the platform or one that aims to
+select products to check whether they can afford the credit to purchase goods and
+services on the platform.
+

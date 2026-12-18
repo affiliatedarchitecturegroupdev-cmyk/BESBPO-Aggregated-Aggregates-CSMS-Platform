@@ -1,0 +1,87 @@
+id,status,started_at,completed_at,pr,actual_files,actual_loc,notes
+FND-001,done,,2026-12-18,,,,"Monorepo, workspaces, biome, CI-ready scripts"
+FND-002,in_progress,,,,,,Local wrangler config; dev/staging/prod projects not created yet
+FND-003,done,,2026-12-18,,,,"Migrations 0001-0002, idempotent seeds, db:reset script"
+FND-004,in_progress,,,,,,Zod schemas in packages/shared; not generated from openapi.yaml
+FND-005,done,,2026-12-18,,,,packages/design-tokens with Tailwind preset
+FND-006,done,,2026-12-18,,,,Request-id structured logging in apps/api
+FND-007,todo,,,,,,No Playwright harness yet
+FND-008,done,,2026-12-18,,,,"app_settings table, admin settings API and console form"
+CAT-001,done,,2026-12-18,,,,"Products/classes API, department filter, search, specs"
+CAT-002,in_progress,,,,,,LIKE search only; typo tolerance pending
+CAT-003,todo,,,,,,Imagery policy pending owner assets
+CAT-004,in_progress,,,,,,product_specs table and API; R2 datasheets pending
+CAT-005,todo,,,,,,Merchandising rules engine pending
+WEB-001,done,,2026-12-18,,,,"Feed shell, header, bottom nav, cart strip"
+WEB-002,done,,2026-12-18,,,,Product card with indicative monthly estimate
+WEB-003,done,,2026-12-18,,,,Specs sheet with spec rows and add form
+WEB-004,in_progress,,,,,,Marketing rail and bundles; full rails pending
+WEB-005,done,,2026-12-18,,,,Ecosystem footer with five platforms
+WEB-006,in_progress,,,,,,Chat bubble opens a static panel; WhatsApp assistant pending
+WEB-007,done,,2026-12-18,,,,Coverage checker with nine towns
+WEB-008,in_progress,,,,,,English full; isiZulu and Afrikaans hero only
+WEB-009,todo,,,,,,Accessibility audit not run yet
+PAC-001,done,,2026-12-18,,,,Cart cookie with quantity and labour mode
+PAC-002,done,,2026-12-18,,,,Server-side quote pricing through fee engine
+PAC-003,in_progress,,,,,,Bundle recipes; QS completeness tiers pending
+PAC-004,todo,,,,,,Price lock and expiry job pending
+PAC-005,todo,,,,,,Wishlist and cash invoice PDF pending
+TPL-001,in_progress,,,,,,Templates listed and validated read-only; builder pending
+TPL-002,todo,,,,,,Turnkey flow pending
+AUTH-001,in_progress,,,,,,Email-only signed session; Supabase Auth pending
+AUTH-002,todo,,,,,,Console demo role picker only; 2FA pending
+AUTH-003,done,,2026-12-18,,,,Role middleware and action permissions in API
+ACC-001,in_progress,,,,,,Account home and order list; profile editing pending
+CHK-001,done,,2026-12-18,,,,"Contact, delivery, offers and review steps"
+CHK-002,done,,2026-12-18,,,,Offers screen shows all terms 6-72 months
+CHK-003,done,,2026-12-18,,,,Accept screen with insurance consent
+CHK-004,in_progress,,,,,,Approved and placed screens; decline/failure screens pending
+LND-001,done,,2026-12-18,,,,LenderPort types and money guard
+LND-002,in_progress,,,,,,Mock lender wired through API; extra scenarios pending
+LND-003,blocked,,,,,,Nedbank sandbox contract and OAuth2 credentials outstanding (fail-closed placeholder)
+LND-004,todo,,,,,,Portal-link adapter pending sandbox
+LND-005,todo,,,,,,Polling and hourly reconciliation pending
+ORD-001,done,,2026-12-18,,,,Order creation with ownership and quote checks
+ORD-002,in_progress,,,,,,Order page timeline; email and WhatsApp notifications pending
+ORD-003,in_progress,,,,,,Cancellation and estimate calculator; policy draft
+ORD-004,in_progress,,,,,,Delivery method and coverage table; partner selection pending
+SUP-001,in_progress,,,,,,Seeded sample suppliers; onboarding flow pending
+SUP-002,in_progress,,,,,,Supplier orders recorded in console; email channel pending
+SUP-003,done,,2026-12-18,,,,Prepare and approve payments with two-person rule
+SUP-004,todo,,,,,,Official supplier pages pending
+CON-001,done,,2026-12-18,,,,Console shell with staff session and nav
+CON-002,done,,2026-12-18,,,,Applications queue
+CON-003,done,,2026-12-18,,,,Funds received restricted to manager and management
+CON-004,todo,,,,,,Invoice import pending
+CON-005,in_progress,,,,,,Templates and suppliers read-only views
+CON-006,done,,2026-12-18,,,,"Reports from order, loan and payment tables"
+CON-007,done,,2026-12-18,,,,Settings list and management-only update
+CRT-001,todo,,,,,,Creator profiles pending
+CRT-002,todo,,,,,,Statements and payouts pending
+NTF-001,todo,,,,,,Resend templates pending
+NTF-002,todo,,,,,,WhatsApp Business approval pending
+LEG-001,in_progress,,,,,,Four draft legal pages of fifteen; attorney review required
+LEG-002,todo,,,,,,Cookie consent pending
+LEG-003,todo,,,,,,Retention jobs pending
+ERR-001,in_progress,,,,,,404 and error envelope; remaining status pages pending
+SUP-005,in_progress,,,,,,Support page; WhatsApp number pending approval
+SEC-001,in_progress,,,,,,"Auth, audit, no-secret storage; rate limits and CSP pending"
+SEC-002,todo,,,,,,Penetration test pending
+QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
+QA-002,todo,,,,,,No Playwright journeys yet
+QA-003,todo,,,,,,Load test pending
+OPS-001,todo,,,,,,Runbooks pending
+GRW-001,todo,,,,,,Reviews and ratings pending
+GRW-002,todo,,,,,,Compare products pending
+GRW-003,todo,,,,,,Loyalty and vouchers pending
+GRW-004,todo,,,,,,Returns self-service pending
+GRW-005,todo,,,,,,Sponsored cards moderation pending
+GRW-006,in_progress,,,,,,Order lookup page; guest access needs API support
+GRW-007,todo,,,,,,Case studies pending consent
+GRW-008,todo,,,,,,Direct Desk integration documents pending
+GRW-009,todo,,,,,,Cash on Delivery and Escrow handoff pending
+ENT-001,todo,,,,,,Marketplace seller dashboard pending
+ENT-002,todo,,,,,,Second lender pending
+ENT-003,todo,,,,,,Wholesale flows pending
+ENT-004,todo,,,,,,Advanced analytics pending
+ENT-005,todo,,,,,,PWA and native shells pending

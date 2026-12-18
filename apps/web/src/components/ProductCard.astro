@@ -1,0 +1,37 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import { cardPrice, type Product } from "../lib/catalogue.ts";
+
+interface Props {
+  product: Product;
+  sponsored?: boolean;
+}
+const { product, sponsored = false } = Astro.props;
+const price = cardPrice(product);
+---
+<article class="card overflow-hidden">
+  {sponsored && <p class="border-b border-line px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-slate">Sponsored</p>}
+  <div class="grid h-[120px] place-items-center bg-limestone text-center text-[11px] text-slate" aria-hidden="true">
+    Image: {product.name}
+  </div>
+  <div class="space-y-2 p-3.5">
+    <span class="chip">{product.className.toUpperCase()}</span>
+    <h3 class="font-display text-[19px] leading-6">{product.name}</h3>
+    <p class="small">
+      {product.spec ?? product.className} · per {product.unit}
+    </p>
+    <p>
+      <span class="money text-[17px]">{formatRand(price.totalCents)}</span>
+      <span class="small"> financed · from {formatRand(price.monthlyCents)} / month*</span>
+    </p>
+    <div class="flex gap-2">
+      <a href={`/?p=${product.id}#specs`} class="btn-ghost flex-1 text-sm">Specs and details</a>
+      <form method="post" action="/api/cart/add" class="flex-1">
+        <input type="hidden" name="productId" value={product.id} />
+        <input type="hidden" name="quantity" value={Math.max(1, product.step)} />
+        <input type="hidden" name="labour" value="1" />
+        <button type="submit" class="btn-seam w-full text-sm" aria-label={`Add ${product.name} to cart`}>Add</button>
+      </form>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,126 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, priceCart, readCart } from "../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const priced = await priceCart(cart);
+const b = priced.breakdown;
+const belowMinimum = b.limit === "below_minimum";
+const rows = [
+  { label: "Materials", value: b.materialsCents },
+  { label: "Labour (35% of materials)", value: b.labourCents },
+  { label: `Project surcharge (${b.surchargeEffectivePercent}%)`, value: b.surchargeCents },
+  { label: "Consultation fee", value: b.consultationFeeCents },
+  { label: "Orchestration fee (1.5%)", value: b.orchestrationFeeCents },
+];
+---
+<Base title="Your cart — Aggregated Aggregates Credit">
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Your project cart</h1>
+    <p class="small mt-1">Every price below is calculated on the server by the fee engine. The browser only displays it.</p>
+
+    {
+      priced.offline && (
+        <p class="mt-3 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm" role="status">
+          Pricing API is offline. These totals use the sample catalogue and the same fee engine; the order can only be placed when the API is running.
+        </p>
+      )
+    }
+
+    {
+      cart.length === 0 ? (
+        <div class="card mt-5 p-5">
+          <p class="font-display text-lg">Nothing here yet.</p>
+          <p class="small mt-1">Add products from the feed, or start from a project bundle.</p>
+          <div class="mt-4 flex gap-2">
+            <a href="/" class="btn-seam">Browse the feed</a>
+            <a href="/projects" class="btn-ghost">Project bundles</a>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ul class="mt-4 space-y-2">
+            {priced.lines.map((line) => (
+              <li class="card p-3.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="font-semibold">{line.name}</p>
+                    <p class="small">
+                      {formatRand(line.unitPriceCents)} per {line.unit} · {line.quantity} {line.unit}
+                      {line.labourInLoan ? ' · labour in loan' : ' · materials only'}
+                    </p>
+                  </div>
+                  <p class="money whitespace-nowrap">{formatRand(line.lineCents)}</p>
+                </div>
+                <div class="mt-2 flex flex-wrap items-end gap-2">
+                  <form method="post" action="/api/cart/update" class="flex items-end gap-2">
+                    <input type="hidden" name="productId" value={line.productId} />
+                    <label class="label" for={`q-${line.productId}`}>Quantity
+                      <input id={`q-${line.productId}`} name="quantity" type="number" min="0" max="10000" value={line.quantity} class="field mt-1 w-28" />
+                    </label>
+                    <button type="submit" class="btn-ghost text-sm">Update</button>
+                  </form>
+                  <form method="post" action="/api/cart/remove">
+                    <input type="hidden" name="productId" value={line.productId} />
+                    <button type="submit" class="btn-ghost border-bad/50 text-sm text-bad">Remove</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <section class="card mt-4 p-4" aria-labelledby="totals">
+            <h2 id="totals" class="font-display text-lg">What this costs</h2>
+            <dl class="mt-3 divide-y divide-line">
+              {rows.map((row) => (
+                <div class="flex justify-between gap-4 py-2">
+                  <dt class="small">{row.label}</dt>
+                  <dd class="mono">{formatRand(row.value)}</dd>
+                </div>
+              ))}
+              <div class="flex justify-between gap-4 py-3">
+                <dt class="font-semibold">Financed total</dt>
+                <dd class="money text-lg">{formatRand(b.totalCents)}</dd>
+              </div>
+            </dl>
+            <p class="mt-1 text-sm">
+              From <span class="money">{formatRand(priced.monthlyCents)}</span> / month* over 48 months at 14.75%. All terms are shown at checkout.
+            </p>
+            <p class="small mt-2">*Indicative only. Nedbank sets the rate, fees and term in its offer.</p>
+            {belowMinimum && (
+              <p class="mt-3 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm">
+                Nedbank finances R30 000 to R400 000. Add {formatRand(3_000_000 - b.totalCents)} more to reach the minimum.
+              </p>
+            )}
+            {b.limit === 'above_maximum' && (
+              <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm">The maximum Nedbank finances is R400 000. Reduce the cart to continue.</p>
+            )}
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a href="/" class="btn-ghost">Keep shopping</a>
+              <a
+                href="/checkout"
+                class:list={['btn-cta flex-1', b.limit !== 'ok' ? 'pointer-events-none opacity-50' : '']}
+                aria-disabled={b.limit !== 'ok'}
+              >
+                Checkout affordability
+              </a>
+            </div>
+            <form method="post" action="/api/cart/clear" class="mt-3">
+              <button type="submit" class="text-sm text-slate underline">Empty the cart</button>
+            </form>
+          </section>
+        </>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -1,0 +1,152 @@
+{
+  "at": "2026-12-18T06:53:43.823Z",
+  "label": "P0-P1 storefront, checkout, console, tracking",
+  "commit": "537f29c",
+  "branch": "main",
+  "totals": {
+    "files": 163,
+    "lines": 8911
+  },
+  "byArea": {
+    "API": {
+      "files": 21,
+      "lines": 1533,
+      "byExt": {
+        ".json": {
+          "files": 2,
+          "lines": 37
+        },
+        ".ts": {
+          "files": 18,
+          "lines": 1476
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 50,
+      "lines": 2591,
+      "byExt": {
+        ".mjs": {
+          "files": 1,
+          "lines": 10
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".astro": {
+          "files": 31,
+          "lines": 1815
+        },
+        ".ts": {
+          "files": 13,
+          "lines": 632
+        },
+        ".js": {
+          "files": 1,
+          "lines": 8
+        },
+        ".css": {
+          "files": 1,
+          "lines": 87
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 23,
+      "lines": 1117,
+      "byExt": {
+        ".mjs": {
+          "files": 1,
+          "lines": 10
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".ts": {
+          "files": 7,
+          "lines": 122
+        },
+        ".astro": {
+          "files": 11,
+          "lines": 895
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 29,
+      "lines": 1542,
+      "byExt": {
+        ".sql": {
+          "files": 4,
+          "lines": 355
+        },
+        ".json": {
+          "files": 12,
+          "lines": 408
+        },
+        ".ts": {
+          "files": 11,
+          "lines": 773
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 4
+        },
+        ".css": {
+          "files": 1,
+          "lines": 2
+        }
+      }
+    },
+    "Tools": {
+      "files": 9,
+      "lines": 510,
+      "byExt": {
+        ".mjs": {
+          "files": 7,
+          "lines": 355
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "Docs": {
+      "files": 31,
+      "lines": 1618,
+      "byExt": {
+        ".md": {
+          "files": 27,
+          "lines": 1275
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 310
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 33
+        }
+      }
+    }
+  }
+}

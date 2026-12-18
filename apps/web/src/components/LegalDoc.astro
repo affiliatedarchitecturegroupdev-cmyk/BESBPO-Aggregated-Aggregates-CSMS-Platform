@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+import type { LegalDoc } from "../lib/legal.ts";
+import BottomNav from "./BottomNav.astro";
+import ChatBubble from "./ChatBubble.astro";
+import EcosystemFooter from "./EcosystemFooter.astro";
+import Header from "./Header.astro";
+
+interface Props {
+  doc: LegalDoc;
+}
+const { doc } = Astro.props;
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base title={`${doc.title} — Aggregated Aggregates Credit`} noindex>
+  <Header cartCount={count} />
+  <main id="main" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{doc.title}</h1>
+    <p class="small mt-1">Last updated {doc.updated}</p>
+    <p class="mt-3 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm">{doc.intro}</p>
+    {
+      doc.sections.map((section) => (
+        <section class="mt-5">
+          <h2 class="font-display text-lg">{section.heading}</h2>
+          {section.body.map((paragraph) => (
+            <p class="mt-2 text-sm leading-6">{paragraph}</p>
+          ))}
+        </section>
+      ))
+    }
+    <p class="small mt-6">
+      Questions about this document? <a href="/support" class="underline">Contact the sales desk</a>.
+    </p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

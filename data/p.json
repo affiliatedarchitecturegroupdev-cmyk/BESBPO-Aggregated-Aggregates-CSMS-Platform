@@ -1,0 +1,1083 @@
+{
+ "tile": {
+  "n": "Floor tile 600 x 600",
+  "cls": "Floor tiles",
+  "spec": "SANS 20 · R10 slip",
+  "u": "m²",
+  "p": 189,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "adh": {
+  "n": "Tile adhesive 20 kg",
+  "cls": "Adhesives",
+  "spec": "C1 cementitious",
+  "u": "bag",
+  "p": 129,
+  "step": 1,
+  "heavy": 1
+ },
+ "grout": {
+  "n": "Tile grout 5 kg",
+  "cls": "Grout",
+  "spec": "Cement based",
+  "u": "bag",
+  "p": 79,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "spacer": {
+  "n": "Tile spacers 3 mm pack",
+  "cls": "Accessories",
+  "spec": "200 pieces",
+  "u": "pack",
+  "p": 35,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "ibr": {
+  "n": "IBR roof sheet 0.5 mm x 6 m",
+  "cls": "IBR roofing",
+  "spec": "Z275 · 686 mm cover",
+  "u": "sheet",
+  "p": 588,
+  "step": 1,
+  "heavy": 1
+ },
+ "timber": {
+  "n": "Roof purlin pine 38 x 76 x 6 m",
+  "cls": "Structural timber",
+  "spec": "SANS 1783 · S5",
+  "u": "length",
+  "p": 215,
+  "step": 1,
+  "heavy": 1
+ },
+ "screws": {
+  "n": "Roof screws 65 mm box of 100",
+  "cls": "Fasteners",
+  "spec": "Class 3 coated",
+  "u": "box",
+  "p": 189,
+  "step": 1,
+  "heavy": 0
+ },
+ "brick": {
+  "n": "Clay stock brick",
+  "cls": "Clay stock bricks",
+  "spec": "SANS 227 · 222 x 106 x 73 mm",
+  "u": "brick",
+  "p": 3.86,
+  "step": 1000,
+  "heavy": 1
+ },
+ "cement": {
+  "n": "Cement 50 kg 42.5N",
+  "cls": "Cement",
+  "spec": "SANS 50197-1 · CEM II",
+  "u": "bag",
+  "p": 105,
+  "step": 1,
+  "heavy": 1
+ },
+ "sand": {
+  "n": "Building sand",
+  "cls": "Aggregates",
+  "spec": "Washed plaster sand",
+  "u": "m³",
+  "p": 420,
+  "step": 1,
+  "heavy": 1
+ },
+ "paver": {
+  "n": "Interlocking paver 60 mm",
+  "cls": "Pavers",
+  "spec": "SANS 1058 · 60 mm · grey",
+  "u": "m²",
+  "p": 168,
+  "step": 1,
+  "heavy": 1
+ },
+ "bedsand": {
+  "n": "Paver bedding sand",
+  "cls": "Aggregates",
+  "spec": "Coarse, per m³",
+  "u": "m³",
+  "p": 380,
+  "step": 1,
+  "heavy": 1
+ },
+ "paint": {
+  "n": "PVA interior paint 20 L",
+  "cls": "Paint",
+  "spec": "Matt white",
+  "u": "tin",
+  "p": 899,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "roller": {
+  "n": "Roller and brush set",
+  "cls": "Painting accessories",
+  "spec": "Medium pile",
+  "u": "set",
+  "p": 149,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "mix": {
+  "n": "Ready-mix concrete 25 MPa",
+  "cls": "Ready-mix",
+  "spec": "SANS 1083 · 19 mm stone",
+  "u": "m³",
+  "p": 1850,
+  "step": 1,
+  "heavy": 1
+ },
+ "rebar": {
+  "n": "Reinforcing steel Y12 x 6 m",
+  "cls": "Reinforcing steel",
+  "spec": "SANS 920",
+  "u": "bar",
+  "p": 185,
+  "step": 1,
+  "heavy": 1
+ },
+ "win": {
+  "n": "Aluminium window 1200 x 1200",
+  "cls": "Aluminium windows",
+  "spec": "Powder coated",
+  "u": "unit",
+  "p": 2450,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_slab": {
+  "n": "Ready-mix concrete 25 MPa",
+  "cls": "Ready-mix",
+  "spec": "SANS 1083 · 19 mm stone",
+  "u": "m³",
+  "p": 1850,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_mesh": {
+  "n": "Reinforcing mesh Ref 193, 2.4 x 6 m",
+  "cls": "Reinforcing steel",
+  "spec": "SANS 1024 · 14.4 m² sheet",
+  "u": "sheet",
+  "p": 960,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_dpm": {
+  "n": "Damp-proof membrane 250 micron, 3 x 30 m",
+  "cls": "Membranes",
+  "spec": "SANS 952 · under slab",
+  "u": "roll",
+  "p": 780,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_y12": {
+  "n": "Reinforcing steel Y12 x 6 m (footings)",
+  "cls": "Reinforcing steel",
+  "spec": "SANS 920",
+  "u": "bar",
+  "p": 185,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_brick": {
+  "n": "Clay stock brick",
+  "cls": "Clay stock bricks",
+  "spec": "SANS 227 · 222 x 106 x 73 mm",
+  "u": "brick",
+  "p": 3.86,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_mcem": {
+  "n": "Cement 50 kg 42.5N (mortar)",
+  "cls": "Cement",
+  "spec": "SANS 50197-1 · CEM II",
+  "u": "bag",
+  "p": 105,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_msand": {
+  "n": "Building sand (mortar)",
+  "cls": "Aggregates",
+  "spec": "Washed plaster sand",
+  "u": "m³",
+  "p": 420,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_bforce": {
+  "n": "Brickforce 150 mm x 20 m roll",
+  "cls": "Masonry reinforcing",
+  "spec": "Galvanised",
+  "u": "roll",
+  "p": 165,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_lintel": {
+  "n": "Concrete lintel 1.2 m",
+  "cls": "Lintels",
+  "spec": "Prestressed",
+  "u": "unit",
+  "p": 210,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_dlintel": {
+  "n": "Steel lintel for door opening 2.7 m",
+  "cls": "Lintels",
+  "spec": "Galvanised angle",
+  "u": "unit",
+  "p": 690,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_truss": {
+  "n": "Prefabricated roof truss, 6.6 m span",
+  "cls": "Roof trusses",
+  "spec": "SANS 1783 · engineer-designed",
+  "u": "unit",
+  "p": 1650,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_purlin": {
+  "n": "Roof purlin pine 38 x 76 x 6 m",
+  "cls": "Structural timber",
+  "spec": "SANS 1783 · S5",
+  "u": "length",
+  "p": 215,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_ibr": {
+  "n": "IBR roof sheet 0.5 mm x 6 m",
+  "cls": "IBR roofing",
+  "spec": "Z275 · 686 mm cover",
+  "u": "sheet",
+  "p": 588,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_screw": {
+  "n": "Roof screws 65 mm box of 100",
+  "cls": "Fasteners",
+  "spec": "Class 3 coated",
+  "u": "box",
+  "p": 189,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_ridge": {
+  "n": "Ridge cap 0.5 mm x 2 m",
+  "cls": "Roofing accessories",
+  "spec": "Z275",
+  "u": "unit",
+  "p": 165,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_sarking": {
+  "n": "Reflective sarking roll 1.2 x 40 m",
+  "cls": "Roof insulation",
+  "spec": "Foil, class 1 reflective",
+  "u": "roll",
+  "p": 1280,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_gutter": {
+  "n": "Rainwater gutter 5.5 m",
+  "cls": "Gutters",
+  "spec": "PVC, 100 mm",
+  "u": "length",
+  "p": 255,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_dpipe": {
+  "n": "Downpipe with brackets 2.5 m",
+  "cls": "Gutters",
+  "spec": "PVC, 75 mm",
+  "u": "unit",
+  "p": 210,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_fascia": {
+  "n": "Fascia and barge board 6 m",
+  "cls": "Roof finishes",
+  "spec": "Treated pine",
+  "u": "length",
+  "p": 345,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_win": {
+  "n": "Aluminium window 1200 x 1200",
+  "cls": "Aluminium windows",
+  "spec": "Powder coated",
+  "u": "unit",
+  "p": 2450,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_ped": {
+  "n": "Steel pedestrian door set 900 x 2100",
+  "cls": "Steel doors",
+  "spec": "Frame, lock and hinges",
+  "u": "set",
+  "p": 2890,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_g2": {
+  "n": "Steel tip-up garage door 2.4 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Good · galvanised, painted",
+  "u": "door",
+  "p": 5900,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_b2": {
+  "n": "Insulated sectional garage door 2.4 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Better · 40 mm insulated panels",
+  "u": "door",
+  "p": 9800,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_t2": {
+  "n": "Sectional door with vision panels 2.4 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Best · insulated, vision panels, powder coat",
+  "u": "door",
+  "p": 13500,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_g1": {
+  "n": "Steel sectional garage door 4.8 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Good · single large door",
+  "u": "door",
+  "p": 13900,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_b1": {
+  "n": "Insulated sectional garage door 4.8 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Better · 40 mm insulated panels",
+  "u": "door",
+  "p": 17900,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_d_t1": {
+  "n": "Sectional door with vision panels 4.8 x 2.1 m",
+  "cls": "Garage doors",
+  "spec": "Best · insulated, vision panels, powder coat",
+  "u": "door",
+  "p": 23500,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_m_g": {
+  "n": "Garage door motor 600N with 2 remotes",
+  "cls": "Door motors",
+  "spec": "Good",
+  "u": "unit",
+  "p": 2990,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_m_b": {
+  "n": "Garage door motor 800N with battery backup",
+  "cls": "Door motors",
+  "spec": "Better · works during load shedding",
+  "u": "unit",
+  "p": 4590,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_m_t": {
+  "n": "Garage door motor 1000N, battery backup, Wi-Fi",
+  "cls": "Door motors",
+  "spec": "Best · app control and backup",
+  "u": "unit",
+  "p": 6490,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_db": {
+  "n": "Distribution board 4-way with earth leakage",
+  "cls": "Electrical",
+  "spec": "SANS 10142-1",
+  "u": "unit",
+  "p": 1450,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_cab25": {
+  "n": "Twin and earth cable 2.5 mm x 50 m",
+  "cls": "Electrical cable",
+  "spec": "Sockets circuit",
+  "u": "roll",
+  "p": 1190,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_cab15": {
+  "n": "Twin and earth cable 1.5 mm x 50 m",
+  "cls": "Electrical cable",
+  "spec": "Lighting circuit",
+  "u": "roll",
+  "p": 790,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_sock": {
+  "n": "Double switched socket outlet",
+  "cls": "Electrical",
+  "spec": "16 A",
+  "u": "unit",
+  "p": 89,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_led": {
+  "n": "LED batten light 1.2 m",
+  "cls": "Lighting",
+  "spec": "Cool white",
+  "u": "unit",
+  "p": 175,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_sw": {
+  "n": "Light switch, 1 lever",
+  "cls": "Electrical",
+  "spec": "Surface mount",
+  "u": "unit",
+  "p": 45,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_ev": {
+  "n": "EV charger wallbox 7 kW, installed circuit",
+  "cls": "Electrical",
+  "spec": "Optional upgrade",
+  "u": "unit",
+  "p": 9800,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_cboard": {
+  "n": "Gypsum ceiling board 1.2 x 3.0 m",
+  "cls": "Ceilings",
+  "spec": "6.4 mm",
+  "u": "sheet",
+  "p": 190,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_cbat": {
+  "n": "Ceiling batten 38 x 38 x 6 m",
+  "cls": "Structural timber",
+  "spec": "Treated pine",
+  "u": "length",
+  "p": 129,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_cins": {
+  "n": "Ceiling insulation roll 135 mm",
+  "cls": "Ceiling insulation",
+  "spec": "R3.2",
+  "u": "roll",
+  "p": 1450,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_pcem": {
+  "n": "Cement 50 kg 42.5N (plaster)",
+  "cls": "Cement",
+  "spec": "SANS 50197-1 · CEM II",
+  "u": "bag",
+  "p": 105,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_psand": {
+  "n": "Plaster sand",
+  "cls": "Aggregates",
+  "spec": "Washed plaster sand",
+  "u": "m³",
+  "p": 420,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_paint": {
+  "n": "Exterior PVA paint 20 L",
+  "cls": "Paint",
+  "spec": "Weather-resistant",
+  "u": "tin",
+  "p": 1190,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_epoxy": {
+  "n": "Epoxy floor coating kit 20 m²",
+  "cls": "Floor coatings",
+  "spec": "Two-pack, anti-slip",
+  "u": "kit",
+  "p": 1850,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_shelf": {
+  "n": "Steel shelving unit 1800 x 900, 5 tier",
+  "cls": "Storage",
+  "spec": "Garage grade",
+  "u": "unit",
+  "p": 1290,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_tool": {
+  "n": "Tool wall panel kit",
+  "cls": "Storage",
+  "spec": "Hooks and rails",
+  "u": "kit",
+  "p": 690,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_bench": {
+  "n": "Workbench with drawers",
+  "cls": "Storage",
+  "spec": "Steel top",
+  "u": "unit",
+  "p": 3990,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_rack": {
+  "n": "Heavy-duty racking unit 2000 x 900",
+  "cls": "Storage",
+  "spec": "300 kg per shelf",
+  "u": "unit",
+  "p": 2150,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_benchp": {
+  "n": "Steel workbench cabinet 1800 mm",
+  "cls": "Storage",
+  "spec": "Lockable drawers",
+  "u": "unit",
+  "p": 6990,
+  "step": 1,
+  "heavy": 1
+ },
+ "g_lockc": {
+  "n": "Lockable wall cabinet",
+  "cls": "Storage",
+  "spec": "Steel",
+  "u": "unit",
+  "p": 4450,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_ohead": {
+  "n": "Overhead storage rack 1.2 x 2.4 m",
+  "cls": "Storage",
+  "spec": "200 kg ceiling mounted",
+  "u": "unit",
+  "p": 1890,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_bars": {
+  "n": "Burglar bars for window",
+  "cls": "Security",
+  "spec": "Powder coated steel",
+  "u": "unit",
+  "p": 590,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_hasp": {
+  "n": "Deadlock and hasp set",
+  "cls": "Security",
+  "spec": "For pedestrian door",
+  "u": "set",
+  "p": 420,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_alarm": {
+  "n": "Wireless alarm kit, 4 sensors",
+  "cls": "Security",
+  "spec": "App alerts",
+  "u": "kit",
+  "p": 3490,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_flood": {
+  "n": "Motion floodlight, LED",
+  "cls": "Security",
+  "spec": "Wall mount",
+  "u": "unit",
+  "p": 560,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_cctv": {
+  "n": "CCTV 4 camera kit with recorder",
+  "cls": "Security",
+  "spec": "1080p, night vision",
+  "u": "kit",
+  "p": 6990,
+  "step": 1,
+  "heavy": 0
+ },
+ "g_safe": {
+  "n": "Bolt-down safe 60 L",
+  "cls": "Security",
+  "spec": "Fire rated",
+  "u": "unit",
+  "p": 4200,
+  "step": 1,
+  "heavy": 1
+ },
+ "fbrick": {
+  "n": "Face brick",
+  "cls": "Face bricks",
+  "spec": "SANS 227 · 222 x 106 x 73 mm · sample price",
+  "u": "brick",
+  "p": 4.95,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "ctile": {
+  "n": "Concrete roof tile",
+  "cls": "Concrete roof tiles",
+  "spec": "Standard profile · sample price",
+  "u": "tile",
+  "p": 38,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "idoor": {
+  "n": "Interior door, hollow core",
+  "cls": "Doors",
+  "spec": "813 x 2032 mm · sample price",
+  "u": "door",
+  "p": 780,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "edoor": {
+  "n": "Exterior steel door and frame",
+  "cls": "Doors",
+  "spec": "Powder coated, lockable · sample price",
+  "u": "door",
+  "p": 2450,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "ridge": {
+  "n": "Ridge cap 6 m",
+  "cls": "Roof accessories",
+  "spec": "Z275 galvanised · sample price",
+  "u": "length",
+  "p": 165,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "insul": {
+  "n": "Roof insulation roll 14 m²",
+  "cls": "Insulation",
+  "spec": "135 mm glass wool · sample price",
+  "u": "roll",
+  "p": 780,
+  "step": 1,
+  "heavy": 0,
+  "dept": "bm"
+ },
+ "gutter": {
+  "n": "PVC gutter 4 m",
+  "cls": "Gutters",
+  "spec": "Half round · sample price",
+  "u": "length",
+  "p": 185,
+  "step": 1,
+  "heavy": 0,
+  "dept": "bm"
+ },
+ "fascia": {
+  "n": "Fascia board 3.6 m",
+  "cls": "Roof accessories",
+  "spec": "Treated pine · sample price",
+  "u": "length",
+  "p": 240,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "edging": {
+  "n": "Paver edging kerb 1 m",
+  "cls": "Paving accessories",
+  "spec": "Concrete kerb · sample price",
+  "u": "piece",
+  "p": 38,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "geo": {
+  "n": "Geotextile 50 m² roll",
+  "cls": "Paving accessories",
+  "spec": "Bidim type · sample price",
+  "u": "roll",
+  "p": 620,
+  "step": 1,
+  "heavy": 0,
+  "dept": "bm"
+ },
+ "gate": {
+  "n": "Steel gate 3 m",
+  "cls": "Gates",
+  "spec": "Powder coated · sample price",
+  "u": "unit",
+  "p": 4850,
+  "step": 1,
+  "heavy": 1,
+  "dept": "bm"
+ },
+ "toilet": {
+  "n": "Toilet suite",
+  "cls": "Sanitaryware",
+  "spec": "Close coupled · sample price",
+  "u": "unit",
+  "p": 1350,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "basin": {
+  "n": "Wash basin",
+  "cls": "Sanitaryware",
+  "spec": "Vitreous china · sample price",
+  "u": "unit",
+  "p": 620,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "shower": {
+  "n": "Shower set",
+  "cls": "Sanitaryware",
+  "spec": "Mixer and rail · sample price",
+  "u": "set",
+  "p": 1450,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "vanity": {
+  "n": "Vanity unit",
+  "cls": "Sanitaryware",
+  "spec": "Single, with top · sample price",
+  "u": "unit",
+  "p": 2100,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "tap": {
+  "n": "Mixer tap",
+  "cls": "Taps",
+  "spec": "Chrome · sample price",
+  "u": "unit",
+  "p": 590,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "cab": {
+  "n": "Kitchen cabinets per metre",
+  "cls": "Kitchen units",
+  "spec": "Melamine carcass · sample price",
+  "u": "metre",
+  "p": 3200,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "ctop": {
+  "n": "Countertop per metre",
+  "cls": "Kitchen units",
+  "spec": "Postformed · sample price",
+  "u": "metre",
+  "p": 1800,
+  "step": 1,
+  "heavy": 1,
+  "dept": "decor"
+ },
+ "sink": {
+  "n": "Sink and mixer",
+  "cls": "Kitchen units",
+  "spec": "Stainless steel · sample price",
+  "u": "unit",
+  "p": 1650,
+  "step": 1,
+  "heavy": 0,
+  "dept": "decor"
+ },
+ "hob": {
+  "n": "Gas hob",
+  "cls": "Hobs",
+  "spec": "4 burner · sample price",
+  "u": "unit",
+  "p": 2900,
+  "step": 1,
+  "heavy": 0,
+  "dept": "app"
+ },
+ "extr": {
+  "n": "Extractor",
+  "cls": "Extractors",
+  "spec": "Canopy 600 mm · sample price",
+  "u": "unit",
+  "p": 1800,
+  "step": 1,
+  "heavy": 0,
+  "dept": "app"
+ },
+ "panel": {
+  "n": "Solar panel 550 W",
+  "cls": "Solar panels",
+  "spec": "Mono, tier 1 · sample price",
+  "u": "panel",
+  "p": 2450,
+  "step": 1,
+  "heavy": 1,
+  "dept": "energy"
+ },
+ "inv": {
+  "n": "Hybrid inverter 5 kW",
+  "cls": "Inverters",
+  "spec": "Single phase · sample price",
+  "u": "unit",
+  "p": 18500,
+  "step": 1,
+  "heavy": 0,
+  "dept": "energy"
+ },
+ "batt": {
+  "n": "LiFePO4 battery 5 kWh",
+  "cls": "Batteries",
+  "spec": "Rack mount · sample price",
+  "u": "unit",
+  "p": 24500,
+  "step": 1,
+  "heavy": 1,
+  "dept": "energy"
+ },
+ "ups": {
+  "n": "UPS 1 kVA",
+  "cls": "Backup power",
+  "spec": "Line interactive · sample price",
+  "u": "unit",
+  "p": 3200,
+  "step": 1,
+  "heavy": 0,
+  "dept": "energy"
+ },
+ "gen": {
+  "n": "Petrol generator 3 kVA",
+  "cls": "Generators",
+  "spec": "Recoil start · sample price",
+  "u": "unit",
+  "p": 9800,
+  "step": 1,
+  "heavy": 1,
+  "dept": "energy"
+ },
+ "mount": {
+  "n": "Solar mounting kit",
+  "cls": "Solar accessories",
+  "spec": "Per 6 panels · sample price",
+  "u": "kit",
+  "p": 1200,
+  "step": 1,
+  "heavy": 0,
+  "dept": "energy"
+ },
+ "scable": {
+  "n": "Solar cable 50 m",
+  "cls": "Solar accessories",
+  "spec": "6 mm DC · sample price",
+  "u": "roll",
+  "p": 1400,
+  "step": 1,
+  "heavy": 0,
+  "dept": "energy"
+ },
+ "dcb": {
+  "n": "DC isolator and breaker set",
+  "cls": "Solar accessories",
+  "spec": "Combiner · sample price",
+  "u": "set",
+  "p": 1650,
+  "step": 1,
+  "heavy": 0,
+  "dept": "energy"
+ },
+ "fridge": {
+  "n": "Fridge freezer 400 L",
+  "cls": "Fridges",
+  "spec": "Frost free · sample price",
+  "u": "unit",
+  "p": 8900,
+  "step": 1,
+  "heavy": 1,
+  "dept": "app"
+ },
+ "wash": {
+  "n": "Washing machine 8 kg",
+  "cls": "Washing machines",
+  "spec": "Front load · sample price",
+  "u": "unit",
+  "p": 7900,
+  "step": 1,
+  "heavy": 1,
+  "dept": "app"
+ },
+ "stove": {
+  "n": "Freestanding stove",
+  "cls": "Stoves",
+  "spec": "Gas and electric · sample price",
+  "u": "unit",
+  "p": 6800,
+  "step": 1,
+  "heavy": 1,
+  "dept": "app"
+ },
+ "micro": {
+  "n": "Microwave 28 L",
+  "cls": "Microwaves",
+  "spec": "Grill function · sample price",
+  "u": "unit",
+  "p": 1950,
+  "step": 1,
+  "heavy": 0,
+  "dept": "app"
+ },
+ "ac": {
+  "n": "Air conditioner 12 000 BTU",
+  "cls": "Air conditioners",
+  "spec": "Inverter · sample price",
+  "u": "unit",
+  "p": 7400,
+  "step": 1,
+  "heavy": 1,
+  "dept": "app"
+ },
+ "dish": {
+  "n": "Dishwasher 12 place",
+  "cls": "Dishwashers",
+  "spec": "Freestanding · sample price",
+  "u": "unit",
+  "p": 8900,
+  "step": 1,
+  "heavy": 1,
+  "dept": "app"
+ },
+ "tv": {
+  "n": "Television 55 inch",
+  "cls": "Televisions",
+  "spec": "4K smart · sample price",
+  "u": "unit",
+  "p": 8999,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ },
+ "laptop": {
+  "n": "Laptop 15 inch",
+  "cls": "Laptops",
+  "spec": "16 GB, 512 GB · sample price",
+  "u": "unit",
+  "p": 11999,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ },
+ "router": {
+  "n": "Fibre or LTE router",
+  "cls": "Networking",
+  "spec": "Wi-Fi 6 · sample price",
+  "u": "unit",
+  "p": 1499,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ },
+ "cctv": {
+  "n": "CCTV kit, 4 cameras",
+  "cls": "Security electronics",
+  "spec": "1080p, recorder · sample price",
+  "u": "kit",
+  "p": 5200,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ },
+ "spk": {
+  "n": "Smart speaker",
+  "cls": "Smart home",
+  "spec": "Voice control · sample price",
+  "u": "unit",
+  "p": 1799,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ },
+ "phone": {
+  "n": "Smartphone",
+  "cls": "Phones",
+  "spec": "128 GB · sample price",
+  "u": "unit",
+  "p": 6999,
+  "step": 1,
+  "heavy": 0,
+  "dept": "elec"
+ }
+}

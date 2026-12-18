@@ -1,0 +1,103 @@
+{
+ "tiling": {
+  "label": "Floor tiling",
+  "primary": "tile",
+  "area": {
+   "def": 14,
+   "waste": 1.1,
+   "label": "Room area (m²)"
+  },
+  "deps": [
+   [
+    "adh",
+    4
+   ],
+   [
+    "grout",
+    10
+   ],
+   [
+    "spacer",
+    10
+   ]
+  ]
+ },
+ "roofing": {
+  "label": "Roofing",
+  "primary": "ibr",
+  "base": 30,
+  "deps": [
+   [
+    "timber",
+    1.25
+   ],
+   [
+    "screws",
+    5
+   ]
+  ]
+ },
+ "paving": {
+  "label": "Paving",
+  "primary": "paver",
+  "area": {
+   "def": 40,
+   "waste": 1.05,
+   "label": "Paved area (m²)"
+  },
+  "deps": [
+   [
+    "bedsand",
+    20
+   ]
+  ]
+ },
+ "painting": {
+  "label": "Painting",
+  "primary": "paint",
+  "base": 6,
+  "deps": [
+   [
+    "roller",
+    2
+   ]
+  ]
+ },
+ "walls": {
+  "label": "Brickwork",
+  "primary": "brick",
+  "base": 10000,
+  "deps": [
+   [
+    "cement",
+    160
+   ],
+   [
+    "sand",
+    1000
+   ]
+  ]
+ },
+ "slab": {
+  "label": "Foundation slab",
+  "primary": "mix",
+  "base": 12,
+  "deps": [
+   [
+    "rebar",
+    0.34
+   ]
+  ]
+ },
+ "windows": {
+  "label": "Windows",
+  "primary": "win",
+  "base": 2,
+  "deps": []
+ },
+ "tpl": {
+  "label": "Garage template",
+  "primary": "g_slab",
+  "deps": []
+ }
+}

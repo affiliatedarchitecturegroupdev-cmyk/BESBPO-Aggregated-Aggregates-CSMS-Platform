@@ -1,0 +1,71 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+interface Template {
+  id: string;
+  name: string;
+  status: string;
+  validated_role: string | null;
+  validated_at: string | null;
+}
+interface Supplier {
+  id: string;
+  legal_name: string;
+  status: string;
+  order_channel: string;
+  bank_verified_at: string | null;
+}
+let templates: Template[] = [];
+let suppliers: Supplier[] = [];
+let error = "";
+try {
+  templates = (await api<{ items: Template[] }>("/v1/admin/templates", { token })).items;
+  suppliers = (await api<{ items: Supplier[] }>("/v1/admin/suppliers", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+---
+<Console title="Templates and catalogue" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <div class="grid gap-4 lg:grid-cols-2">
+    <section class="card p-4">
+      <h2 class="font-display text-lg">Project templates</h2>
+      <p class="small mt-1">A template is unusable until a quantity surveyor validates it (decision D05). Validation is task TPL-001.</p>
+      <table class="table mt-2">
+        <thead><tr><th>Template</th><th>Status</th><th>Validated by</th></tr></thead>
+        <tbody>
+          {templates.map((template) => (
+            <tr>
+              <td>{template.name}</td>
+              <td><span class="chip">{template.status}</span></td>
+              <td class="mono">{template.validated_role ?? '—'}{template.validated_at ? ` · ${new Date(template.validated_at).toLocaleDateString('en-ZA')}` : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {templates.length === 0 && <p class="mt-2 text-sm">No templates loaded. Run the seed.</p>}
+    </section>
+    <section class="card p-4">
+      <h2 class="font-display text-lg">Suppliers</h2>
+      <p class="small mt-1">Only active suppliers with a verified bank account can receive payments.</p>
+      <table class="table mt-2">
+        <thead><tr><th>Supplier</th><th>Status</th><th>Channel</th><th>Bank verified</th></tr></thead>
+        <tbody>
+          {suppliers.map((supplier) => (
+            <tr>
+              <td>{supplier.legal_name}</td>
+              <td><span class="chip">{supplier.status}</span></td>
+              <td>{supplier.order_channel}</td>
+              <td class="mono">{supplier.bank_verified_at ? new Date(supplier.bank_verified_at).toLocaleDateString('en-ZA') : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {suppliers.length === 0 && <p class="mt-2 text-sm">No suppliers loaded.</p>}
+    </section>
+  </div>
+</Console>

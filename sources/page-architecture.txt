@@ -1,0 +1,709 @@
+          SOUTH AFRICAN
+          E-COMMERCE WEBSITE
+          PAGE ARCHITECTURE
+
+
+          A structured blueprint of customer-facing pages, policies, communications,
+          system states and platform capabilities
+
+
+
+          MASTER INVENTORY | 135 PAGE TYPES | 12 ARCHITECTURAL
+          CATEGORIES
+
+
+
+
+Purpose
+This document is a planning catalogue for designing a modern e-commerce website or platform for the South African
+market. It brings together the page inventory and supporting structural recommendations into one reference document.
+
+How to use this document: Treat the 135 entries as a master catalogue, not a requirement to build 135 separate URLs.
+Many entries can be implemented as reusable templates, workflow screens, account views, modal interfaces or system
+states.
+Prepared: 1 December 2026
+ Contents and architecture overview
+  MODULE       CATEGORY                                                                          INVENTORY
+
+  01           Core website and navigation                                                       Pages 1–12
+
+  02           Shopping and transaction                                                          Pages 13–24
+
+  03           Customer account and profile                                                      Pages 25–36
+
+  04           Legal, policy and compliance                                                      Pages 37–51
+
+  05           Communication and customer support                                                Pages 52–62
+
+  06           Marketing, promotional and content                                                Pages 63–73
+
+  07           Returns, refunds and post-purchase                                                Pages 74–81
+
+  08           Error, system and status                                                          Pages 82–95
+
+  09           Payment, verification and transaction status                                      Pages 96–105
+
+  10           Advanced e-commerce                                                               Pages 106–115
+
+  11           Business, vendor and marketplace                                                  Pages 116–125
+
+  12           Other specialised pages                                                           Pages 126–135
+
+
+
+ The platform ecosystem
+   CORE WEBSITE EXPERIENCE            Homepage · Navigation · Search · Categories · Products
+
+
+   CUSTOMER COMMERCE                  Products · Cart · Checkout · Payments · Orders
+
+
+   CUSTOMER ACCOUNTS                  Registration · Profiles · Addresses · Account security
+
+
+   POLICIES & COMPLIANCE              POPIA · CPA · ECTA · PAIA · Returns · Privacy
+
+
+   COMMUNICATION                      Contact · Support · Notifications · Enquiries
+
+
+   SYSTEM & ERRORS                    HTTP errors · Payment failures · Downtime · Verification
+
+
+   BUSINESS OPERATIONS                Sellers · Fulfilment · Administration · Reporting
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                       Page 2
+ 1. Core website and navigation pages
+  NO.      PAGE / TEMPLATE                   PURPOSE
+
+  1        Homepage                          Main landing page and shopping entry point
+
+  2        Shop All                          Displays the entire product catalogue
+
+  3        Main Category Page                Displays a primary product category
+
+  4        Subcategory Page                  Organises products into narrower categories
+
+  5        Product Listing Page (PLP)        Displays products in a browsable grid
+
+  6        Product Detail Page (PDP)         Individual product information and purchasing
+
+  7        Search Results Page               Displays matching search results
+
+  8        Advanced Search Page              Detailed search and filtering
+
+  9        Brand Directory                   Lists available brands
+
+  10       Brand Detail Page                 Displays products belonging to a brand
+
+  11       Sitemap Page                      Provides a structured overview of the website
+
+  12       Store Locator Page                Locates physical branches or collection points
+
+
+
+
+ 2. Shopping and transaction pages
+  NO.      PAGE / TEMPLATE                   PURPOSE
+
+  13       Shopping Cart                     Displays selected products
+
+  14       Mini Cart / Cart Drawer           Quick shopping cart preview
+
+  15       Checkout Page                     Main checkout interface
+
+  16       Customer Information Page         Collects customer details
+
+  17       Delivery Address Page             Captures shipping address
+
+  18       Delivery Method Selection         Selects courier, collection or delivery
+
+  19       Payment Method Selection          Selects available payment options
+
+  20       Order Review Page                 Allows the customer to review the complete order
+
+  21       Payment Processing Page           Displays payment processing status
+
+  22       Order Confirmation Page           Confirms successful order placement
+
+  23       Order Tracking Page               Tracks order fulfilment and delivery
+
+  24       Guest Order Lookup Page           Allows customers to find orders without accounts
+
+
+
+
+ 3. Customer account and profile pages
+  NO.      PAGE / TEMPLATE                   PURPOSE
+
+  25       Customer Registration             Creates a new customer account
+
+  26       Customer Login                    Authenticates existing customers
+
+  27       Forgot Password                   Starts password recovery
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                      Page 3
+  NO.      PAGE / TEMPLATE                          PURPOSE
+
+  28       Reset Password                           Creates a replacement password
+
+  29       My Account Dashboard                     Main customer account overview
+
+  30       Personal Information                     Manages customer profile details
+
+  31       Address Book                             Saves delivery and billing addresses
+
+  32       Order History                            Lists previous purchases
+
+  33       Order Details                            Shows an individual order's details
+
+  34       Wishlist                                 Saves favourite products
+
+  35       Saved Payment Methods                    Manages supported stored payment options
+
+  36       Account Security & Sessions              Password changes, active sessions and security settings
+
+
+
+
+ 4. Legal, policy and compliance pages
+  NO.      PAGE / TEMPLATE                          PURPOSE
+
+  37       Terms and Conditions                     Governs website usage and transactions
+
+  38       Privacy Policy                           Explains collection and processing of personal information
+
+  39       POPIA Compliance Notice                  Explains relevant privacy rights and processing practices
+
+  40       PAIA Manual                              Provides the organisation's access-to-information procedures
+
+  41       Cookie Policy                            Explains cookies and tracking technologies
+
+  42       Cookie Preferences                       Allows visitors to manage applicable cookie choices
+
+  43       Returns and Refunds Policy               Explains returns, exchanges and refunds
+
+  44       Delivery and Shipping Policy             Explains delivery options, fees and timelines
+
+  45       Cancellation Policy                      Explains order and service cancellation processes
+
+  46       Payment Policy                           Explains payment methods and payment conditions
+
+  47       Warranty and Guarantees Policy           Explains product warranties and applicable guarantees
+
+  48       Consumer Rights Policy                   Explains applicable consumer protections
+
+  49       Electronic Communications Policy         Explains electronic notices and communication practices
+
+  50       Security and Fraud Policy                Explains security practices and fraudulent transactions
+
+  51       Dispute Resolution Policy                Explains complaints and dispute escalation procedures
+
+
+ South African compliance note: This is a suggested policy architecture, not a claim that every listed item must
+ exist as a separate standalone legal document. Some information may be consolidated, while important
+ disclosures must also appear at the relevant points in the customer journey.
+
+
+
+
+ 5. Communication and customer support pages
+  NO.      PAGE / TEMPLATE                          PURPOSE
+
+  52       Contact Us                               Main communication page
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                         Page 4
+  NO.      PAGE / TEMPLATE                    PURPOSE
+
+  53       Customer Support Centre            Central customer assistance hub
+
+  54       Frequently Asked Questions (FAQ)   Answers common customer questions
+
+  55       Help Centre                        Organised support documentation
+
+  56       Submit a Support Ticket            Allows customers to submit support requests
+
+  57       Track Support Request              Checks support ticket progress
+
+  58       Complaints and Escalations         Handles formal customer complaints
+
+  59       Report a Problem                   Reports website or service issues
+
+  60       Product Enquiry Page               Allows customers to enquire about products
+
+  61       Business and Wholesale Enquiries   Handles commercial enquiries
+
+  62       Feedback and Suggestions           Collects customer feedback
+
+
+
+
+ 6. Marketing, promotional and content pages
+  NO.      PAGE / TEMPLATE                    PURPOSE
+
+  63       About Us                           Introduces the business
+
+  64       Our Story                          Explains the brand's history
+
+  65       Our Mission and Values             Communicates brand positioning
+
+  66       Promotions and Deals               Lists current promotions
+
+  67       Special Offers Page                Displays discounted products
+
+  68       Clearance Sale Page                Lists clearance products
+
+  69       New Arrivals Page                  Displays recently added products
+
+  70       Best Sellers Page                  Highlights popular products
+
+  71       Blog / News Listing                Displays articles and updates
+
+  72       Individual Blog Article            Displays a specific article
+
+  73       Newsletter Subscription            Allows visitors to subscribe to marketing communications
+
+
+
+
+ 7. Returns, refunds and post-purchase pages
+  NO.      PAGE / TEMPLATE                    PURPOSE
+
+  74       Request a Return                   Initiates a product return
+
+  75       Return Request Confirmation        Confirms a return submission
+
+  76       Return Tracking                    Tracks return progress
+
+  77       Exchange Request                   Initiates a product exchange
+
+  78       Refund Status                      Checks refund progress
+
+  79       Cancellation Request               Initiates an eligible order cancellation
+
+  80       Invoice and Receipt Download       Provides transaction documentation
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                               Page 5
+  NO.        PAGE / TEMPLATE                                      PURPOSE
+
+  81         Delivery Issue Reporting                             Reports missing, damaged or delayed deliveries
+
+
+
+
+ 8. Error, system and status pages
+  NO.        PAGE / TEMPLATE                                      PURPOSE
+
+  82         400 – Bad Request                                    Invalid request
+
+  83         401 – Unauthorised                                   Authentication required
+
+  84         403 – Access Forbidden                               Access not permitted
+
+  85         404 – Page Not Found                                 Requested page does not exist
+
+  86         405 – Method Not Allowed                             Unsupported request method
+
+  87         408 – Request Timeout                                Request took too long
+
+  88         409 – Conflict                                       Conflicting resource or transaction
+
+  89         410 – Page No Longer Available                       Permanently removed resource
+
+  90         429 – Too Many Requests                              Rate limit exceeded
+
+  91         500 – Internal Server Error                          Unexpected server failure
+
+  92         502 – Bad Gateway                                    Upstream service failure
+
+  93         503 – Service Unavailable                            Temporary service interruption
+
+  94         504 – Gateway Timeout                                Upstream service timeout
+
+  95         Maintenance / Scheduled Downtime                     Communicates planned maintenance
+
+
+ Error pages should provide a clear explanation, a next step, a route back to shopping or support, and a reference code where useful. Do not
+ expose technical stack traces or sensitive system details.
+
+
+
+ 9. Payment, verification and transaction status pages
+  NO.        PAGE / TEMPLATE                                      PURPOSE
+
+  96         Payment Successful                                   Confirms successful payment
+
+  97         Payment Failed                                       Explains unsuccessful payment
+
+  98         Payment Pending                                      Shows payment awaiting confirmation
+
+  99         Payment Cancelled                                    Shows cancelled payment
+
+  100        Payment Verification                                 Handles additional payment verification
+
+  101        3D Secure Authentication                             Handles supported card authentication
+
+  102        OTP Verification                                     Verifies one-time passwords where applicable
+
+  103        Email Verification                                   Verifies customer email addresses
+
+  104        Phone Number Verification                            Verifies customer mobile numbers
+
+  105        Identity Verification                                Handles identity checks where required
+
+
+
+
+ 10. Additional advanced e-commerce pages
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                                                     Page 6
+  NO.      PAGE / TEMPLATE                      PURPOSE
+
+  106      Compare Products                     Compares selected products
+
+  107      Recently Viewed Products             Displays browsing history
+
+  108      Frequently Bought Together           Suggests complementary products
+
+  109      Product Reviews and Ratings          Displays customer reviews
+
+  110      Submit Product Review                Allows eligible customers to review products
+
+  111      Gift Cards                           Displays available gift cards
+
+  112      Gift Card Redemption                 Redeems gift card balances
+
+  113      Loyalty Programme                    Displays loyalty benefits and rewards
+
+  114      Referral Programme                   Allows customers to refer other customers
+
+  115      Subscription Management              Manages recurring purchases and subscriptions
+
+
+
+
+ 11. Business, vendor and marketplace pages
+  NO.      PAGE / TEMPLATE                      PURPOSE
+
+  116      Become a Seller                      Seller registration information
+
+  117      Seller Registration                  Creates a seller account
+
+  118      Seller Login                         Seller authentication
+
+  119      Seller Dashboard                     Seller business overview
+
+  120      Seller Storefront                    Public seller profile and products
+
+  121      Seller Product Management            Manages seller listings
+
+  122      Seller Orders                        Manages seller orders
+
+  123      Seller Payouts                       Displays seller earnings and payouts
+
+  124      Seller Performance                   Displays seller ratings and performance
+
+  125      Seller Terms and Conditions          Governs marketplace seller relationships
+
+
+
+
+ 12. Other specialised pages
+  NO.      PAGE / TEMPLATE                      PURPOSE
+
+  126      Accessibility Statement              Explains accessibility commitments
+
+  127      Responsible Disclosure               Security vulnerability reporting
+
+  128      Careers                              Employment opportunities
+
+  129      Press and Media                      Media resources and enquiries
+
+  130      Affiliate Programme                  Affiliate registration and information
+
+  131      Corporate and Bulk Orders            Large-volume purchasing
+
+  132      Procurement and Supplier Enquiries   Supplier onboarding
+
+  133      Download Centre                      Manuals, catalogues and product documents
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                      Page 7
+  NO.      PAGE / TEMPLATE                   PURPOSE
+
+  134      Product Recall Notices            Communicates product safety recalls
+
+  135      Unsubscribe Confirmation          Confirms marketing subscription changes
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                             Page 8
+ 14. What sits around the pages: shared website
+ components
+ These are reusable interface components rather than independent pages. They should be designed once and used
+ consistently across the site.
+
+ • Main navigation header and secondary navigation
+
+ • Mega menu and mobile navigation
+
+ • Search overlay and search suggestions
+
+ • Shopping cart drawer / mini cart
+
+ • Account dropdown and notification centre
+
+ • Breadcrumb navigation
+
+ • Footer navigation and legal links
+
+ • Floating customer support widget
+
+ • Cookie consent interface and preference controls
+
+ • Global announcement bar
+
+ • Loading indicators, skeleton screens and progress states
+
+ • Form validation, inline errors and confirmation messages
+
+ • Empty states (empty cart, no orders, no search results)
+
+ • Responsive layouts and accessible interaction states
+
+
+ 15. Transactional communication templates
+ A complete commerce system needs communication templates in addition to web pages. These may be delivered by
+ email, SMS, push notification or an account notification centre, depending on customer preferences and the system
+ design.
+
+ • Welcome message
+
+ • Account verification
+
+ • Password reset
+
+ • Order confirmation
+
+ • Payment successful
+
+ • Payment failed
+
+ • Payment pending
+
+ • Order dispatched
+
+ • Delivery confirmation
+
+ • Return request confirmation
+
+ • Refund confirmation
+
+ • Order cancellation confirmation
+
+ • Abandoned cart reminder (where lawful and appropriately configured)
+
+ • Customer support ticket acknowledgement and update
+
+ • Account security alert
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                           Page 9
+ • Marketing subscription confirmation and unsubscribe confirmation
+
+
+ 16. Backend and administrative interfaces
+ These interfaces are separate from the public customer website. They support staff, administrators, fulfilment teams and
+ (where applicable) marketplace sellers.
+
+ • Admin login and role-based access
+
+ • Admin dashboard
+
+ • Product management
+
+ • Category and brand management
+
+ • Inventory and stock management
+
+ • Order management
+
+ • Customer management
+
+ • Payment and transaction management
+
+ • Refund and cancellation management
+
+ • Shipping and courier management
+
+ • Discount and coupon management
+
+ • Content management system (CMS)
+
+ • Website and storefront configuration
+
+ • User permissions and roles
+
+ • Analytics and reporting
+
+ • Audit logs
+
+ • Tax and VAT configuration
+
+ • Integration and API management
+
+ • Supplier and purchase-order management
+
+ • Seller / vendor administration (marketplace only)
+
+
+ 17. Implementation priorities
+ The master catalogue should be delivered in phases. The phase sizes below are indicative planning ranges; they are not
+ a mandatory page count.
+
+  PHASE                      SCOPE                                                  INDICATIVE         FOCUS
+                                                                                    SCOPE
+
+  Phase 1                    Essential shopping, checkout, accounts, core           40–50 page types   A reliable, legally informed
+  Launch foundation          policies, contact/support and critical system states                      store that can accept and
+                                                                                                       fulfil orders
+
+
+  Phase 2                    Loyalty, reviews, returns automation, advanced         25–35 additional   Improve conversion, retention
+  Commerce growth            search, promotions and stronger support                types              and customer experience
+
+
+  Phase 3                    Vendor management, wholesale, supplier                 30–50 additional   Support scale, complexity
+  Enterprise maturity        workflows, advanced security, reporting and            types              and multiple business models
+                             marketplace capabilities
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                                       Page 10
+ 18. South African implementation checklist
+ POPIA
+ Explain what personal information is collected, why it is processed, how it is protected, relevant rights and appropriate
+ contact routes. Build consent and preference handling where required.
+
+ PAIA
+ Assess whether the organisation must maintain and publish a PAIA manual and make the relevant information
+ accessible.
+
+ ECTA
+ Provide required supplier, contact, transaction, payment, delivery, privacy and other disclosures. Let customers review
+ and correct order details before submitting.
+
+ CPA
+ Reflect applicable consumer rights, fair marketing, product descriptions, returns, cancellations and warranty / guarantee
+ obligations.
+
+ Pricing and tax
+ Show prices and additional charges clearly, and configure VAT and tax presentation appropriately for the business.
+
+ Payments
+ Use secure payment integrations, explain available payment methods and design clear success, failure and pending
+ states.
+
+ Delivery
+ Explain delivery areas, methods, costs, estimated timeframes, collection options and how delivery problems are handled.
+
+ Direct marketing
+ Configure marketing communications, subscription choices and opt-out processes in line with applicable law.
+
+ Business identity
+ Make the supplier's required identity and contact information easy to find.
+
+ Customer records
+ Apply appropriate security, retention, access control and data minimisation practices.
+
+ South African legal and regulatory reference points
+ The principal frameworks identified for planning are the Protection of Personal Information Act 4 of 2013 (POPIA),
+ Consumer Protection Act 68 of 2008 (CPA), Electronic Communications and Transactions Act 25 of 2002 (ECTA), and
+ Promotion of Access to Information Act 2 of 2000 (PAIA). Other tax, payment, sector-specific and regulatory obligations
+ may apply depending on the business model.
+
+ Important: This document is an architectural planning guide, not legal advice. The applicability, wording and
+ implementation of legal policies should be reviewed by a suitably qualified South African legal professional. The
+ law and regulatory guidance may change.
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                              Page 11
+ 19. Master page registry: recommended governance
+ Maintain a central page registry so that every page, template and system state has an owner, route, access rule and
+ delivery status. This is especially useful as the platform grows to multiple brands, storefronts or customer groups.
+
+  FIELD                          EXAMPLE / GUIDANCE
+
+  Page ID                        LEG-001
+
+  Page name                      Privacy Policy
+
+  Module                         Legal & Compliance
+
+  URL / route                    /privacy-policy
+
+  Page type                      Static content / dynamic template / workflow screen / system state
+
+  Authentication                 Public / customer login / staff-only / seller-only
+
+  Navigation location            Footer / header / account area / contextual link / not in navigation
+
+  Responsive                     Desktop, tablet and mobile behaviour confirmed
+
+  SEO indexability               Index / noindex / canonical / not applicable
+
+  CMS editable                   Yes / no / controlled fields only
+
+  Required status                Required / conditional / optional / future phase
+
+  Owner and approver             Business owner, product owner, legal reviewer or technical owner
+
+  Related pages                  Cookie Policy, Terms and Conditions, Contact Us
+
+  Status                         Draft / design / development / QA / published / retired
+
+
+
+
+ 20. Final architectural recommendation
+ Use the 135-entry inventory as the master catalogue, then organise delivery around reusable templates and the 12
+ modules in this document. Do not create a separate URL for every row automatically: for example, each product can use
+ one product-detail template, each order can use one order-detail template, and many HTTP errors can share a common
+ error-page design with different messages and status codes.
+
+ The strongest foundation combines: (1) a reusable design system, (2) a governed page registry, (3) well-defined
+ customer and staff journeys, (4) secure integrations for payments and fulfilment, and (5) compliance and content review
+ built into the release process.
+
+ This approach creates a scalable platform rather than a collection of disconnected pages.
+
+
+
+
+ END OF DOCUMENT | SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE
+
+
+
+
+SOUTH AFRICAN E-COMMERCE PAGE ARCHITECTURE                                                                          Page 12
+
