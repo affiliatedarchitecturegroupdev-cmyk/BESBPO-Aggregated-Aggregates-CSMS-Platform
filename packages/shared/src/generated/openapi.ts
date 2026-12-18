@@ -1,0 +1,209 @@
+// Generated from docs/specs/openapi.yaml by tools/generate-schemas.mjs. Do not edit by hand.
+import { z } from "zod";
+export const ERROR_CODE_VALUES = ["invalid_request", "unauthorised", "forbidden", "not_found", "conflict", "rate_limited", "lender_unavailable", "internal_error"] as const;
+export type ErrorCode = (typeof ERROR_CODE_VALUES)[number];
+export const errorCodeSchema = z.enum(ERROR_CODE_VALUES);
+
+export const errorEnvelopeSchema = z.object({
+  error: z.object({
+    code: errorCodeSchema,
+    message: z.string().optional(),
+    reference: z.string().optional(),
+  }),
+});
+export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
+
+export const centsSchema = z.number().int().min(0);
+export type Cents = z.infer<typeof centsSchema>;
+
+export const ORDER_STATE_VALUES = ["draft", "quoted", "credit_pending", "credit_approved", "funds_received", "suppliers_ordered", "in_delivery", "delivered", "closed", "credit_declined", "cancelled", "unwinding"] as const;
+export type OrderState = (typeof ORDER_STATE_VALUES)[number];
+export const orderStateSchema = z.enum(ORDER_STATE_VALUES);
+
+export const LOAN_STATE_VALUES = ["draft", "intent_created", "bank_checked", "offers_ready", "accepted", "loan_created", "funds_received", "unwinding", "closed", "declined", "abandoned", "failed"] as const;
+export type LoanState = (typeof LOAN_STATE_VALUES)[number];
+export const loanStateSchema = z.enum(LOAN_STATE_VALUES);
+
+export const STAFF_ROLE_VALUES = ["agent", "manager", "finance", "mgmt", "qs"] as const;
+export type StaffRole = (typeof STAFF_ROLE_VALUES)[number];
+export const staffRoleSchema = z.enum(STAFF_ROLE_VALUES);
+
+export const FEE_LIMIT_VALUES = ["ok", "below_minimum", "above_maximum", "empty"] as const;
+export type FeeLimit = (typeof FEE_LIMIT_VALUES)[number];
+export const feeLimitSchema = z.enum(FEE_LIMIT_VALUES);
+
+export const DELIVERY_METHOD_VALUES = ["delivery", "collect"] as const;
+export type DeliveryMethod = (typeof DELIVERY_METHOD_VALUES)[number];
+export const deliveryMethodSchema = z.enum(DELIVERY_METHOD_VALUES);
+
+export const LABOUR_MODE_VALUES = ["inside_loan", "paid_separately"] as const;
+export type LabourMode = (typeof LABOUR_MODE_VALUES)[number];
+export const labourModeSchema = z.enum(LABOUR_MODE_VALUES);
+
+export const QUOTE_STATUS_VALUES = ["open", "locked", "expired", "ordered"] as const;
+export type QuoteStatus = (typeof QUOTE_STATUS_VALUES)[number];
+export const quoteStatusSchema = z.enum(QUOTE_STATUS_VALUES);
+
+export const SURCHARGE_MODE_VALUES = ["flat", "tiered"] as const;
+export type SurchargeMode = (typeof SURCHARGE_MODE_VALUES)[number];
+export const surchargeModeSchema = z.enum(SURCHARGE_MODE_VALUES);
+
+export const priceLineSchema = z.object({
+  productId: z.string().min(1),
+  quantity: z.number().int().min(1).max(10000),
+  labourInLoan: z.boolean(),
+});
+export type PriceLine = z.infer<typeof priceLineSchema>;
+
+export const priceRequestSchema = z.object({
+  lines: z.array(priceLineSchema).max(200),
+  surchargeMode: surchargeModeSchema.optional(),
+  upliftPercent: z.number().min(0).max(100).optional(),
+});
+export type PriceRequest = z.infer<typeof priceRequestSchema>;
+
+export const feeBreakdownSchema = z.object({
+  materialsCents: centsSchema,
+  labourCents: centsSchema,
+  surchargeBaseCents: centsSchema,
+  surchargeCents: centsSchema,
+  consultationFeeCents: centsSchema,
+  subtotalCents: centsSchema,
+  orchestrationFeeCents: centsSchema,
+  totalCents: centsSchema,
+  surchargeEffectivePercent: z.number(),
+  limit: feeLimitSchema,
+});
+export type FeeBreakdown = z.infer<typeof feeBreakdownSchema>;
+
+export const pricedLineSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  quantity: z.number().int(),
+  unitPriceCents: centsSchema,
+  lineCents: centsSchema,
+  labourInLoan: z.boolean(),
+});
+export type PricedLine = z.infer<typeof pricedLineSchema>;
+
+export const priceResponseSchema = z.object({
+  lines: z.array(pricedLineSchema),
+  breakdown: feeBreakdownSchema,
+});
+export type PriceResponse = z.infer<typeof priceResponseSchema>;
+
+export const addressSchema = z.object({
+  line1: z.string().min(3).max(120),
+  suburb: z.string().max(80).optional(),
+  town: z.string().min(2).max(80),
+  province: z.string().min(2).max(60),
+  postalCode: z.string().max(10).optional(),
+});
+export type Address = z.infer<typeof addressSchema>;
+
+export const quoteCreateSchema = z.object({
+  lines: z.array(priceLineSchema).min(1).max(200),
+  labourMode: labourModeSchema.optional(),
+});
+export type QuoteCreate = z.infer<typeof quoteCreateSchema>;
+
+export const customerSchema = z.object({
+  email: z.string().email(),
+  name: z.string().max(120).optional(),
+  mobile: z.string().max(30).optional(),
+});
+export type Customer = z.infer<typeof customerSchema>;
+
+export const orderCreateSchema = z.object({
+  quoteId: z.string().min(1),
+  address: addressSchema,
+  deliveryMethod: deliveryMethodSchema.default("delivery"),
+  referrerCode: z.string().max(40).optional(),
+  customer: customerSchema.optional(),
+});
+export type OrderCreate = z.infer<typeof orderCreateSchema>;
+
+export const transitionRequestSchema = z.object({
+  to: orderStateSchema,
+});
+export type TransitionRequest = z.infer<typeof transitionRequestSchema>;
+
+export const unwindInputSchema = z.object({
+  materialsPaidToSuppliersCents: centsSchema,
+  unspentFundsCents: centsSchema,
+  returnableSharePercent: z.number().min(0).max(100),
+  handlingFeePercent: z.number().min(0).max(100),
+  resaleRecoveryPercent: z.number().min(0).max(100),
+  cancellationPenaltyCents: centsSchema,
+});
+export type UnwindInput = z.infer<typeof unwindInputSchema>;
+
+export const offerAcceptSchema = z.object({
+  offerId: z.string().min(1),
+  termMonths: z.number().int().min(6).max(72),
+  insuranceAccepted: z.boolean(),
+});
+export type OfferAccept = z.infer<typeof offerAcceptSchema>;
+
+export const fundsReceivedSchema = z.object({
+  amountCents: z.number().int().min(1),
+  bankReference: z.string().min(1).max(80),
+});
+export type FundsReceived = z.infer<typeof fundsReceivedSchema>;
+
+export const supplierPaymentPrepareSchema = z.object({
+  supplierOrderId: z.string().min(1),
+  amountCents: z.number().int().min(1),
+  dueBy: z.string().min(1),
+});
+export type SupplierPaymentPrepare = z.infer<typeof supplierPaymentPrepareSchema>;
+
+export const supplierPaymentApproveSchema = z.object({
+  paymentId: z.string().min(1),
+});
+export type SupplierPaymentApprove = z.infer<typeof supplierPaymentApproveSchema>;
+
+export const settingsWriteSchema = z.object({
+  key: z.string().min(1).max(80),
+  value: z.unknown(),
+});
+export type SettingsWrite = z.infer<typeof settingsWriteSchema>;
+
+export const productSchema = z.object({
+  id: z.string(),
+  classId: z.string(),
+  className: z.string().optional(),
+  supplierId: z.string().nullable().optional(),
+  name: z.string(),
+  spec: z.string().nullable().optional(),
+  unit: z.string(),
+  step: z.number().int(),
+  basePriceCents: centsSchema,
+  heavy: z.boolean(),
+  pargoEligible: z.boolean(),
+  department: z.string(),
+  imageKey: z.string().nullable().optional(),
+});
+export type Product = z.infer<typeof productSchema>;
+
+export const quoteSchema = z.object({
+  id: z.string(),
+  status: quoteStatusSchema,
+  labourMode: labourModeSchema,
+  breakdown: feeBreakdownSchema,
+  lockedAt: z.string().nullable(),
+  expiresAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Quote = z.infer<typeof quoteSchema>;
+
+export const orderSummarySchema = z.object({
+  id: z.string(),
+  orderRef: z.string(),
+  state: orderStateSchema,
+  totalCents: centsSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type OrderSummary = z.infer<typeof orderSummarySchema>;

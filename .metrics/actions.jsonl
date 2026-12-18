@@ -2,3 +2,11 @@
 {"at":"2026-12-18T06:54:53.314Z","action":"verify","task":"E2E","note":"cart -> checkout -> offer accept -> order; console funds and two-person payment","totals":{"files":163,"lines":8911}}
 {"at":"2026-12-18T06:57:55.695Z","action":"increment","task":"INC-1","note":"live API wiring, supplier seeds, dev session fallback, lint green, tracking model","totals":{"files":166,"lines":9602}}
 {"at":"2026-12-18T06:59:45.102Z","action":"increment","task":"INC-2","note":"financed amount guard + test, lint gate, increment log","totals":{"files":166,"lines":9634}}
+{"at":"2026-12-18T07:24:58.567Z","action":"pr-open","task":"PR-1","note":"feat/csms-mvp-scaffold pushed, PR opened for review","totals":{"files":166,"lines":9634}}
+{"at":"2026-12-18T08:03:21.837Z","action":"implement","task":"FND-002","note":"OpenAPI v0.2.0 -> generated Zod, schemas:check, Cloudflare templates/bootstrap/deploy, manual deploy workflow","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:03:21.868Z","action":"implement","task":"FND-004","note":"Playwright config + customer checkout E2E + staff console smoke + visual baselines; CI e2e job","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:03:21.898Z","action":"verify","task":"FND-007","note":"lint/typecheck/test/schemas:check/build/e2e all green; 46 unit + 6 e2e","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:04:50.963Z","action":"correct","task":"FND-004","note":"Task mapping fixed: FND-004 = OpenAPI->Zod schemas (done); FND-002 = Cloudflare project (blocked on credentials); FND-007 = Playwright harness (done, 11 screens)","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:04:50.995Z","action":"verify","task":"FND-007","note":"11 visual baselines stable; full suite 46 unit + 14 e2e","totals":{"files":187,"lines":10699}}
+{"at":"2026-12-18T08:12:42.987Z","action":"fix","task":"FND-007","note":"Bind wrangler/astro dev servers to 127.0.0.1; CI e2e readiness now passes","totals":{"files":187,"lines":10736}}
+{"at":"2026-12-18T08:12:43.018Z","action":"review","task":"PR-2","note":"Opened PR #2; verify and e2e jobs green; awaiting human approval","totals":{"files":187,"lines":10736}}

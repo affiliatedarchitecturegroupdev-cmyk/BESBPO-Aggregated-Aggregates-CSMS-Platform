@@ -1,0 +1,13 @@
+{
+  "dev": {
+    "accountId": "00000000000000000000000000000000",
+    "apiUrl": "https://csms-api-dev.example.workers.dev",
+    "d1": { "name": "csms-db-dev", "id": "00000000-0000-0000-0000-000000000000" },
+    "kv": {
+      "api": { "name": "csms-kv-dev", "id": "00000000000000000000000000000000" },
+      "web": { "name": "csms-web-session-dev", "id": "00000000000000000000000000000000" },
+      "console": { "name": "csms-console-session-dev", "id": "00000000000000000000000000000000" }
+    },
+    "r2": "csms-assets-dev"
+  }
+}

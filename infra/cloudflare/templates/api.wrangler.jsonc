@@ -1,0 +1,19 @@
+{
+  "name": "csms-api-__ENV__",
+  "main": "../src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "ENVIRONMENT": "__ENV__", "LENDER": "mock" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "csms-db-__ENV__",
+      "database_id": "__D1_ID__",
+      "migrations_dir": "../../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "csms-assets-__ENV__" }],
+  "kv_namespaces": [{ "binding": "KV", "id": "__KV_ID__" }],
+  "triggers": { "crons": ["0 * * * *"] },
+  "observability": { "enabled": true }
+}

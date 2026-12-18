@@ -4,3 +4,8 @@ dist
 .dev.vars
 .env
 *.log
+infra/cloudflare/projects.json
+.wrangler-deploy
+test-results
+playwright-report
+blob-report
