@@ -1,11 +1,6 @@
 ---
-const ecosystem = [
-  { href: "https://aggregated.besbpo.co.za", label: "Company website" },
-  { href: "https://aaggregates.store", label: "Cash, EFT and card" },
-  { href: "https://cod.aggregated.besbpo.co.za", label: "Cash on Delivery" },
-  { href: "https://direct.aggregated.besbpo.co.za", label: "Direct Desk" },
-  { href: "https://escrow.aggregated.besbpo.co.za", label: "Escrow payments" },
-];
+import { ecosystemLinks } from "../lib/ecosystem.ts";
+
 const legal = [
   { href: "/terms-and-conditions", label: "Terms and conditions" },
   { href: "/privacy-policy", label: "Privacy policy" },
@@ -27,7 +22,7 @@ const year = new Date().getFullYear();
       <p class="text-[13px] font-semibold uppercase tracking-wide">The group</p>
       <ul class="mt-2 space-y-1.5">
         {
-          ecosystem.map((link) => (
+          ecosystemLinks.map((link) => (
             <li>
               <a href={link.href} target="_blank" rel="noopener" class="text-sm text-seam underline decoration-line underline-offset-2">
                 {link.label}

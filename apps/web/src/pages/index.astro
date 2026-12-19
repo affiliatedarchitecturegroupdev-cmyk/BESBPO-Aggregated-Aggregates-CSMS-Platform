@@ -11,6 +11,7 @@ import SpecsSheet from "../components/SpecsSheet.astro";
 import Base from "../layouts/Base.astro";
 import { cartCount, priceCart, readCart } from "../lib/cart.ts";
 import { bundles, departments, getProduct, getRails, INDICATIVE_RATE_PERCENT, listProducts, marketing } from "../lib/catalogue.ts";
+import { otherWaysToShop } from "../lib/ecosystem.ts";
 
 const url = Astro.url;
 const tab = url.searchParams.get("tab") ?? "timeline";
@@ -99,6 +100,23 @@ const tabs = [
     </nav>
 
     {rails.length > 0 && <section aria-label="Merchandising">{rails.map((rail) => <MerchRail rail={rail} />)}</section>}
+
+    <section class="mt-8" aria-labelledby="other-ways-title">
+      <h2 id="other-ways-title" class="font-display text-xl">Other ways to shop with us</h2>
+      <ul class="mt-3 flex snap-x gap-3 overflow-x-auto pb-2" aria-label="Other ways to shop with us" tabindex="0">
+        {
+          otherWaysToShop.map((way) => (
+            <li class="flex min-w-[214px] max-w-[214px] snap-start flex-col gap-1.5 overflow-hidden rounded-card border border-line bg-white p-3">
+              <p class="font-semibold leading-5">{way.cardLabel ?? way.label}</p>
+              <p class="small">{way.purpose}</p>
+              <a href={way.href} target="_blank" rel="noopener" class="btn-ghost mt-auto w-full text-sm">
+                Visit ↗
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
 
     <div class="masonry mt-4">
       {
