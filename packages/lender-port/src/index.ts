@@ -75,6 +75,16 @@ export interface OfferDetail {
   termsUrl: string;
 }
 
+export interface PortalLinkCall extends Call {
+  amountCents: number;
+  customerConsent: true;
+  returnUrl: string;
+}
+export interface PortalLink {
+  portalUrl: string;
+  lenderRef: string;
+  expiresAt?: string;
+}
 export interface LenderPort {
   authorise(): Promise<{ token: string; expiresAt: number }>;
   createIntent(c: Call & { customerConsent: true }): Promise<{ lenderRef: string }>;
@@ -85,6 +95,8 @@ export interface LenderPort {
     c: Call & { lenderRef: string; offerId: string; termMonths: number; insuranceAccepted: boolean },
   ): Promise<{ loanRef: string }>;
   getLoanStatus(c: Call & { lenderRef: string }): Promise<{ state: LoanState }>;
+  /** Optional portal-link route: replaces createIntent through acceptOffer with one hosted application URL. */
+  createPortalLink?(c: PortalLinkCall): Promise<PortalLink>;
 }
 
 /** Money guard run BEFORE any lender call. The loan must equal our total to finance, to the cent. */

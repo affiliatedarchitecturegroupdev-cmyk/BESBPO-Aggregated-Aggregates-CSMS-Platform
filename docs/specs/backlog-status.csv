@@ -39,7 +39,7 @@ CHK-004,done,2026-12-18,2026-12-18,,,,"Approved, pending, declined and error scr
 LND-001,done,,2026-12-18,,,,LenderPort types and money guard
 LND-002,done,2026-12-18,2026-12-18,,,,"Mock lender scenarios approve, decline, no_record, blocked, timeout_after_accept and duplicate_accept; dev-only switch outside production; API tests cover all"
 LND-003,blocked,,,,,,Nedbank sandbox contract and OAuth2 credentials outstanding (fail-closed placeholder)
-LND-004,todo,,,,,,Portal-link adapter pending sandbox
+LND-004,done,2026-12-19,2026-12-19,,273,22870,"Optional createPortalLink on LenderPort plus a NedbankPortalLender selected by LENDER=portal. One call returns a hosted application URL, stores portal_url/expiry, moves the loan to intent_created and the order to credit_pending. Fails closed without NEDBANK_PORTAL_BASE_URL, client id or secret. Query contract and portal status polling await Nedbank confirmation."
 LND-005,done,2026-12-18,2026-12-18,,,,"Every-minute polling with 10s/2m/30m backoff, hourly full reconciliation and order state sync; tests cover a missed accept update"
 ORD-001,done,,2026-12-18,,,,Order creation with ownership and quote checks
 ORD-002,in_progress,,,,,,Order page timeline; email and WhatsApp notifications pending

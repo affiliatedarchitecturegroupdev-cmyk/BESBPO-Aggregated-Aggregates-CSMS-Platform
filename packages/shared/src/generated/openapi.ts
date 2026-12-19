@@ -466,6 +466,14 @@ export const invoiceImportConfirmRequestSchema = z.object({
 });
 export type InvoiceImportConfirmRequest = z.infer<typeof invoiceImportConfirmRequestSchema>;
 
+export const portalLinkSchema = z.object({
+  portalUrl: z.string(),
+  lenderRef: z.string(),
+  expiresAt: z.string().optional(),
+  state: loanStateSchema,
+});
+export type PortalLink = z.infer<typeof portalLinkSchema>;
+
 export const CREATOR_MODE_VALUES = ["voucher", "cash"] as const;
 export type CreatorMode = (typeof CREATOR_MODE_VALUES)[number];
 export const creatorModeSchema = z.enum(CREATOR_MODE_VALUES);

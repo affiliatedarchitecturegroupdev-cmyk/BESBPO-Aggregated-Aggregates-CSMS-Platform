@@ -23,11 +23,15 @@ interface LoanRow {
   state: LoanState;
   amount_cents: number;
   term_months: number | null;
+  portal_url?: string | null;
+  portal_expires_at?: string | null;
 }
 
 const loanOf = (db: D1Database, orderId: string) =>
   db
-    .prepare("SELECT id, order_id, lender_ref, loan_ref, state, amount_cents, term_months FROM loans WHERE order_id=?")
+    .prepare(
+      "SELECT id, order_id, lender_ref, loan_ref, state, amount_cents, term_months, portal_url, portal_expires_at FROM loans WHERE order_id=?",
+    )
     .bind(orderId)
     .first<LoanRow>();
 
@@ -110,6 +114,61 @@ export const loans = new Hono<AppBindings>()
       detail: { orderRef: order.order_ref },
     });
     return c.json({ lenderRef, state: "intent_created" });
+  })
+  .post("/:orderId/portal-link", async (c) => {
+    const ctx = await load(c);
+    if (ctx instanceof Response) return ctx;
+    const { order, loan, actorId, actorRole } = ctx;
+    if (loan.portal_url) {
+      return c.json({
+        portalUrl: loan.portal_url,
+        lenderRef: loan.lender_ref,
+        state: loan.state,
+        expiresAt: loan.portal_expires_at ?? undefined,
+      });
+    }
+    if (loan.state !== "draft" && loan.state !== "intent_created") {
+      return c.json(errorEnvelope("conflict", `a portal link is not available from ${loan.state}`, c.get("requestId")), 409);
+    }
+    assertLoanAmount(order.total_cents, order.total_cents);
+    const lender = makeLender(c.env);
+    if (!lender.createPortalLink) {
+      return c.json(errorEnvelope("conflict", "this lender does not support portal links", c.get("requestId")), 409);
+    }
+    const key = `${order.order_ref}:portalLink`;
+    const returnUrl = `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/checkout/decision/pending?order=${encodeURIComponent(order.order_ref)}`;
+    const link = await lender.createPortalLink({
+      orderRef: order.order_ref,
+      idempotencyKey: key,
+      amountCents: order.total_cents,
+      customerConsent: true,
+      returnUrl,
+    });
+    await recordCall(c.env.DB, order.order_ref, "createPortalLink", key);
+    const at = nowIso();
+    await c.env.DB.prepare(
+      "UPDATE loans SET state=?, lender_ref=?, portal_url=?, portal_expires_at=?, next_poll_at=?, updated_at=? WHERE id=?",
+    )
+      .bind(
+        "intent_created",
+        link.lenderRef,
+        link.portalUrl,
+        link.expiresAt ?? null,
+        new Date(Date.now() + 10_000).toISOString(),
+        at,
+        loan.id,
+      )
+      .run();
+    await moveOrder(c.env.DB, order, "credit_pending", actorId, actorRole);
+    await audit(c.env.DB, {
+      actorId,
+      actorRole,
+      action: "loan.portal_link_created",
+      entity: "loan",
+      entityId: loan.id,
+      detail: { orderRef: order.order_ref },
+    });
+    return c.json({ portalUrl: link.portalUrl, lenderRef: link.lenderRef, expiresAt: link.expiresAt, state: "intent_created" });
   })
   .get("/:orderId/bank-status", async (c) => {
     const ctx = await load(c);

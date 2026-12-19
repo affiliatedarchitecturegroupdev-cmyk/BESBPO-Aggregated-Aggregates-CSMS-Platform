@@ -22,6 +22,17 @@ The portal-link route replaces steps two to six with one call that returns a hos
 
 CSMS stores only its own order, the `lenderRef`, the chosen term and amount, and the status. It never stores identity documents, FICA data or bank details; Nedbank holds those.
 
+## Portal-link adapter (LND-004)
+
+The portal-link route is a second adapter behind the same `LenderPort` interface. One call returns a hosted Nedbank application URL, replacing `createIntent` through `acceptOffer` for the customer.
+
+- `LenderPort.createPortalLink(call)` is optional. A lender that does not support it returns `409` from the route.
+- `POST /v1/loans/{orderRef}/portal-link` checks the amount guard, creates the link, stores `loans.portal_url` and `loans.portal_expires_at`, sets the loan to `intent_created` and the order to `credit_pending`.
+- The route is idempotent while the stored link exists; it returns the same URL and lender reference.
+- `LENDER=portal` selects `NedbankPortalLender`. It requires `NEDBANK_PORTAL_BASE_URL`, `NEDBANK_CLIENT_ID` and `NEDBANK_CLIENT_SECRET`; without them it fails closed. `PUBLIC_WEB_URL` sets the return URL.
+- The query contract below is a documented placeholder until Nedbank confirms it: `client_id`, `order_ref`, `amount_cents`, `return_url`, `consent=true`.
+- The adapter stores no identity, FICA, card or bank data. Portal status polling remains pending the bank contract; the normal polling jobs keep the fail-closed behaviour.
+
 ## Loan states and polling
 
 One state machine, written as a transition table so an agent can generate and test it directly. Any state not listed as terminal can move to `failed` on an unrecoverable error.
