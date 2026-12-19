@@ -3,11 +3,13 @@ import BottomNav from "../../components/BottomNav.astro";
 import ChatBubble from "../../components/ChatBubble.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
 import { cartCount, readCart } from "../../lib/cart.ts";
 import { field } from "../../lib/http.ts";
 import { clearSession, ensureCustomer, readSession } from "../../lib/session.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
 
@@ -28,40 +30,40 @@ if (Astro.request.method === "POST") {
 const session = await readSession(Astro.cookies);
 const error = Astro.url.searchParams.get("error");
 ---
-<Base title="Your account — Aggregated Aggregates Credit" noindex>
+<Base title={t(lang, "account.metaTitle")} noindex>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Your account</h1>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "account.heading")}</h1>
     {
       session ? (
         <>
           <section class="card mt-4 p-4">
-            <p class="small">Signed in as</p>
+            <p class="small">{t(lang, "account.signedIn")}</p>
             <p class="font-display text-lg">{session.name ?? session.email}</p>
             <p class="mono text-slate">{session.email}</p>
-            <p class="small mt-2">Role: {session.role}. CSMS stores no ID number, bank details or payslips.</p>
+            <p class="small mt-2">{t(lang, "account.role", { role: session.role })}</p>
           </section>
           <nav class="mt-4 grid gap-2">
-            <a href="/account/orders" class="btn-seam w-full">Your orders</a>
-            <a href="/cart" class="btn-ghost w-full">Your cart</a>
-            <a href="/rewards" class="btn-ghost w-full">Creator programme</a>
+            <a href="/account/orders" class="btn-seam w-full">{t(lang, "account.orders")}</a>
+            <a href="/cart" class="btn-ghost w-full">{t(lang, "account.cart")}</a>
+            <a href="/rewards" class="btn-ghost w-full">{t(lang, "account.rewards")}</a>
           </nav>
           <form method="post" class="mt-4">
             <input type="hidden" name="intent" value="logout" />
-            <button type="submit" class="inline-flex min-h-[44px] items-center text-sm text-slate underline">Sign out</button>
+            <button type="submit" class="inline-flex min-h-[44px] items-center text-sm text-slate underline">{t(lang, "account.signOut")}</button>
           </form>
         </>
       ) : (
         <form method="post" class="card mt-4 space-y-3 p-4">
           <p class="small">
-            Sign in with an email to see your orders. Supabase Auth replaces this simple sign-in before launch (decision D04); there is no password yet.
+            {t(lang, "account.intro")}
           </p>
-          {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter a valid email address.</p>}
-          <label class="label" for="email">Email</label>
+          {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "account.errorEmail")}</p>}
+          <label class="label" for="email">{t(lang, "account.email")}</label>
           <input id="email" name="email" type="email" class="field" required autocomplete="email" />
-          <label class="label" for="name">Name (optional)</label>
+          <label class="label" for="name">{t(lang, "account.name")}</label>
           <input id="name" name="name" class="field" autocomplete="name" />
-          <button type="submit" class="btn-cta w-full">Continue</button>
+          <button type="submit" class="btn-cta w-full">{t(lang, "account.continue")}</button>
         </form>
       )
     }

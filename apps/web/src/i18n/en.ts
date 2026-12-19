@@ -1,4 +1,6 @@
+import { accountEn } from "./account.en.ts";
 import { checkoutEn } from "./checkout.en.ts";
+import { statusEn } from "./status.en.ts";
 
 export const en = {
   "meta.defaultTitle": "Aggregated Aggregates Credit — shop building materials on credit",
@@ -141,7 +143,7 @@ export const en = {
   "templates.intro":
     "Seven templates turn one input — an area, a sheet count, a wall length — into a sized bill of materials. Each line is Essential, Recommended or Optional. The completeness score weights Essential at 70% and Recommended at 30%.",
   "templates.offline": "Template API is offline. These plans use the same domain engine and sample catalogue.",
-  "templates.status": "Status: draft templates. Management reviews quantities until a quantity surveyor signs them off.",
+  "templates.status": "Only quantity-surveyor validated templates are shown. Drafts stay in the console until they are validated.",
   "templates.completeness": "Completeness",
   "templates.draft": "Draft",
   "templates.essential": "Essential",
@@ -247,6 +249,13 @@ export const en = {
   "checkout.offers": "Offers",
   "checkout.review": "Review",
   ...checkoutEn,
+  ...accountEn,
+  ...statusEn,
+  "legal.notice":
+    "This legal document is binding in English. The page is not translated because the English text is the version Nedbank and CSMS rely on.",
+  "legal.updated": "Last updated",
+  "legal.questions": "Questions about this document?",
+  "legal.contact": "Contact the sales desk",
 } as const;
 
 export type MessageKey = keyof typeof en;

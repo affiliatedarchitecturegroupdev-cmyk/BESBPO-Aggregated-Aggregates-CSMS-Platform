@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.2.0
+  version: 0.3.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -321,6 +321,25 @@ components:
         max: { type: number }
         step: { type: number }
         value: { type: number }
+    TemplateDraftLine:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 1000000 }
+        tier: { type: string, enum: [essential, recommended, optional] }
+    TemplateDraftWrite:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, maxLength: 500 }
+        note: { type: string, maxLength: 500 }
+        values:
+          type: object
+          additionalProperties: { type: number }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/TemplateDraftLine" }
     Quote:
       type: object
       required: [id, status, labourMode, breakdown, lockedAt, expiresAt, createdAt]
@@ -588,6 +607,59 @@ paths:
       summary: Applications queue
       responses:
         "200": { description: items }
+  /v1/admin/templates:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: All templates with builder state; drafts are visible here only
+      responses:
+        "200": { description: items }
+  /v1/admin/templates/{id}:
+    get:
+      security: [{ staffJwt: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: template with builder state }
+        "404": { description: not found }
+    put:
+      security: [{ staffJwt: [] }]
+      summary: QS or management saves a draft; editing resets validation and hides the template
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateDraftWrite" }
+      responses:
+        "200": { description: draft saved }
+        "400": { description: invalid builder payload }
+        "409": { description: QS validation takes precedence }
+  /v1/admin/templates/{id}/validate:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: QS validates; management may validate as an interim measure
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200": { description: validated with validatedRole and validatedAt }
+        "409": { description: management cannot overwrite QS validation }
+  /v1/admin/templates/{id}/retire:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Management only; retired templates are hidden from customers
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: retired }
   /v1/admin/orders/{id}/funds-received:
     post:
       security: [{ staffJwt: [] }]

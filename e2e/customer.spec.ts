@@ -38,6 +38,13 @@ test("language switch persists isiZulu and Afrikaans across pages", async ({ pag
   await expect(page.locator("html")).toHaveAttribute("lang", "zu");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Inqola yephrojekthi");
 
+  await page.goto("/status/404?ref=ERR-ZU-TEST");
+  await expect(page.getByRole("heading", { name: "Lelo khasi alikho lapha" })).toBeVisible();
+
+  await page.goto("/terms-and-conditions");
+  await expect(page.getByRole("note")).toContainText("Lolu culo lomthetho lubopha ngesiNgisi");
+
+  await page.goto("/cart");
   await page.locator("#lang").selectOption("af");
   await page.getByRole("button", { name: "Setha", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "af");

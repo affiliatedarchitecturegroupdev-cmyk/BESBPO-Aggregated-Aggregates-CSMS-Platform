@@ -1,4 +1,7 @@
+import { accountAf } from "./account.af.ts";
+import { checkoutAf } from "./checkout.af.ts";
 import type { MessageKey } from "./en.ts";
+import { statusAf } from "./status.af.ts";
 
 export const af: Partial<Record<MessageKey, string>> = {
   "meta.defaultTitle": "Aggregated Aggregates Credit — koop boumateriaal op krediet",
@@ -132,7 +135,8 @@ export const af: Partial<Record<MessageKey, string>> = {
   "templates.intro":
     "Sewe sjablone verander een inset — ’n area, ’n plaatgetal, ’n muurlengte — in ’n gegradeerde materiaallys. Elke reël is Essential, Recommended of Optional. Die volledigheidstelling weeg Essential op 70% en Recommended op 30%.",
   "templates.offline": "Die sjabloon-API is aflyn. Hierdie planne gebruik dieselfde domeinenjin en voorbeeldkatalogus.",
-  "templates.status": "Status: konsepsjablone. Bestuur hersien hoeveelhede totdat ’n hoeveelheidsopmeter dit onderteken.",
+  "templates.status":
+    "Slegs sjabloonblaaie wat deur ’n hoeveelheidsopmeter gevalideer is, word gewys. Konsepte bly in die konssole totdat dit gevalideer is.",
   "templates.completeness": "Volledigheid",
   "templates.draft": "Konsep",
   "templates.essential": "Noodsaaklik",
@@ -233,4 +237,12 @@ export const af: Partial<Record<MessageKey, string>> = {
   "checkout.delivery": "Aflewering",
   "checkout.offers": "Aanbiedinge",
   "checkout.review": "Hersien",
+  ...accountAf,
+  ...statusAf,
+  ...checkoutAf,
+  "legal.notice":
+    "Hierdie regsdokument is in Engels bindend. Die bladsy is nie vertaal nie omdat die Engelse teks die weergawe is waarop Nedbank en CSMS staatmaak.",
+  "legal.updated": "Laas opgedateer",
+  "legal.questions": "Vrae oor hierdie dokument?",
+  "legal.contact": "Kontak die verkoopstoonbank",
 };

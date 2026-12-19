@@ -28,3 +28,45 @@ test("management can open settings", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
+
+test("a QS drafts, management validates, then QS validation takes precedence", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("qs@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("qs");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/templates?id=solar");
+
+  await expect(page.getByRole("heading", { name: "Builder: Solar and backup power" })).toBeVisible();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+  await expect(page.locator("main").getByText("draft", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/logout");
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("mgmt");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/templates?id=solar");
+  await page.getByRole("button", { name: "Validate as management" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Template validated" })).toBeVisible();
+  await expect(page.locator("main").getByText(/Validated by: mgmt/)).toBeVisible();
+
+  await page.goto("/logout");
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("qs@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("qs");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/templates?id=solar");
+  await page.getByRole("button", { name: "Validate as QS" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Template validated" })).toBeVisible();
+  await expect(page.locator("main").getByText(/Validated by: qs/)).toBeVisible();
+
+  await page.goto("/logout");
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("mgmt");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/templates?id=solar");
+  await expect(page.getByText("A quantity surveyor has validated this template. Only a QS can revise it.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+});

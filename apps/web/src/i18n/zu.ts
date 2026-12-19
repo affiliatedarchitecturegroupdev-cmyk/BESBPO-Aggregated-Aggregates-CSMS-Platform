@@ -1,4 +1,7 @@
+import { accountZu } from "./account.zu.ts";
+import { checkoutZu } from "./checkout.zu.ts";
 import type { MessageKey } from "./en.ts";
+import { statusZu } from "./status.zu.ts";
 
 export const zu: Partial<Record<MessageKey, string>> = {
   "meta.defaultTitle": "I-Aggregated Aggregates Credit — thenga izinto zokwakha ngesikweletu",
@@ -135,7 +138,8 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "templates.intro":
     "Amathempulethi ayisikhombisa ashintsha okokufaka okukodwa — indawo, inani lamashidi, ubude bodonga — kube uhlu lwezinto ezilinganisiwe. Umugqa ngamunye uyi-Essential, Recommended noma Optional. Isikolo sokuqedelela sibala i-Essential ngo-70% ne-Recommended ngo-30%.",
   "templates.offline": "I-API yamathempulethi ayisebenzi. Lezi zinhlelo zisebenzisa injini efanayo yedomain nekthathalogi yesampula.",
-  "templates.status": "Isimo: amathempulethi okuqala. Abaphathi babuyekeza inani kuze kube umhloli wamanani ayasayina.",
+  "templates.status":
+    "Kuboniswa kuphela amathempulethi aqinisekiswe umhloli wamanani. Imibhalo yokuqala ihlala kukhonsoli kuze kuqinisekiswe.",
   "templates.completeness": "Ukuqedelela",
   "templates.draft": "Uhlaka",
   "templates.essential": "Kubalulekile",
@@ -236,4 +240,12 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "checkout.delivery": "Ukulethwa",
   "checkout.offers": "Izithembiso",
   "checkout.review": "Buyekeza",
+  ...accountZu,
+  ...statusZu,
+  ...checkoutZu,
+  "legal.notice":
+    "Lolu culo lomthetho lubopha ngesiNgisi. Leli khasi alihunyushwanga ngoba umbhalo wesiNgisi yiwo iNedbank ne-CSMS ezincike kuwo.",
+  "legal.updated": "Kubuyekezwe okokugcina",
+  "legal.questions": "Imibuzo ngalolu culo?",
+  "legal.contact": "Xhumana nedeski lokuthengisa",
 };

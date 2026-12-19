@@ -19,3 +19,6 @@
 {"at":"2026-12-18T14:06:59.416Z","action":"implement","task":"PAC-004","note":"30-day price lock expiry job, quote expiry rejection and tests","totals":{"files":205,"lines":12094}}
 {"at":"2026-12-18T14:06:59.451Z","action":"implement","task":"LND-005","note":"Every-minute polling with backoff, hourly reconciliation and order state sync","totals":{"files":205,"lines":12094}}
 {"at":"2026-12-18T14:06:59.484Z","action":"verify","task":"PAC-004,LND-005","note":"Final gates green: lint, typecheck, 57 unit/integration, 38 E2E, build, schemas, secret scan, dependency audit","totals":{"files":205,"lines":12094}}
+{"at":"2026-12-19T08:52:42.293Z","action":"implement","task":"WEB-008","note":"Completed isiZulu and Afrikaans catalogues for checkout, account, orders, status and legal notices; 215 keys at full parity","totals":{"files":228,"lines":15998}}
+{"at":"2026-12-19T08:52:42.663Z","action":"implement","task":"TPL-001","note":"Console template builder, draft hiding, QS/management validation with QS precedence, retire and audit; API and console E2E tests","totals":{"files":228,"lines":15998}}
+{"at":"2026-12-19T08:52:43.030Z","action":"verify","task":"WEB-008,TPL-001","note":"Final gates green: lint, typecheck, 66 unit/integration, 60 E2E, build, schemas, secret scan, dependency audit","totals":{"files":228,"lines":15998}}
