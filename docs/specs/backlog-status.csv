@@ -56,7 +56,7 @@ CON-004,done,2026-12-19,2026-12-19,11,262,20826,"Console invoice import: upload 
 CON-005,in_progress,,,,,,Templates and suppliers read-only views
 CON-006,done,,2026-12-18,,,,"Reports from order, loan and payment tables"
 CON-007,done,,2026-12-18,,,,Settings list and management-only update
-CRT-001,done,2026-12-19,2026-12-19,,272,22632,"Creator profiles, referral links, follows, one pending reward per delivered order, pending/confirmed/paid statuses and volume-tiered cash rates. Commission uses materials and labour only; self-purchase is blocked. Public profile, apply and dashboard pages plus a console review queue."
+CRT-001,done,2026-12-19,2026-12-19,12,272,22632,"Creator profiles, referral links, follows, one pending reward per delivered order, pending/confirmed/paid statuses and volume-tiered cash rates. Commission uses materials and labour only; self-purchase is blocked. Public profile, apply and dashboard pages plus a console review queue."
 CRT-002,todo,,,,,,Statements and payouts pending
 NTF-001,todo,,,,,,Resend templates pending
 NTF-002,todo,,,,,,WhatsApp Business approval pending
