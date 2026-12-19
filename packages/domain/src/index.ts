@@ -1,3 +1,5 @@
+export * from "./completeness.ts";
+
 /** Domain rules shared by API and console: order state machine, roles, unwind estimate. */
 export type OrderState =
   | "draft"

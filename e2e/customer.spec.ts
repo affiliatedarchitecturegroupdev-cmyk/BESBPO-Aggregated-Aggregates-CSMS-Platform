@@ -26,6 +26,72 @@ test("home shows other ways to shop with safe external links", async ({ page }) 
   expect(links.filter((link) => link.target !== "_blank" || !link.rel.includes("noopener"))).toEqual([]);
 });
 
+test("language switch persists isiZulu and Afrikaans across pages", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#lang").selectOption("zu");
+  await page.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zu");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Thenga ngesikweletu");
+  await expect(page.getByRole("link", { name: "Inqola" }).first()).toBeVisible();
+
+  await page.goto("/cart");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zu");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Inqola yephrojekthi");
+
+  await page.locator("#lang").selectOption("af");
+  await page.getByRole("button", { name: "Setha", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "af");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Jou projekmandjie");
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "af");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Koop op krediet");
+});
+
+test("assistant answers, hands off to WhatsApp, and sits above the phone nav", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Ask the shopping assistant" });
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const bubble = await toggle.boundingBox();
+  const bottomNav = await nav.boundingBox();
+  if (!bubble || !bottomNav) throw new Error("assistant bubble and bottom navigation must render");
+  expect(bubble.y + bubble.height).toBeLessThanOrEqual(bottomNav.y);
+
+  await toggle.click();
+  const panel = page.getByRole("dialog", { name: "Shopping assistant" });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText(/I can suggest a project template/)).toBeVisible();
+
+  await panel.getByLabel("Message").fill("40 m2 paving");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByText(/Paving template sizes pavers/)).toBeVisible();
+
+  await panel.getByRole("button", { name: "Talk to a person" }).click();
+  await expect(panel.getByText(/Connecting you to the sales desk/)).toBeVisible();
+  const whatsapp = panel.getByRole("link", { name: "Continue on WhatsApp" });
+  await expect(whatsapp).toHaveAttribute("href", /wa\.me\/27683676276/);
+
+  await panel.getByLabel("Message").fill("Please call me");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(whatsapp).toHaveAttribute("href", /text=Please%20call%20me/);
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+});
+
+test("templates show seven tiered plans and prototype quantities", async ({ page }) => {
+  await page.goto("/templates");
+  await expect(page.getByRole("heading", { name: "Project templates" })).toBeVisible();
+  await expect(page.locator("article[id^='template-']")).toHaveCount(7);
+  const roof = page.locator("article", { has: page.getByRole("heading", { name: "Roof replacement" }) });
+  await expect(roof.getByText("Essential").first()).toBeVisible();
+  await expect(roof.getByText("Recommended").first()).toBeVisible();
+  await expect(roof.getByText("Optional").first()).toBeVisible();
+  await roof.getByText(/Bill of materials/).click();
+  await expect(roof.getByText("IBR roof sheet 0.5 mm x 6 m")).toBeVisible();
+  await expect(roof.getByText("40 sheet").first()).toBeVisible();
+});
+
 test("customer finances a roofing bundle through to an order", async ({ page }) => {
   const email = `e2e+${Date.now()}@example.com`;
 

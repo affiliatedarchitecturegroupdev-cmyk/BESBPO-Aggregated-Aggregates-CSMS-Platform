@@ -1,5 +1,6 @@
 ---
 import { formatRand } from "@csms/fee-engine";
+import { getLang, t } from "../i18n/index.ts";
 import { cardPrice, type Product } from "../lib/catalogue.ts";
 
 interface Props {
@@ -7,6 +8,7 @@ interface Props {
   related: Product[];
 }
 const { product, related } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const price = cardPrice(product);
 ---
 <div class="fixed inset-0 z-40 bg-basalt/50" aria-hidden="true"></div>
@@ -18,17 +20,17 @@ const price = cardPrice(product);
   class="fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-2xl border border-line bg-white pb-6 md:inset-x-auto md:left-1/2 md:top-1/2 md:bottom-auto md:w-[560px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
 >
   <div class="sticky top-0 flex items-center justify-between border-b border-line bg-white px-4 py-3">
-    <p class="font-mono text-[11px] uppercase tracking-wide text-slate">Product class · {product.className}</p>
-    <a id="specs-close" href="/" class="btn-ghost px-3 text-sm" aria-label="Close specs">Close</a>
+    <p class="font-mono text-[11px] uppercase tracking-wide text-slate">{t(lang, "specs.class")} · {product.className}</p>
+    <a id="specs-close" href="/" class="btn-ghost px-3 text-sm" aria-label={t(lang, "specs.close")}>{t(lang, "specs.close")}</a>
   </div>
   <div class="space-y-4 px-4 pt-4">
     <h2 id="specs-title" class="font-display text-2xl">{product.name}</h2>
-    <p class="small">{product.spec ?? product.className} · per {product.unit}</p>
+    <p class="small">{product.spec ?? product.className} · {t(lang, "home.per", { unit: product.unit })}</p>
     <p>
       <span class="money text-xl">{formatRand(price.totalCents)}</span>
-      <span class="small"> financed · from {formatRand(price.monthlyCents)} / month*</span>
+      <span class="small"> {t(lang, "home.financed", { amount: formatRand(price.monthlyCents) })}</span>
     </p>
-    <p class="small">Materials {formatRand(price.totalCents - price.labourCents)} · labour {formatRand(price.labourCents)} in the loan. Fees are shown in the cart.</p>
+    <p class="small">{t(lang, "specs.materials", { materials: formatRand(price.totalCents - price.labourCents), labour: formatRand(price.labourCents) })}</p>
 
     {
       product.specs.length > 0 && (
@@ -45,25 +47,25 @@ const price = cardPrice(product);
 
     <form method="post" action="/api/cart/add" class="flex flex-wrap items-end gap-2">
       <input type="hidden" name="productId" value={product.id} />
-      <label class="label flex-1" for="quantity">Quantity ({product.unit})
+      <label class="label flex-1" for="quantity">{t(lang, "specs.quantity", { unit: product.unit })}
         <input id="quantity" name="quantity" type="number" min={Math.max(1, product.step)} step={product.step} value={Math.max(1, product.step)} class="field mt-1" />
       </label>
       <label class="label flex min-h-[44px] items-center gap-2 pb-3 text-sm">
-        <input type="checkbox" name="labour" value="1" checked /> Include labour
+        <input type="checkbox" name="labour" value="1" checked /> {t(lang, "specs.includeLabour")}
       </label>
-      <button type="submit" class="btn-cta w-full">Add to cart</button>
+      <button type="submit" class="btn-cta w-full">{t(lang, "specs.add")}</button>
     </form>
 
     <p class="small">
-      Delivery {product.pargoEligible ? 'by courier (Pargo eligible)' : 'by truck'}.
-      {product.heavy ? 'Heavy item: delivery is quoted with the order.' : ''}
-      Subject to stock and coverage.
+      {product.pargoEligible ? t(lang, "specs.deliveryCourier") : t(lang, "specs.deliveryTruck")}
+      {product.heavy ? ` ${t(lang, "specs.heavy")}` : ''}
+      {' '}{t(lang, "specs.subject")}
     </p>
 
     {
       related.length > 0 && (
         <div>
-          <h3 class="font-display text-base">Goes with</h3>
+          <h3 class="font-display text-base">{t(lang, "specs.goesWith")}</h3>
           <ul class="mt-2 grid grid-cols-2 gap-2">
             {related.map((item) => (
               <li>

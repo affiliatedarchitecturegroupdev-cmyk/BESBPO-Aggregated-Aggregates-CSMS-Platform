@@ -5,6 +5,7 @@ import ChatBubble from "../../components/ChatBubble.astro";
 import CheckoutSteps from "../../components/CheckoutSteps.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
 import { ApiError, ApiOffline, api } from "../../lib/api.ts";
 import { CART_COOKIE, cartCount, readCart } from "../../lib/cart.ts";
@@ -17,6 +18,7 @@ interface OrderDetail {
   loan: { state: string; amount_cents: number } | null;
 }
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const details = readCheckout(Astro.cookies);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
@@ -37,7 +39,7 @@ if (Astro.request.method === "POST") {
     const [rawId = "", rawTerm = ""] = offerRaw.split(":");
     const parsedTerm = Number(rawTerm);
     if (!rawId || !Number.isInteger(parsedTerm) || parsedTerm < 6 || parsedTerm > 72) {
-      error = "Choose a term to continue.";
+      error = t(lang, "checkout.errorTerm");
     } else {
       offerId = rawId;
       termMonths = parsedTerm;
@@ -46,10 +48,10 @@ if (Astro.request.method === "POST") {
   }
 
   if (!error && !offerId) {
-    error = "Choose a term first.";
+    error = t(lang, "checkout.errorOffer");
   } else if (!error && !insuranceAccepted) {
     if (offerRaw) return Astro.redirect("/checkout/review");
-    error = "Accept the insurance terms to continue.";
+    error = t(lang, "checkout.errorInsurance");
   } else if (!error) {
     try {
       await api(`/v1/loans/${details.orderRef}/accept`, {
@@ -69,7 +71,7 @@ if (Astro.request.method === "POST") {
         if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
         return Astro.redirect(`/checkout/decision/error?${query.toString()}`);
       }
-      error = "The credit service is not reachable. Your order is saved; try again from the order page.";
+      error = t(lang, "checkout.serviceUnreachable");
     }
   }
 }
@@ -77,13 +79,13 @@ if (Astro.request.method === "POST") {
 try {
   detail = await api<OrderDetail>(`/v1/orders/${details.orderRef}`, { token }, 5000);
 } catch (cause) {
-  if (!error) error = cause instanceof ApiError ? cause.message : "Could not load the order summary.";
+  if (!error) error = cause instanceof ApiError ? cause.message : t(lang, "checkout.orderSummaryError");
 }
 ---
-<Base title="Checkout — review and accept">
+<Base title={t(lang, "checkout.reviewTitle")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Review and accept</h1>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "checkout.reviewHeading")}</h1>
     <CheckoutSteps step={4} />
 
     {
@@ -98,13 +100,13 @@ try {
       detail && (
         <>
           <section class="card mt-4 p-4">
-            <p class="small">Order {detail.order.orderRef}</p>
+            <p class="small">{t(lang, "checkout.order", { ref: detail.order.orderRef })}</p>
             <p class="money mt-1 text-2xl">{formatRand(detail.order.totalCents)}</p>
-            <p class="small mt-1">{detail.order.deliveryMethod === 'collect' ? 'Collect from the branch' : 'Delivered to site'}</p>
+            <p class="small mt-1">{detail.order.deliveryMethod === 'collect' ? t(lang, "checkout.collectBranch") : t(lang, "checkout.deliveredSite")}</p>
           </section>
 
           <section class="card mt-4 p-4">
-            <h2 class="font-display text-lg">What you are financing</h2>
+            <h2 class="font-display text-lg">{t(lang, "checkout.financing")}</h2>
             <ul class="mt-2 divide-y divide-line">
               {detail.lines.map((line) => (
                 <li class="flex justify-between gap-3 py-2">
@@ -116,22 +118,20 @@ try {
               ))}
             </ul>
             <p class="small mt-3">
-              The consultation fee, project surcharge and orchestration fee are already inside the total. Your Nedbank agreement lists the rate,
-              instalment, initiation fee and insurance separately.
+              {t(lang, "checkout.reviewNote")}
             </p>
           </section>
 
           <form method="post" class="card mt-4 space-y-3 p-4">
             <input type="hidden" name="offer" value={`${details.offerId}:${details.term}`} />
-            <p class="text-sm">Chosen term: <b>{details.term} months</b>. <a href="/checkout/offers" class="underline">Change term</a></p>
+            <p class="text-sm">{t(lang, "checkout.chosenTerm", { months: details.term })} <a href="/checkout/offers" class="underline">{t(lang, "checkout.changeTerm")}</a></p>
             <label class="flex items-start gap-2 text-sm">
               <input type="checkbox" name="insurance" value="1" required class="mt-1" />
-              <span>I have read the insurance summary and accept that credit life insurance is included in the Nedbank offer.</span>
+              <span>{t(lang, "checkout.insuranceLabel")}</span>
             </label>
-            <button type="submit" class="btn-cta w-full">Accept and place the order</button>
+            <button type="submit" class="btn-cta w-full">{t(lang, "checkout.acceptOrder")}</button>
             <p class="small">
-              By accepting you enter a credit agreement with Nedbank, not with CSMS. CSMS places the supplier orders and pays suppliers within 24 hours of
-              funds received.
+              {t(lang, "checkout.acceptNote")}
             </p>
           </form>
         </>

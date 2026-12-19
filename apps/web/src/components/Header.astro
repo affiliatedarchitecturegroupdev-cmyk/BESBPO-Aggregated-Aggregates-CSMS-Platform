@@ -1,18 +1,24 @@
 ---
+import { getLang, languages, t } from "../i18n/index.ts";
+
 interface Props {
   cartCount?: number;
 }
 const { cartCount = 0 } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const path = Astro.url.pathname;
 const nav = [
-  { href: "/coverage", label: "Coverage" },
-  { href: "/projects", label: "Projects" },
-  { href: "/rewards", label: "Rewards" },
+  { href: "/coverage", label: t(lang, "nav.coverage") },
+  { href: "/projects", label: t(lang, "nav.projects") },
+  { href: "/rewards", label: t(lang, "nav.rewards") },
 ];
+const params = new URLSearchParams(Astro.url.search);
+params.delete("lang");
+const next = `${path}${params.size > 0 ? `?${params.toString()}` : ""}`;
 ---
 <header class="sticky top-0 z-30 bg-basalt text-limestone">
   <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-2.5">
-    <a href="/" class="flex min-h-[44px] items-center gap-2.5" aria-label="Aggregated Aggregates Credit home">
+    <a href="/" class="flex min-h-[44px] items-center gap-2.5" aria-label={t(lang, "nav.homeLabel")}>
       <svg width="30" height="30" viewBox="0 0 40 40" role="img" aria-label="Aggregated Aggregates">
         <rect x="15" y="2" width="10" height="6" fill="#C08A34"></rect>
         <rect x="12" y="9.5" width="16" height="6" fill="#F2EFE9"></rect>
@@ -26,16 +32,16 @@ const nav = [
       </span>
     </a>
     <form action="/search" method="get" class="min-w-0 flex-1" role="search">
-      <label for="q" class="sr-only">Search products, projects and services</label>
+      <label for="q" class="sr-only">{t(lang, "search.label")}</label>
       <input
         id="q"
         name="q"
         type="search"
-        placeholder="Search products, projects, services"
+        placeholder={t(lang, "search.placeholder")}
         class="min-h-[44px] w-full rounded-lg border-0 bg-limestone px-3.5 text-base text-basalt"
       />
     </form>
-    <nav aria-label="Secondary" class="hidden items-center gap-1 md:flex">
+    <nav aria-label={t(lang, "nav.secondary")} class="hidden items-center gap-1 md:flex">
       {
         nav.map((item) => (
           <a
@@ -50,8 +56,16 @@ const nav = [
         ))
       }
     </nav>
+    <form method="post" action="/api/language" class="flex items-center gap-1">
+      <input type="hidden" name="next" value={next} />
+      <label for="lang" class="sr-only">{t(lang, "language.label")}</label>
+      <select id="lang" name="lang" class="min-h-[44px] rounded-lg border border-limestone/60 bg-basalt px-2 text-sm text-limestone">
+        {languages.map((option) => <option value={option.id} selected={option.id === lang}>{option.short}</option>)}
+      </select>
+      <button type="submit" class="inline-flex min-h-[44px] items-center rounded-lg border border-limestone/60 px-2 text-sm">{t(lang, "language.set")}</button>
+    </form>
     <a href="/cart" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-limestone px-3 text-sm">
-      Cart
+      {t(lang, "nav.cart")}
       <span class="rounded-full bg-ochre px-2 py-0.5 font-mono text-[12px] text-basalt" data-cart-count>{cartCount}</span>
     </a>
   </div>

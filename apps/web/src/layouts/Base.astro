@@ -1,37 +1,46 @@
 ---
 import "@csms/design-tokens/tokens.css";
 import "../styles/global.css";
+import { getLang, t } from "../i18n/index.ts";
 
 interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
 }
-const {
-  title = "Aggregated Aggregates Credit — shop building materials on credit",
-  description = "Build a project cart, see the monthly cost and apply for Nedbank credit from R30 000 to R400 000 over 6 to 72 months.",
-  noindex = false,
-} = Astro.props;
+const { title, description, noindex = false } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const pageTitle = title ?? t(lang, "meta.defaultTitle");
+const pageDescription = description ?? t(lang, "meta.defaultDescription");
 const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://credit.aggregated.besbpo.co.za");
+const alternate = (code: string): string => {
+  const url = new URL(canonical);
+  url.searchParams.set("lang", code);
+  return url.href;
+};
 ---
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
     <link rel="canonical" href={canonical.href} />
+    <link rel="alternate" hreflang="en" href={alternate("en")} />
+    <link rel="alternate" hreflang="zu" href={alternate("zu")} />
+    <link rel="alternate" hreflang="af" href={alternate("af")} />
+    <link rel="alternate" hreflang="x-default" href={canonical.href} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
     <meta property="og:type" content="website" />
   </head>
   <body class="min-h-screen bg-limestone text-basalt antialiased">
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-seam focus:px-4 focus:py-2 focus:text-limestone"
-      >Skip to content</a
+      >{t(lang, "meta.skip")}</a
     >
     <slot />
   </body>

@@ -1,19 +1,26 @@
 ---
+import { getLang, t } from "../i18n/index.ts";
+
 interface Props {
   cartCount?: number;
 }
 const { cartCount = 0 } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const path = Astro.url.pathname;
 const items = [
-  { href: "/", label: "Feed", icon: "M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
-  { href: "/projects", label: "Projects", icon: "M4 5h16v4H4zm0 6h7v9H4zm9 0h7v9h-7z" },
-  { href: "/cart", label: "Cart", icon: "M3 4h2l2.4 11h10.2L20 7H6m2 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2" },
-  { href: "/rewards", label: "Rewards", icon: "M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z" },
-  { href: "/account", label: "You", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-8 9a8 8 0 0 1 16 0" },
+  { href: "/", label: t(lang, "nav.feed"), icon: "M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { href: "/projects", label: t(lang, "nav.projects"), icon: "M4 5h16v4H4zm0 6h7v9H4zm9 0h7v9h-7z" },
+  {
+    href: "/cart",
+    label: t(lang, "nav.cart"),
+    icon: "M3 4h2l2.4 11h10.2L20 7H6m2 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2",
+  },
+  { href: "/rewards", label: t(lang, "nav.rewards"), icon: "M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z" },
+  { href: "/account", label: t(lang, "nav.you"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-8 9a8 8 0 0 1 16 0" },
 ];
 ---
 <nav
-  aria-label="Primary"
+  aria-label={t(lang, "nav.primary")}
   class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
 >
   <ul class="grid h-[68px] grid-cols-5">

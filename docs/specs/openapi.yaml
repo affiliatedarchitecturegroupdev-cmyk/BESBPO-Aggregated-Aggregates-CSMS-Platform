@@ -267,6 +267,60 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Product" }
+    TemplateLine:
+      type: object
+      required: [productId, productName, quantity, unit, tier, zone, reason, basePriceCents]
+      properties:
+        productId: { type: string }
+        productName: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        tier: { type: string, enum: [essential, recommended, optional] }
+        zone: { type: string }
+        reason: { type: string }
+        basePriceCents: { $ref: "#/components/schemas/Cents" }
+    Completeness:
+      type: object
+      required: [percent, essential, recommended, optional]
+      properties:
+        percent: { type: integer }
+        essential: { $ref: "#/components/schemas/TierCount" }
+        recommended: { $ref: "#/components/schemas/TierCount" }
+        optional: { $ref: "#/components/schemas/TierCount" }
+    TierCount:
+      type: object
+      required: [selected, total]
+      properties:
+        selected: { type: integer }
+        total: { type: integer }
+    Template:
+      type: object
+      required: [id, name, description, status, inputs, lines, completeness]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        status: { type: string }
+        validatedRole: { type: [string, "null"] }
+        validatedAt: { type: [string, "null"] }
+        inputs:
+          type: array
+          items: { $ref: "#/components/schemas/TemplateInput" }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/TemplateLine" }
+        completeness: { $ref: "#/components/schemas/Completeness" }
+    TemplateInput:
+      type: object
+      required: [key, label, unit, min, max, step, value]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        unit: { type: string }
+        min: { type: number }
+        max: { type: number }
+        step: { type: number }
+        value: { type: number }
     Quote:
       type: object
       required: [id, status, labourMode, breakdown, lockedAt, expiresAt, createdAt]
@@ -308,6 +362,42 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         "200": { description: product }
+        "404": { description: not found }
+  /v1/catalogue/templates:
+    get:
+      summary: Seven project completeness templates
+      responses:
+        "200":
+          description: templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Template" }
+  /v1/catalogue/templates/{id}:
+    get:
+      summary: One project template sized from query inputs
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: query, schema: { type: number }, description: Sheet or panel count where the template uses n }
+        - { name: a, in: query, schema: { type: number }, description: Area in square metres where the template uses a }
+        - { name: l, in: query, schema: { type: number }, description: Length in metres where the template uses l }
+      responses:
+        "200":
+          description: template plan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Template" }
+                  - type: object
+                    properties:
+                      values:
+                        type: object
+                        additionalProperties: { type: number }
         "404": { description: not found }
   /v1/catalogue/rails:
     get:

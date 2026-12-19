@@ -1,4 +1,4 @@
-import { INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS } from "@csms/domain";
+import { INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS, planTemplate, templateDefinitions } from "@csms/domain";
 
 export { INDICATIVE_RATE_PERCENT, INDICATIVE_TERM_MONTHS };
 
@@ -155,6 +155,74 @@ export async function getRails(recent: string[] = []): Promise<MerchRail[]> {
     return data.items.map((rail) => ({ ...rail, items: rail.items.map(toProduct) }));
   } catch {
     return [];
+  }
+}
+
+export interface TemplateLine {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unit: string;
+  tier: "essential" | "recommended" | "optional";
+  zone: string;
+  reason: string;
+}
+
+export interface TemplatePlan {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  validatedRole: string | null;
+  validatedAt: string | null;
+  inputs: { key: string; label: string; unit: string; min: number; max: number; step: number; value: number }[];
+  lines: TemplateLine[];
+  completeness: {
+    percent: number;
+    essential: { selected: number; total: number };
+    recommended: { selected: number; total: number };
+    optional: { selected: number; total: number };
+  };
+}
+
+interface ApiTemplate extends Omit<TemplatePlan, "lines"> {
+  lines: (Omit<TemplateLine, "productName" | "unit"> & { productName?: string; unit?: string })[];
+}
+
+const fixturePlan = (id: string): TemplatePlan | null => {
+  const plan = planTemplate(id);
+  if (!plan) return null;
+  return {
+    id: plan.template.id,
+    name: plan.template.name,
+    description: plan.template.description,
+    status: "draft",
+    validatedRole: null,
+    validatedAt: null,
+    inputs: plan.template.inputs,
+    lines: plan.lines.map((line) => {
+      const product = fixture.products.find((item) => item.id === line.productId);
+      return { ...line, productName: product?.name ?? line.productId, unit: product?.unit ?? "unit" };
+    }),
+    completeness: plan.completeness,
+  };
+};
+
+export async function getTemplates(): Promise<{ items: TemplatePlan[]; offline: boolean }> {
+  try {
+    const data = await api<{ items: ApiTemplate[] }>("/v1/catalogue/templates");
+    return {
+      items: data.items.map((item) => ({
+        ...item,
+        lines: item.lines.map((line) => ({ ...line, productName: line.productName ?? line.productId, unit: line.unit ?? "unit" })),
+      })),
+      offline: false,
+    };
+  } catch {
+    return {
+      items: templateDefinitions.map((template) => fixturePlan(template.id)).filter((item): item is TemplatePlan => item !== null),
+      offline: true,
+    };
   }
 }
 
