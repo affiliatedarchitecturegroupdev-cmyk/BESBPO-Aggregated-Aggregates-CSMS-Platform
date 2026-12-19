@@ -6,6 +6,7 @@ import { sessionToken } from "../lib/session.ts";
 
 const staff = Astro.locals.staff;
 const token = sessionToken(Astro.cookies);
+const canImport = ["agent", "manager", "mgmt"].includes(staff?.role ?? "agent");
 let items: {
   id: string;
   order_ref: string;
@@ -25,7 +26,10 @@ try {
 ---
 <Console title="Applications" staff={staff}>
   {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
-  <p class="small mb-3">Orders waiting on a Nedbank decision. Recording funds received is limited to sales managers and management (decision D12).</p>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <p class="small">Orders waiting on a Nedbank decision. Recording funds received is limited to sales managers and management (decision D12).</p>
+    {canImport && <a href="/invoice-imports" class="btn-primary">Import invoice PDF</a>}
+  </div>
   <div class="card overflow-x-auto">
     <table class="table">
       <thead><tr><th>Order</th><th>Customer</th><th>Loan state</th><th>Order state</th><th>Total</th><th>Created</th></tr></thead>

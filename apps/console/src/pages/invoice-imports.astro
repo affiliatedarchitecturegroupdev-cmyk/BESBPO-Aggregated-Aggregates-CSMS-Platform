@@ -1,0 +1,279 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import type { InvoiceImport } from "@csms/shared";
+import Console from "../layouts/Console.astro";
+import { ApiError, ApiOffline, api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const canImport = ["agent", "manager", "mgmt"].includes(staff?.role ?? "agent");
+const sample = Astro.url.searchParams.get("sample") === "1";
+const selectedId = Astro.url.searchParams.get("id") ?? "";
+const read = Astro.url.searchParams.get("read") === "1";
+
+let detail: InvoiceImport | null = null;
+let recent: InvoiceImport[] = [];
+let error = "";
+
+try {
+  if (selectedId) detail = await api<InvoiceImport>(`/v1/admin/invoice-imports/${encodeURIComponent(selectedId)}`, { token });
+  recent = (await api<{ items: InvoiceImport[] }>("/v1/admin/invoice-imports", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+
+const parseRand = (value: string): number | undefined => {
+  const cleaned = value.replace(/[Rr\s]/g, "");
+  if (!cleaned) return undefined;
+  const normalised = cleaned.includes(",") && cleaned.includes(".") ? cleaned.replace(/,/g, "") : cleaned.replace(",", ".");
+  const amount = Number(normalised);
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Enter the invoice total in rand, for example 38600.00.");
+  return Math.round(amount * 100);
+};
+
+if (Astro.request.method === "POST" && canImport) {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  try {
+    if (intent === "read") {
+      const uploaded = form.get("invoice");
+      const uploadedName = typeof uploaded === "object" && uploaded !== null && "name" in uploaded ? String(uploaded.name) : "";
+      const filename = uploadedName || field(form, "filename", 200);
+      if (!filename) throw new Error("Choose the invoice PDF, or open the sample invoice.");
+      const totalCents = parseRand(field(form, "totalRand", 30));
+      const created = await api<InvoiceImport>("/v1/admin/invoice-imports", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          filename,
+          ...(field(form, "invoiceNumber", 80) ? { invoiceNumber: field(form, "invoiceNumber", 80) } : {}),
+          ...(field(form, "invoiceDate", 20) ? { invoiceDate: field(form, "invoiceDate", 20) } : {}),
+          ...(field(form, "supplierName", 120) ? { supplierName: field(form, "supplierName", 120) } : {}),
+          ...(field(form, "customerEmail", 200) ? { customerEmail: field(form, "customerEmail", 200) } : {}),
+          ...(field(form, "customerName", 120) ? { customerName: field(form, "customerName", 120) } : {}),
+          ...(totalCents !== undefined ? { totalCents } : {}),
+          ...(field(form, "lines", 20_000) ? { text: field(form, "lines", 20_000) } : {}),
+        }),
+      });
+      return Astro.redirect(`/invoice-imports?id=${encodeURIComponent(created.id)}&read=1`);
+    }
+    if (intent === "confirm" && detail) {
+      const lines = detail.lines.map((line) => ({
+        description: line.description,
+        quantity: line.quantity,
+        unitPriceCents: line.unitPriceCents,
+        lineCents: line.lineCents,
+        ...(line.productId ? { productId: line.productId } : {}),
+      }));
+      const confirmed = await api<{ orderId: string }>(`/v1/admin/invoice-imports/${encodeURIComponent(detail.id)}/confirm`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          labourMode: field(form, "labourMode", 30) || "paid_separately",
+          ...(field(form, "customerEmail", 200) ? { customerEmail: field(form, "customerEmail", 200) } : {}),
+          ...(field(form, "customerName", 120) ? { customerName: field(form, "customerName", 120) } : {}),
+          acceptPriceDifference: form.get("acceptPriceDifference") === "on",
+          lines,
+        }),
+      });
+      return Astro.redirect(`/orders/${encodeURIComponent(confirmed.orderId)}`);
+    }
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : cause instanceof ApiOffline
+          ? describe(cause)
+          : cause instanceof Error
+            ? cause.message
+            : describe(cause);
+  }
+}
+
+const statusClass = (status: string): string =>
+  status === "confirmed"
+    ? "border-ok/50 bg-ok/10 text-ok"
+    : status === "rejected"
+      ? "border-bad/50 bg-bad/5 text-bad"
+      : "border-seam/40 bg-seam/10 text-seam";
+const checkClass = (passed: boolean): string => (passed ? "border-ok/50 bg-ok/10 text-ok" : "border-bad/50 bg-bad/5 text-bad");
+const priceCheck = detail?.checks.find((check) => check.key === "price_matches_catalogue");
+const needsPriceAcceptance = Boolean(priceCheck && !priceCheck.passed);
+const blockingChecks = detail?.checks.filter((check) => !check.passed && check.key !== "price_matches_catalogue") ?? [];
+---
+
+<Console title="Invoice import" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {read && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Invoice read. Confirm the lines before an application is created.</p>}
+  {!canImport && <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">Your role can view invoice imports but not create them.</p>}
+
+  {
+    detail ? (
+      <div class="space-y-4">
+        <section class="card p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg">Invoice {detail.invoiceNumber ?? detail.filename}</h2>
+              <p class="small mt-1">{detail.filename}{detail.supplierName ? ` · ${detail.supplierName}` : ""}{detail.invoiceDate ? ` · ${detail.invoiceDate}` : ""}</p>
+            </div>
+            <span class:list={["chip", statusClass(detail.status)]}>{detail.status}</span>
+          </div>
+          <div class="mt-3 grid gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line p-3">
+              <p class="small">Invoice total</p>
+              <p class="font-display text-lg">{formatRand(detail.invoiceTotalCents)}</p>
+            </div>
+            <div class="rounded-lg border border-line p-3">
+              <p class="small">CSMS materials</p>
+              <p class="font-display text-lg">{formatRand(detail.csmsMaterialsCents)}</p>
+            </div>
+            <div class="rounded-lg border border-line p-3">
+              <p class="small">CSMS total at this labour setting</p>
+              <p class="font-display text-lg">{formatRand(detail.csmsTotalCents)}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card p-4">
+          <h2 class="font-display text-lg">Checks</h2>
+          <ul class="mt-2 space-y-2">
+            {detail.checks.map((check) => (
+              <li class="flex flex-wrap items-center gap-2">
+                <span class:list={["chip", checkClass(check.passed)]}>{check.passed ? "Passed" : "Needs attention"}</span>
+                <span class="text-sm">{check.label}</span>
+                {check.detail && <span class="small">{check.detail}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="card overflow-x-auto p-4">
+          <h2 class="font-display text-lg">Lines read from the invoice</h2>
+          <p class="small mt-1">The reader proposes lines. A person confirms them; no application exists until the confirmation below.</p>
+          <table class="table mt-2">
+            <thead><tr><th>Line</th><th>Qty</th><th>Invoice unit</th><th>Invoice amount</th><th>Catalogue</th><th>Match</th></tr></thead>
+            <tbody>
+              {detail.lines.map((line) => (
+                <tr>
+                  <td>{line.description}</td>
+                  <td class="mono">{line.quantity.toLocaleString("en-ZA")}</td>
+                  <td class="mono">{formatRand(line.unitPriceCents)}</td>
+                  <td class="mono">{formatRand(line.lineCents)}</td>
+                  <td class="mono text-[12px]">{line.productName ?? "—"}{line.basePriceCents !== null && line.basePriceCents !== undefined ? ` · ${formatRand(line.basePriceCents)}` : ""}</td>
+                  <td><span class:list={["chip", line.matchStatus === "unmatched" ? "border-bad/50 bg-bad/5 text-bad" : "border-ok/50 bg-ok/10 text-ok"]}>{line.matchStatus}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        {detail.status === "read" ? (
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Confirm and create application</h2>
+            <p class="small mt-1">This creates one quoted application in the customer's name. The customer still applies to Nedbank; CSMS does not decide credit.</p>
+            {blockingChecks.length > 0 && (
+              <p class="mt-2 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
+                Resolve these checks first: {blockingChecks.map((check) => check.label).join("; ")}.
+              </p>
+            )}
+            <form method="post" class="mt-3 space-y-3">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="label">Customer email
+                  <input name="customerEmail" type="email" class="field mt-1" value={detail.customerEmail ?? ""} required maxlength="200" />
+                </label>
+                <label class="label">Customer name
+                  <input name="customerName" class="field mt-1" value={detail.customerName ?? ""} maxlength="120" />
+                </label>
+              </div>
+              <label class="label">Labour
+                <select name="labourMode" class="field mt-1">
+                  <option value="paid_separately" selected={detail.labourMode !== "inside_loan"}>No labour, or a builder mandate</option>
+                  <option value="inside_loan" selected={detail.labourMode === "inside_loan"}>Labour in the loan (35%)</option>
+                </select>
+              </label>
+              {needsPriceAcceptance && (
+                <label class="flex items-start gap-2 rounded-lg border border-seam/40 bg-seam/10 p-3 text-sm">
+                  <input type="checkbox" name="acceptPriceDifference" class="mt-0.5" />
+                  <span>I accept the difference between the invoice price and today's catalogue. The CSMS price is used on the application.</span>
+                </label>
+              )}
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" name="intent" value="confirm" class="btn-primary" disabled={!canImport || blockingChecks.length > 0}>Confirm and create application</button>
+                <a href="/invoice-imports" class="btn-ghost">Cancel</a>
+              </div>
+            </form>
+          </section>
+        ) : (
+          <section class="card p-4">
+            <h2 class="font-display text-lg">Application created</h2>
+            <p class="small mt-1">This invoice is confirmed. {detail.orderRef ? <a class="underline" href={`/orders/${detail.orderId}`}>{detail.orderRef}</a> : "The order reference is being recorded."}</p>
+          </section>
+        )}
+      </div>
+    ) : (
+      <div class="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section class="card p-4">
+          <h2 class="font-display text-lg">Import an invoice PDF</h2>
+          <p class="small mt-1">For invoices made by the core storefront or the invoicing system. The reader proposes the lines; a person confirms them before any application starts.</p>
+          <form method="post" class="mt-3 space-y-3" enctype="multipart/form-data">
+            {sample ? (
+              <input type="hidden" name="filename" value="INV-48812.pdf" />
+            ) : (
+              <label class="label">Invoice PDF
+                <input name="invoice" type="file" accept="application/pdf" class="field mt-1" />
+              </label>
+            )}
+            <p class="small">{sample ? "Sample invoice INV-48812.pdf is ready to read: 10 000 clay stock bricks and delivery to Durban." : "PDF text extraction is not enabled in this environment. Upload the PDF for the record, then paste its lines below. The sample invoice needs no lines."}</p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="label">Invoice number
+                <input name="invoiceNumber" class="field mt-1" maxlength="80" placeholder="INV-48812" />
+              </label>
+              <label class="label">Invoice date
+                <input name="invoiceDate" type="date" class="field mt-1" />
+              </label>
+              <label class="label">Supplier
+                <input name="supplierName" class="field mt-1" maxlength="120" placeholder="Core storefront" />
+              </label>
+              <label class="label">Invoice total (R)
+                <input name="totalRand" inputmode="decimal" class="field mt-1" placeholder="38600.00" />
+              </label>
+              <label class="label">Customer email
+                <input name="customerEmail" type="email" class="field mt-1" maxlength="200" placeholder="customer@example.co.za" />
+              </label>
+              <label class="label">Customer name
+                <input name="customerName" class="field mt-1" maxlength="120" />
+              </label>
+            </div>
+            <label class="label">Invoice lines (optional)
+              <textarea name="lines" class="field mt-1" rows="4" maxlength="20000" placeholder="Clay stock brick | 10000 | 386.00 | 38600.00&#10;Delivery, Durban | 1 | 0.00"></textarea>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" name="intent" value="read" class="btn-primary" disabled={!canImport}>Read invoice</button>
+              <a href="/invoice-imports?sample=1" class="btn-ghost">Use the sample invoice</a>
+            </div>
+          </form>
+        </section>
+
+        <section class="card p-4">
+          <h2 class="font-display text-lg">Recent imports</h2>
+          <p class="small mt-1">Every read and confirmation is audited.</p>
+          <table class="table mt-2">
+            <thead><tr><th>Invoice</th><th>Status</th><th>Total</th></tr></thead>
+            <tbody>
+              {recent.map((row) => (
+                <tr>
+                  <td><a class="underline" href={`/invoice-imports?id=${encodeURIComponent(row.id)}`}>{row.invoiceNumber ?? row.filename}</a></td>
+                  <td><span class:list={["chip", statusClass(row.status)]}>{row.status}</span></td>
+                  <td class="mono">{formatRand(row.invoiceTotalCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {recent.length === 0 && <p class="mt-2 text-sm">No invoice imports yet.</p>}
+        </section>
+      </div>
+    )
+  }
+</Console>

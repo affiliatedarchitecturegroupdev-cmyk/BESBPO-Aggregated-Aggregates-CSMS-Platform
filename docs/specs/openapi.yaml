@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.5.0
+  version: 0.6.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -478,6 +478,92 @@ components:
         price_cents: { $ref: "#/components/schemas/Cents" }
         period: { type: string, enum: [month, quarter, year] }
         subscriptionStatus: { type: [string, "null"], enum: [active, paused, cancelled] }
+
+    InvoiceImportLineInput:
+      type: object
+      required: [description, quantity, lineCents]
+      properties:
+        description: { type: string, maxLength: 200 }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+        unitPriceCents: { $ref: "#/components/schemas/Cents" }
+        lineCents: { $ref: "#/components/schemas/Cents" }
+        productId: { type: string }
+    InvoiceImportRequest:
+      type: object
+      required: [filename]
+      properties:
+        filename: { type: string, maxLength: 200 }
+        invoiceNumber: { type: string, maxLength: 80 }
+        invoiceDate: { type: string, maxLength: 20 }
+        supplierName: { type: string, maxLength: 120 }
+        customerEmail: { type: string, format: email }
+        customerName: { type: string, maxLength: 120 }
+        totalCents: { $ref: "#/components/schemas/Cents" }
+        text: { type: string, maxLength: 20000 }
+        lines:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/InvoiceImportLineInput" }
+    InvoiceImportCheck:
+      type: object
+      required: [key, label, passed]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        passed: { type: boolean }
+        detail: { type: string }
+    InvoiceImportLine:
+      type: object
+      required: [lineNo, description, quantity, unitPriceCents, lineCents, matchStatus, included]
+      properties:
+        lineNo: { type: integer }
+        description: { type: string }
+        quantity: { type: integer, minimum: 1 }
+        unitPriceCents: { $ref: "#/components/schemas/Cents" }
+        lineCents: { $ref: "#/components/schemas/Cents" }
+        productId: { type: [string, "null"] }
+        productName: { type: [string, "null"] }
+        basePriceCents: { type: [integer, "null"] }
+        matchStatus: { type: string, enum: [matched, included, unmatched] }
+        included: { type: boolean }
+    InvoiceImport:
+      type: object
+      required: [id, filename, status, invoiceTotalCents, csmsMaterialsCents, csmsTotalCents, checks, lines, createdAt]
+      properties:
+        id: { type: string }
+        filename: { type: string }
+        invoiceNumber: { type: [string, "null"] }
+        invoiceDate: { type: [string, "null"] }
+        supplierName: { type: [string, "null"] }
+        customerEmail: { type: [string, "null"] }
+        customerName: { type: [string, "null"] }
+        status: { type: string, enum: [read, confirmed, rejected] }
+        invoiceTotalCents: { $ref: "#/components/schemas/Cents" }
+        csmsMaterialsCents: { $ref: "#/components/schemas/Cents" }
+        csmsTotalCents: { $ref: "#/components/schemas/Cents" }
+        labourMode: { $ref: "#/components/schemas/LabourMode" }
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceImportCheck" }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceImportLine" }
+        orderId: { type: [string, "null"] }
+        orderRef: { type: [string, "null"] }
+        createdAt: { type: string }
+        confirmedAt: { type: [string, "null"] }
+    InvoiceImportConfirmRequest:
+      type: object
+      required: [labourMode]
+      properties:
+        labourMode: { $ref: "#/components/schemas/LabourMode" }
+        customerEmail: { type: string, format: email }
+        customerName: { type: string, maxLength: 120 }
+        acceptPriceDifference: { type: boolean }
+        lines:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/InvoiceImportLineInput" }
 
 paths:
   /health:
@@ -1095,3 +1181,71 @@ paths:
             schema: { $ref: "#/components/schemas/SettingsWrite" }
       responses:
         "200": { description: saved }
+  /v1/admin/invoice-imports:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Read a core storefront invoice and propose catalogue-matched lines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceImportRequest" }
+      responses:
+        "201":
+          description: invoice read, awaiting a person to confirm the lines
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceImport" }
+        "400": { description: reader unavailable or invalid lines }
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Recent invoice imports
+      responses:
+        "200":
+          description: imports
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/InvoiceImport" }
+  /v1/admin/invoice-imports/{id}:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: One invoice import with its checks and lines
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: import
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceImport" }
+        "404": { description: not found }
+  /v1/admin/invoice-imports/{id}/confirm:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Confirm the lines and create a quoted application
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceImportConfirmRequest" }
+      responses:
+        "201":
+          description: quoted order created from the confirmed invoice
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  import: { $ref: "#/components/schemas/InvoiceImport" }
+                  orderId: { type: string }
+                  orderRef: { type: string }
+                  state: { $ref: "#/components/schemas/OrderState" }
+                  totalCents: { $ref: "#/components/schemas/Cents" }
+        "409": { description: a check failed or the invoice was already confirmed }
