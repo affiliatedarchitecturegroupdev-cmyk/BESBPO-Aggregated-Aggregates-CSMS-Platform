@@ -36,6 +36,8 @@ With the mock lender, switch scenarios outside production: `curl -X POST http://
 
 The API reads `SESSION_SECRET` from Cloudflare secrets in production. In development it falls back to `dev-only-change-me` when `ENVIRONMENT` is not `production`, matching the web app. Set `SESSION_SECRET` as a Wrangler secret before any deployed environment.
 
+The console also reads `STAFF_TOTP_SECRET`. TOTP 2FA is checked on the server and staff sessions without the `totp` method are rejected by both the console middleware and the API. In development the login page prefills a code from the demo secret; in production no code is shown and the build must receive `STAFF_TOTP_SECRET`. Per-person enrolment and Cloudflare Access remain the production step for AUTH-003.
+
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).
 
 ## Customer journey (implemented)

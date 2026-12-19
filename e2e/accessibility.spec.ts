@@ -123,7 +123,10 @@ test("recently viewed is populated from the customer cookie", async ({ page }) =
 });
 
 test("an uploaded product image loads through the API with the storefront CSP", async ({ page, request }) => {
-  const token = await signSession({ sub: "staff_manager", role: "manager", email: "manager@example.com" }, "dev-only-change-me");
+  const token = await signSession(
+    { sub: "staff_manager", role: "manager", email: "manager@example.com", amr: ["pwd", "totp"] },
+    "dev-only-change-me",
+  );
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0ZkAAAAASUVORK5CYII=", "base64");
   const upload = await request.post("http://127.0.0.1:8787/v1/catalogue/products/fascia/image", {
     headers: { authorization: `Bearer ${token}` },

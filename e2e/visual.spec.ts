@@ -4,7 +4,7 @@ const snap = async (page: Page, name: string) => {
   await page.locator("h1").first().waitFor();
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(name);
+  await expect(page).toHaveScreenshot(name, { mask: [page.locator("[data-demo-code]")] });
 };
 
 test("home", async ({ page }) => {

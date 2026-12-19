@@ -20,6 +20,16 @@ test("manager signs in and reviews the order queue", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Roles and audit", exact: true })).toBeVisible();
 });
 
+test("a wrong authenticator code is rejected", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByLabel("Authenticator code").fill("000000");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await expect(page).toHaveURL(/\/login\?error=2fa/);
+  await expect(page.getByRole("alert")).toContainText("current six-digit authenticator code");
+});
+
 test("management can open settings", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");

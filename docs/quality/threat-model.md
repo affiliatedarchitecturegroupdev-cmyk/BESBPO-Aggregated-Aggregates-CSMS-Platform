@@ -5,7 +5,7 @@ Assets: customer identity and contact data, order and loan state, supplier bank 
 | ID | Threat | Control | Task |
 |---|---|---|---|
 | T1 | Spoofing: attacker takes over a customer account | Supabase Auth, email and mobile verification, rate limits, session list and revoke | AUTH-001, SEC-001 |
-| T2 | Spoofing: fake staff login | separate hostname, Cloudflare Access, TOTP 2FA, role check on every admin route | AUTH-002/003 |
+| T2 | Spoofing: fake staff login | separate console hostname, server-verified TOTP 2FA, role check on every admin route; Cloudflare Access and per-person enrolment remain AUTH-003 | AUTH-002 |
 | T3 | Tampering: customer edits prices or fee in the browser | browser never computes money; API prices from DB; golden vectors | PAC-002 |
 | T4 | Tampering: change of supplier bank details (payment fraud) | Schedule C procedure: call-back to number on file, second approver, 3-day waiting period | SUP-001, SUP-003 |
 | T5 | Repudiation: staff denies recording funds or approving payment | immutable audit log with actor and role | CON-001 |
