@@ -21,7 +21,7 @@ The clauses are grouped, so one row can cover several numbered clauses (the Clau
 | Clause | Requirement | Status | Where it lives |
 | --- | --- | --- | --- |
 | 1.2-1.3 | Credit started from cards in the app | Built | Prototype: cards, PAC, checkout |
-| 1.2-1.3 | Credit started from a PDF invoice made by the storefront or online invoicing | Built | Prototype: invoice import, simulated read; real PDF parsing in production |
+| 1.2-1.3 | Credit started from a PDF invoice made by the storefront or online invoicing | Built | Console import reads the sample invoice or pasted lines, checks totals, catalogue matches, price lock, duplicates and the credit range, then a person confirms the lines and a quoted application is created. PDF text extraction remains a production follow-up. |
 | 1.4 | Own subdomain, attached to the corporate landing site | Designed | Foundation: architecture |
 | 1.5, 1.8-1.10 | Shared brand look; social-app feel based on Pinterest | Built | Prototype and design system |
 | 1.6 | Isolated CSMS accounts with sign-up and sign-in | Built | Prototype: sign-in and account (mock) |

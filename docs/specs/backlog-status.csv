@@ -52,7 +52,7 @@ SUP-004,todo,,,,,,Official supplier pages pending
 CON-001,done,,2026-12-18,,,,Console shell with staff session and nav
 CON-002,done,,2026-12-18,,,,Applications queue
 CON-003,done,,2026-12-18,,,,Funds received restricted to manager and management
-CON-004,todo,,,,,,Invoice import pending
+CON-004,done,2026-12-19,2026-12-19,11,262,20826,"Console invoice import: upload or sample PDF, parse pasted lines, match catalogue lines, check invoice total, price lock, duplicates, price differences and the R30 000 to R400 000 range, then a person confirms the lines and a quoted application is created. PDF text extraction is simulated in the prototype."
 CON-005,in_progress,,,,,,Templates and suppliers read-only views
 CON-006,done,,2026-12-18,,,,"Reports from order, loan and payment tables"
 CON-007,done,,2026-12-18,,,,Settings list and management-only update

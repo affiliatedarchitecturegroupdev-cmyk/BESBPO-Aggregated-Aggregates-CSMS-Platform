@@ -92,3 +92,31 @@ test("manager advances a project and posts a site update", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "Site update posted" })).toBeVisible();
   await expect(page.getByText("Roof trusses delivered.")).toBeVisible();
 });
+
+test("manager imports an invoice and confirms the lines into a quoted application", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+
+  await page.goto("/applications");
+  await expect(page.getByRole("link", { name: "Import invoice PDF" })).toBeVisible();
+  await page.getByRole("link", { name: "Import invoice PDF" }).click();
+  await page.getByRole("link", { name: "Use the sample invoice" }).click();
+
+  const invoiceNumber = `INV-E2E-${Date.now()}`;
+  await page.getByLabel("Invoice number").fill(invoiceNumber);
+  await page.getByLabel("Customer email").fill(`invoice.${Date.now()}@example.com`);
+  await page.getByLabel("Customer name").fill("E2E Invoice Customer");
+  await page.getByRole("button", { name: "Read invoice" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Invoice read" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Invoice ${invoiceNumber}` })).toBeVisible();
+  await expect(page.getByText("Clay stock brick").first()).toBeVisible();
+  await expect(page.getByText("Invoice total matches the lines")).toBeVisible();
+
+  await page.getByRole("button", { name: "Confirm and create application" }).click();
+  await expect(page.getByRole("heading", { name: /Order AA-/ })).toBeVisible();
+  await expect(page.getByText("Clay stock brick").first()).toBeVisible();
+  await expect(page.getByText("quoted").first()).toBeVisible();
+});

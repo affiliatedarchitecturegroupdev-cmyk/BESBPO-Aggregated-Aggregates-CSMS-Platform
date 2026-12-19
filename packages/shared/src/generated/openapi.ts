@@ -390,3 +390,78 @@ export const maintenancePlanSchema = z.object({
   subscriptionStatus: z.enum(["active", "paused", "cancelled"]).nullable().optional(),
 });
 export type MaintenancePlan = z.infer<typeof maintenancePlanSchema>;
+
+export const invoiceImportLineInputSchema = z.object({
+  description: z.string().max(200),
+  quantity: z.number().int().min(1).max(100000),
+  unitPriceCents: centsSchema.optional(),
+  lineCents: centsSchema,
+  productId: z.string().optional(),
+});
+export type InvoiceImportLineInput = z.infer<typeof invoiceImportLineInputSchema>;
+
+export const invoiceImportRequestSchema = z.object({
+  filename: z.string().max(200),
+  invoiceNumber: z.string().max(80).optional(),
+  invoiceDate: z.string().max(20).optional(),
+  supplierName: z.string().max(120).optional(),
+  customerEmail: z.string().email().optional(),
+  customerName: z.string().max(120).optional(),
+  totalCents: centsSchema.optional(),
+  text: z.string().max(20000).optional(),
+  lines: z.array(invoiceImportLineInputSchema).max(200).optional(),
+});
+export type InvoiceImportRequest = z.infer<typeof invoiceImportRequestSchema>;
+
+export const invoiceImportCheckSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  passed: z.boolean(),
+  detail: z.string().optional(),
+});
+export type InvoiceImportCheck = z.infer<typeof invoiceImportCheckSchema>;
+
+export const invoiceImportLineSchema = z.object({
+  lineNo: z.number().int(),
+  description: z.string(),
+  quantity: z.number().int().min(1),
+  unitPriceCents: centsSchema,
+  lineCents: centsSchema,
+  productId: z.string().nullable().optional(),
+  productName: z.string().nullable().optional(),
+  basePriceCents: z.number().int().nullable().optional(),
+  matchStatus: z.enum(["matched", "included", "unmatched"]),
+  included: z.boolean(),
+});
+export type InvoiceImportLine = z.infer<typeof invoiceImportLineSchema>;
+
+export const invoiceImportSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  invoiceNumber: z.string().nullable().optional(),
+  invoiceDate: z.string().nullable().optional(),
+  supplierName: z.string().nullable().optional(),
+  customerEmail: z.string().nullable().optional(),
+  customerName: z.string().nullable().optional(),
+  status: z.enum(["read", "confirmed", "rejected"]),
+  invoiceTotalCents: centsSchema,
+  csmsMaterialsCents: centsSchema,
+  csmsTotalCents: centsSchema,
+  labourMode: labourModeSchema.optional(),
+  checks: z.array(invoiceImportCheckSchema),
+  lines: z.array(invoiceImportLineSchema),
+  orderId: z.string().nullable().optional(),
+  orderRef: z.string().nullable().optional(),
+  createdAt: z.string(),
+  confirmedAt: z.string().nullable().optional(),
+});
+export type InvoiceImport = z.infer<typeof invoiceImportSchema>;
+
+export const invoiceImportConfirmRequestSchema = z.object({
+  labourMode: labourModeSchema,
+  customerEmail: z.string().email().optional(),
+  customerName: z.string().max(120).optional(),
+  acceptPriceDifference: z.boolean().optional(),
+  lines: z.array(invoiceImportLineInputSchema).max(200).optional(),
+});
+export type InvoiceImportConfirmRequest = z.infer<typeof invoiceImportConfirmRequestSchema>;

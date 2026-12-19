@@ -980,3 +980,203 @@ test("maintenance plans subscribe, pause, resume and cancel", async () => {
   const items = ((await after.json()) as { items: { id: string; subscriptionStatus: string | null }[] }).items;
   assert.equal(items.find((item) => item.id === "plan_pool")?.subscriptionStatus, "cancelled");
 });
+
+test("invoice import reads the sample, confirms the lines and creates a quoted application", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const auth = { authorization: `Bearer ${manager}` };
+  const read = await app.request("/v1/admin/invoice-imports", json({ filename: "INV-48812.pdf" }, manager), env);
+  assert.equal(read.status, 201);
+  const imported = (await read.json()) as {
+    id: string;
+    invoiceNumber: string;
+    invoiceTotalCents: number;
+    csmsTotalCents: number;
+    status: string;
+    lines: { productId: string | null; matchStatus: string; lineCents: number }[];
+    checks: { key: string; passed: boolean }[];
+  };
+  assert.equal(imported.status, "read");
+  assert.equal(imported.invoiceNumber, "INV-48812");
+  assert.equal(imported.invoiceTotalCents, 3_860_000);
+  assert.equal(imported.lines.length, 2);
+  assert.equal(imported.lines[0]?.productId, "brick");
+  assert.equal(imported.lines[0]?.matchStatus, "matched");
+  assert.equal(imported.lines[1]?.matchStatus, "included");
+  assert.ok(imported.checks.every((check) => check.passed));
+  assert.ok(imported.csmsTotalCents > imported.invoiceTotalCents);
+
+  const confirmed = await app.request(
+    `/v1/admin/invoice-imports/${imported.id}/confirm`,
+    json(
+      {
+        labourMode: "paid_separately",
+        customerEmail: "invoice.customer@example.com",
+        customerName: "Invoice Customer",
+        acceptPriceDifference: false,
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(confirmed.status, 201);
+  const created = (await confirmed.json()) as {
+    orderId: string;
+    orderRef: string;
+    state: string;
+    totalCents: number;
+    import: { status: string; orderRef: string };
+  };
+  assert.equal(created.state, "quoted");
+  assert.equal(created.import.status, "confirmed");
+  assert.equal(created.import.orderRef, created.orderRef);
+  assert.ok(created.totalCents > imported.invoiceTotalCents);
+
+  const detail = await app.request(`/v1/admin/orders/${created.orderId}`, { headers: auth }, env);
+  assert.equal(detail.status, 200);
+  const order = (await detail.json()) as { order: { state: string }; lines: { description: string; quantity: number }[] };
+  assert.equal(order.order.state, "quoted");
+  assert.equal(order.lines[0]?.description, "Clay stock brick");
+  assert.equal(order.lines[0]?.quantity, 10_000);
+
+  const again = await app.request(
+    `/v1/admin/invoice-imports/${imported.id}/confirm`,
+    json({ labourMode: "paid_separately", acceptPriceDifference: false }, manager),
+    env,
+  );
+  assert.equal(again.status, 409);
+});
+
+test("invoice import blocks duplicate invoices, unmatched lines and unaccepted price differences", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const finance = await staffToken("finance");
+  const auth = { authorization: `Bearer ${manager}` };
+
+  assert.equal((await app.request("/v1/admin/invoice-imports", json({ filename: "INV-48812.pdf" }, finance), env)).status, 403);
+
+  const unmatched = await app.request(
+    "/v1/admin/invoice-imports",
+    json(
+      {
+        filename: "unknown.pdf",
+        invoiceNumber: "INV-UNMATCHED",
+        lines: [{ description: "Mystery gravel", quantity: 1, lineCents: 100_000 }],
+        totalCents: 100_000,
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(unmatched.status, 201);
+  const unmatchedImport = (await unmatched.json()) as { id: string; checks: { key: string; passed: boolean }[] };
+  assert.equal(unmatchedImport.checks.find((check) => check.key === "lines_matched")?.passed, false);
+  assert.equal(
+    (
+      await app.request(
+        `/v1/admin/invoice-imports/${unmatchedImport.id}/confirm`,
+        json({ labourMode: "paid_separately", customerEmail: "blocked@example.com", acceptPriceDifference: true }, manager),
+        env,
+      )
+    ).status,
+    409,
+  );
+
+  const priced = await app.request(
+    "/v1/admin/invoice-imports",
+    json(
+      {
+        filename: "INV-PRICE.pdf",
+        invoiceNumber: "INV-PRICE",
+        lines: [{ description: "Clay stock brick", quantity: 10_000, unitPriceCents: 400, lineCents: 4_000_000 }],
+        totalCents: 4_000_000,
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(priced.status, 201);
+  const pricedImport = (await priced.json()) as { id: string; checks: { key: string; passed: boolean }[] };
+  assert.equal(pricedImport.checks.find((check) => check.key === "price_matches_catalogue")?.passed, false);
+  assert.equal(
+    (
+      await app.request(
+        `/v1/admin/invoice-imports/${pricedImport.id}/confirm`,
+        json({ labourMode: "paid_separately", customerEmail: "price@example.com", acceptPriceDifference: false }, manager),
+        env,
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await app.request(
+        `/v1/admin/invoice-imports/${pricedImport.id}/confirm`,
+        json({ labourMode: "paid_separately", customerEmail: "price@example.com", acceptPriceDifference: true }, manager),
+        env,
+      )
+    ).status,
+    201,
+  );
+
+  const duplicate = await app.request(
+    "/v1/admin/invoice-imports",
+    json(
+      {
+        filename: "INV-PRICE.pdf",
+        invoiceNumber: "INV-PRICE",
+        lines: [{ description: "Clay stock brick", quantity: 10_000, unitPriceCents: 400, lineCents: 4_000_000 }],
+        totalCents: 4_000_000,
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(duplicate.status, 201);
+  const duplicateImport = (await duplicate.json()) as { id: string; checks: { key: string; passed: boolean }[] };
+  assert.equal(duplicateImport.checks.find((check) => check.key === "not_already_financed")?.passed, false);
+  assert.equal(
+    (
+      await app.request(
+        `/v1/admin/invoice-imports/${duplicateImport.id}/confirm`,
+        json({ labourMode: "paid_separately", customerEmail: "duplicate@example.com", acceptPriceDifference: true }, manager),
+        env,
+      )
+    ).status,
+    409,
+  );
+
+  const list = await app.request("/v1/admin/invoice-imports", { headers: auth }, env);
+  assert.equal(list.status, 200);
+  assert.ok(((await list.json()) as { items: unknown[] }).items.length >= 3);
+});
+
+test("invoice import reads pasted PDF text lines", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const response = await app.request(
+    "/v1/admin/invoice-imports",
+    json(
+      {
+        filename: "pasted-invoice.pdf",
+        invoiceNumber: "INV-PASTED",
+        text: "Clay stock brick | 10000 | 386.00 | 38600.00\nDelivery, Durban | 1 | 0.00",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(response.status, 201);
+  const imported = (await response.json()) as {
+    invoiceTotalCents: number;
+    lines: { description: string; quantity: number; unitPriceCents: number; lineCents: number; productId: string | null }[];
+    checks: { key: string; passed: boolean }[];
+  };
+  assert.equal(imported.invoiceTotalCents, 3_860_000);
+  assert.equal(imported.lines[0]?.description, "Clay stock brick");
+  assert.equal(imported.lines[0]?.quantity, 10_000);
+  assert.equal(imported.lines[0]?.unitPriceCents, 38_600);
+  assert.equal(imported.lines[0]?.lineCents, 3_860_000);
+  assert.equal(imported.lines[0]?.productId, "brick");
+  assert.equal(imported.checks.find((check) => check.key === "total_matches_lines")?.passed, true);
+});
