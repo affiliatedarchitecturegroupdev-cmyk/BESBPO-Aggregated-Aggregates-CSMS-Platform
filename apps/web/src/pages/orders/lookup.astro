@@ -3,10 +3,12 @@ import BottomNav from "../../components/BottomNav.astro";
 import ChatBubble from "../../components/ChatBubble.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
 import { cartCount, readCart } from "../../lib/cart.ts";
 import { field } from "../../lib/http.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
 const prefill = Astro.url.searchParams.get("ref") ?? "";
@@ -17,15 +19,15 @@ if (Astro.request.method === "POST") {
   if (ref) return Astro.redirect(`/orders/${encodeURIComponent(ref)}`);
 }
 ---
-<Base title="Find your order — Aggregated Aggregates Credit" noindex>
+<Base title={t(lang, "orders.lookupTitle")} noindex>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Find your order</h1>
-    <p class="small mt-2">Enter the order reference from your confirmation email. Sign in with the same email to open it.</p>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "orders.lookupHeading")}</h1>
+    <p class="small mt-2">{t(lang, "orders.lookupIntro")}</p>
     <form method="post" class="card mt-4 space-y-3 p-4">
-      <label class="label" for="ref">Order reference</label>
+      <label class="label" for="ref">{t(lang, "orders.lookupRef")}</label>
       <input id="ref" name="ref" class="field mono" placeholder="AA-20261218-XXXXX" value={prefill} required />
-      <button type="submit" class="btn-cta w-full">Open the order</button>
+      <button type="submit" class="btn-cta w-full">{t(lang, "orders.lookupOpen")}</button>
     </form>
   </main>
   <EcosystemFooter />

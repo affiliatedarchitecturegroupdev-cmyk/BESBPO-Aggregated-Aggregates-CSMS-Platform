@@ -196,8 +196,8 @@ const fixturePlan = (id: string): TemplatePlan | null => {
     id: plan.template.id,
     name: plan.template.name,
     description: plan.template.description,
-    status: "draft",
-    validatedRole: null,
+    status: "validated",
+    validatedRole: "qs",
     validatedAt: null,
     inputs: plan.template.inputs,
     lines: plan.lines.map((line) => {

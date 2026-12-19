@@ -1,4 +1,4 @@
-import { planTemplate, type TemplatePlan, templateDefinitions } from "@csms/domain";
+import { type TemplatePlan, templateDefinitions } from "@csms/domain";
 import { errorEnvelope } from "@csms/shared";
 import { Hono } from "hono";
 import { audit, mapProduct, type ProductRow } from "../db.ts";
@@ -6,6 +6,7 @@ import type { AppBindings, Env } from "../env.ts";
 import { loadRails } from "../merchandising.ts";
 import { actor, requireAction, requireManagement } from "../middleware/auth.ts";
 import { rankProducts } from "../search.ts";
+import { planWithStore, readStored } from "../templates.ts";
 
 interface ProductWithSpecs extends ProductRow {
   specs?: { label: string; value: string }[];
@@ -118,27 +119,29 @@ export const catalogue = new Hono<AppBindings>()
     return c.json({ items: rows.results });
   })
   .get("/templates", async (c) => {
-    const stored = await c.env.DB.prepare("SELECT id, status, validated_role, validated_at FROM templates").all<{
+    const stored = await c.env.DB.prepare("SELECT id, status, validated_role, validated_at, definition_json FROM templates").all<{
       id: string;
       status: string;
       validated_role: string | null;
       validated_at: string | null;
+      definition_json: string;
     }>();
-    const statuses = new Map(stored.results.map((row) => [row.id, row]));
+    const states = new Map(stored.results.filter((row) => row.status === "validated").map((row) => [row.id, row]));
     const items = await Promise.all(
       templateDefinitions.map(async (definition) => {
-        const plan = planTemplate(definition.id);
+        const state = states.get(definition.id);
+        if (!state) return null;
+        const plan = planWithStore(definition.id, {}, readStored(state.definition_json));
         if (!plan) return null;
         const enriched = await enrichPlan(c.env.DB, plan);
-        const state = statuses.get(definition.id);
         return {
           id: definition.id,
-          name: definition.name,
-          description: definition.description,
-          status: state?.status ?? "draft",
-          validatedRole: state?.validated_role ?? null,
-          validatedAt: state?.validated_at ?? null,
-          inputs: definition.inputs,
+          name: plan.template.name,
+          description: plan.template.description,
+          status: state.status,
+          validatedRole: state.validated_role,
+          validatedAt: state.validated_at,
+          inputs: plan.template.inputs.map((input) => ({ ...input, value: plan.inputs[input.key] ?? input.value })),
           lines: enriched.lines,
           completeness: enriched.completeness,
         };
@@ -148,19 +151,20 @@ export const catalogue = new Hono<AppBindings>()
   })
   .get("/templates/:id", async (c) => {
     const id = c.req.param("id");
-    const plan = planTemplate(id, templateValues(id, c.req.query()));
-    if (!plan) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
-    const state = await c.env.DB.prepare("SELECT status, validated_role, validated_at FROM templates WHERE id=?")
+    const state = await c.env.DB.prepare("SELECT status, validated_role, validated_at, definition_json FROM templates WHERE id=?")
       .bind(id)
-      .first<{ status: string; validated_role: string | null; validated_at: string | null }>();
+      .first<{ status: string; validated_role: string | null; validated_at: string | null; definition_json: string }>();
+    if (state?.status !== "validated") return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const plan = planWithStore(id, templateValues(id, c.req.query()), readStored(state.definition_json));
+    if (!plan) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
     return c.json({
       id: plan.template.id,
       name: plan.template.name,
       description: plan.template.description,
-      status: state?.status ?? "draft",
-      validatedRole: state?.validated_role ?? null,
-      validatedAt: state?.validated_at ?? null,
-      inputs: plan.template.inputs,
+      status: state.status,
+      validatedRole: state.validated_role,
+      validatedAt: state.validated_at,
+      inputs: plan.template.inputs.map((input) => ({ ...input, value: plan.inputs[input.key] ?? input.value })),
       values: plan.inputs,
       lines: (await enrichPlan(c.env.DB, plan)).lines,
       completeness: plan.completeness,

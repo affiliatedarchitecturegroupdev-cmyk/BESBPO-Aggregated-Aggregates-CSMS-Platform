@@ -79,7 +79,7 @@ const lines = [
   ),
   ...templates.map(
     (t) =>
-      `INSERT OR IGNORE INTO templates(id,name,status,definition_json) VALUES(${esc(t.id)},${esc(t.n)},'draft',${esc(JSON.stringify({ inputs: t.inp, builder: t.L }))});`,
+      `INSERT INTO templates(id,name,status,validated_by,validated_role,validated_at,definition_json) VALUES(${esc(t.id)},${esc(t.n)},'validated','seed_qs','qs','2026-12-19T00:00:00Z',${esc(JSON.stringify({ inputs: t.inp, builder: t.L }))}) ON CONFLICT(id) DO UPDATE SET status='validated',validated_by='seed_qs',validated_role='qs',validated_at='2026-12-19T00:00:00Z' WHERE templates.validated_role IS NULL AND templates.definition_json LIKE '%"builder"%';`,
   ),
   ...settings.map(
     (s) =>

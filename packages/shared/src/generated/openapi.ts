@@ -246,6 +246,22 @@ export const templateSchema = z.object({
 });
 export type Template = z.infer<typeof templateSchema>;
 
+export const templateDraftLineSchema = z.object({
+  productId: z.string(),
+  quantity: z.number().int().min(1).max(1000000),
+  tier: z.enum(["essential", "recommended", "optional"]).optional(),
+});
+export type TemplateDraftLine = z.infer<typeof templateDraftLineSchema>;
+
+export const templateDraftWriteSchema = z.object({
+  name: z.string().min(2).max(120).optional(),
+  description: z.string().max(500).optional(),
+  note: z.string().max(500).optional(),
+  values: z.object({}).optional(),
+  lines: z.array(templateDraftLineSchema).optional(),
+});
+export type TemplateDraftWrite = z.infer<typeof templateDraftWriteSchema>;
+
 export const quoteSchema = z.object({
   id: z.string(),
   status: quoteStatusSchema,

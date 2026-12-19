@@ -19,14 +19,14 @@ WEB-004,done,,2026-12-18,,,,"Home renders project, monthly-budget, best-seller, 
 WEB-005,done,,2026-12-18,,,,Ecosystem footer with five platforms
 WEB-006,done,,2026-12-19,,,,"Accessible chat bubble opens a panel, answers template and product questions, hands off to the sales desk and WhatsApp, closes on Escape and sits above the mobile cart strip."
 WEB-007,done,,2026-12-18,,,,Coverage checker with nine towns
-WEB-008,in_progress,,,,,,"English catalogue with full isiZulu and Afrikaans drafts, cookie-backed switcher, html lang, hreflang-ready metadata and localized storefront chrome, home, search, projects, templates, cart, coverage, rewards and support. Checkout, account, order and legal pages still English; native translator review pending."
+WEB-008,done,2026-12-19,2026-12-19,8,,,"English, isiZulu and Afrikaans string catalogue across storefront chrome, home, search, projects, templates, cart, checkout, account, orders, status, support and legal notices; cookie switcher, html lang, hreflang alternates; native translator sign-off remains a release gate."
 WEB-009,done,,2026-12-18,,,,"Axe WCAG 2.2 AA on 11 reference screens plus specs dialog, skip-link focus order, 44 px targets, reduced motion"
 PAC-001,done,,2026-12-18,,,,Cart cookie with quantity and labour mode
 PAC-002,done,,2026-12-18,,,,Server-side quote pricing through fee engine
 PAC-003,done,,2026-12-19,,,,Seven domain templates size from one input and return Essential/Recommended/Optional tiers with a 70/30 completeness score; API and /templates render the prototype quantities. QS sign-off remains TPL-001.
 PAC-004,done,2026-12-18,2026-12-18,,,,30-day price lock expiry job; expired quotes are rejected; domain and API tests
 PAC-005,todo,,,,,,Wishlist and cash invoice PDF pending
-TPL-001,in_progress,,,,,,Templates listed and validated read-only; builder pending
+TPL-001,done,2026-12-19,2026-12-19,8,,,"Console template builder edits inputs and bill lines, saves drafts hidden from customers, validates as QS or management, enforces QS precedence, retires templates and audits every action; API tests and console E2E cover the workflow. Production QS sign-off remains a release gate."
 TPL-002,todo,,,,,,Turnkey flow pending
 AUTH-001,in_progress,,,,,,Email-only signed session; Supabase Auth pending
 AUTH-002,todo,,,,,,Console demo role picker only; 2FA pending

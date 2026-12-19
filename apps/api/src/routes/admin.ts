@@ -1,4 +1,4 @@
-import { canApprovePayment, canMoveOrder, type OrderState, type Role } from "@csms/domain";
+import { canApprovePayment, canMoveOrder, getTemplate, type OrderState, planTemplate, type Role, templateDefinitions } from "@csms/domain";
 import {
   errorEnvelope,
   fundsReceivedSchema,
@@ -11,6 +11,7 @@ import { Hono } from "hono";
 import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../db.ts";
 import type { AppBindings } from "../env.ts";
 import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
+import { parseBuilderInput, planWithStore, readStored, type StoredTemplate } from "../templates.ts";
 
 export const admin = new Hono<AppBindings>()
   .use("*", requireStaff)
@@ -238,10 +239,174 @@ export const admin = new Hono<AppBindings>()
     return c.json({ items: rows.results });
   })
   .get("/templates", requireAction("view"), async (c) => {
-    const rows = await c.env.DB.prepare("SELECT id, name, status, validated_role, validated_at FROM templates ORDER BY name").all<
-      Record<string, unknown>
-    >();
-    return c.json({ items: rows.results });
+    const rows = await c.env.DB.prepare(
+      "SELECT id, status, validated_by, validated_role, validated_at, definition_json FROM templates",
+    ).all<{
+      id: string;
+      status: string;
+      validated_by: string | null;
+      validated_role: string | null;
+      validated_at: string | null;
+      definition_json: string;
+    }>();
+    const states = new Map(rows.results.map((row) => [row.id, row]));
+    const items = templateDefinitions.map((definition) => {
+      const state = states.get(definition.id);
+      const stored = readStored(state?.definition_json);
+      const plan = planWithStore(definition.id, {}, stored);
+      return {
+        id: definition.id,
+        name: plan?.template.name ?? definition.name,
+        description: plan?.template.description ?? definition.description,
+        status: state?.status ?? "draft",
+        validatedRole: state?.validated_role ?? null,
+        validatedBy: state?.validated_by ?? null,
+        validatedAt: state?.validated_at ?? null,
+        inputs: plan?.template.inputs.map((input) => ({ ...input, value: plan.inputs[input.key] ?? input.value })) ?? [],
+        lines: plan?.lines ?? [],
+        completeness: plan?.completeness ?? null,
+        note: stored.note ?? null,
+        updatedAt: stored.updatedAt ?? null,
+      };
+    });
+    return c.json({ items });
+  })
+  .get("/templates/:id", requireAction("view"), async (c) => {
+    const id = c.req.param("id");
+    const definition = getTemplate(id);
+    if (!definition) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const state = await c.env.DB.prepare(
+      "SELECT status, validated_by, validated_role, validated_at, definition_json FROM templates WHERE id=?",
+    )
+      .bind(id)
+      .first<{
+        status: string;
+        validated_by: string | null;
+        validated_role: string | null;
+        validated_at: string | null;
+        definition_json: string;
+      }>();
+    const stored = readStored(state?.definition_json);
+    const plan = planWithStore(id, {}, stored);
+    return c.json({
+      id,
+      name: plan?.template.name ?? definition.name,
+      description: plan?.template.description ?? definition.description,
+      status: state?.status ?? "draft",
+      validatedRole: state?.validated_role ?? null,
+      validatedBy: state?.validated_by ?? null,
+      validatedAt: state?.validated_at ?? null,
+      inputs: plan?.template.inputs.map((input) => ({ ...input, value: plan.inputs[input.key] ?? input.value })) ?? [],
+      lines: plan?.lines ?? [],
+      completeness: plan?.completeness ?? null,
+      note: stored.note ?? null,
+      updatedAt: stored.updatedAt ?? null,
+    });
+  })
+  .put("/templates/:id", requireAction("validate"), async (c) => {
+    const id = c.req.param("id");
+    const base = planTemplate(id);
+    if (!base) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const row = await c.env.DB.prepare(
+      "SELECT status, validated_by, validated_role, validated_at, definition_json FROM templates WHERE id=?",
+    )
+      .bind(id)
+      .first<{
+        status: string;
+        validated_by: string | null;
+        validated_role: string | null;
+        validated_at: string | null;
+        definition_json: string;
+      }>();
+    const who = actor(c);
+    if (row?.validated_role === "qs" && who.role === "mgmt") {
+      return c.json(
+        errorEnvelope("conflict", "QS validation takes precedence; ask a quantity surveyor to revise it", c.get("requestId")),
+        409,
+      );
+    }
+    const parsed = parseBuilderInput(base, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const existing = readStored(row?.definition_json);
+    const merged: StoredTemplate = {
+      ...existing,
+      ...parsed.value,
+      values: parsed.value.values ?? existing.values,
+      lines: parsed.value.lines ?? existing.lines,
+      updatedAt: nowIso(),
+    };
+    const name = merged.name ?? base.template.name;
+    await c.env.DB.prepare(
+      `INSERT INTO templates(id,name,status,definition_json) VALUES(?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET name=excluded.name,status='draft',validated_by=NULL,validated_role=NULL,validated_at=NULL,definition_json=excluded.definition_json`,
+    )
+      .bind(id, name, "draft", JSON.stringify(merged))
+      .run();
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "template.draft_saved",
+      entity: "template",
+      entityId: id,
+      detail: { note: merged.note ?? null, values: merged.values ?? {}, lines: merged.lines ?? [] },
+    });
+    return c.json({ ok: true, status: "draft", plan: planWithStore(id, {}, merged) });
+  })
+  .post("/templates/:id/validate", requireAction("validate"), async (c) => {
+    const id = c.req.param("id");
+    if (!getTemplate(id)) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const row = await c.env.DB.prepare(
+      "SELECT status, validated_by, validated_role, validated_at, definition_json FROM templates WHERE id=?",
+    )
+      .bind(id)
+      .first<{
+        status: string;
+        validated_by: string | null;
+        validated_role: string | null;
+        validated_at: string | null;
+        definition_json: string;
+      }>();
+    const who = actor(c);
+    if (!who.id || (who.role !== "qs" && who.role !== "mgmt")) {
+      return c.json(errorEnvelope("forbidden", "only a quantity surveyor or management may validate a template", c.get("requestId")), 403);
+    }
+    if (who.role === "mgmt" && row?.validated_role === "qs") {
+      return c.json(errorEnvelope("conflict", "QS validation takes precedence; management cannot overwrite it", c.get("requestId")), 409);
+    }
+    const body = (await c.req.json().catch(() => ({}))) as { note?: unknown };
+    const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+    const at = nowIso();
+    const definition = readStored(row?.definition_json);
+    const nextDefinition = note ? { ...definition, note, updatedAt: at } : definition;
+    await c.env.DB.prepare(
+      `INSERT INTO templates(id,name,status,validated_by,validated_role,validated_at,definition_json) VALUES(?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET status=excluded.status,validated_by=excluded.validated_by,validated_role=excluded.validated_role,validated_at=excluded.validated_at,definition_json=excluded.definition_json`,
+    )
+      .bind(id, definition.name ?? getTemplate(id)?.name ?? id, "validated", who.id, who.role, at, JSON.stringify(nextDefinition))
+      .run();
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "template.validated",
+      entity: "template",
+      entityId: id,
+      detail: { validatedRole: who.role, note: note || null },
+    });
+    return c.json({ ok: true, status: "validated", validatedRole: who.role, validatedAt: at });
+  })
+  .post("/templates/:id/retire", requireManagement, async (c) => {
+    const id = c.req.param("id");
+    if (!getTemplate(id)) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const who = actor(c);
+    await c.env.DB.prepare("UPDATE templates SET status='retired' WHERE id=?").bind(id).run();
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "template.retired",
+      entity: "template",
+      entityId: id,
+    });
+    return c.json({ ok: true, status: "retired" });
   })
   .get("/reports", requireAction("view"), async (c) => {
     const [states, loans, funds, payments, apps] = await Promise.all([

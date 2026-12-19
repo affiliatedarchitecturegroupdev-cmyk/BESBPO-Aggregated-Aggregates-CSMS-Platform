@@ -196,24 +196,23 @@ export interface TemplatePlan {
 const defaultValues = (template: TemplateDefinition): Record<string, number> =>
   Object.fromEntries(template.inputs.map((item) => [item.key, item.value]));
 
+export function scoreTemplate(lines: readonly TemplateLine[]): TemplatePlan["completeness"] {
+  const count = (tier: CompletenessTier) => lines.filter((line) => line.tier === tier).length;
+  const essential = count("essential");
+  const recommended = count("recommended");
+  return {
+    percent: 100,
+    essential: { selected: essential, total: essential },
+    recommended: { selected: recommended, total: recommended },
+    optional: { selected: 0, total: count("optional") },
+  };
+}
+
 export function planTemplate(id: string, values: Record<string, number> = {}): TemplatePlan | null {
   const template = getTemplate(id);
   if (!template) return null;
   const merged = { ...defaultValues(template), ...values };
   const inputs = Object.fromEntries(template.inputs.map((item) => [item.key, input(merged, item.key, item.value, item.min, item.max)]));
   const lines = template.build(inputs);
-  const count = (tier: CompletenessTier) => lines.filter((line) => line.tier === tier).length;
-  const essential = count("essential");
-  const recommended = count("recommended");
-  return {
-    template,
-    inputs,
-    lines,
-    completeness: {
-      percent: 100,
-      essential: { selected: essential, total: essential },
-      recommended: { selected: recommended, total: recommended },
-      optional: { selected: 0, total: count("optional") },
-    },
-  };
+  return { template, inputs, lines, completeness: scoreTemplate(lines) };
 }

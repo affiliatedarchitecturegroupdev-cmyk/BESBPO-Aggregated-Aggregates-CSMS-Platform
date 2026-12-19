@@ -7,14 +7,12 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended"
     }
   },
   "overrides": [
     {
-      "includes": [
-        "**/*.astro"
-      ],
+      "includes": ["**/*.astro"],
       "linter": {
         "rules": {
           "correctness": {
@@ -25,33 +23,20 @@
       }
     },
     {
-      "includes": [
-        "**/*.json",
-        "**/*.csv"
-      ],
+      "includes": ["**/*.json", "**/*.csv"],
       "linter": {
         "enabled": false
       }
     },
     {
-      "includes": [
-        "**/*.css"
-      ],
+      "includes": ["**/*.css"],
       "linter": {
         "enabled": false
       }
     }
   ],
   "files": {
-    "includes": [
-      "**",
-      "!**/*.css",
-      "!**/.wrangler/**",
-      "!**/.astro/**",
-      "!**/dist/**",
-      "!**/node_modules/**",
-      "!**/generated/**"
-    ]
+    "includes": ["**", "!**/*.css", "!**/.wrangler/**", "!**/.astro/**", "!**/dist/**", "!**/node_modules/**", "!**/generated/**"]
   },
   "vcs": {
     "enabled": true,

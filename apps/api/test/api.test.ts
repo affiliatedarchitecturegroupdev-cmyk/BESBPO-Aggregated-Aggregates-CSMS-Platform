@@ -131,6 +131,55 @@ test("seven completeness templates expose tiers and prototype quantities", async
   assert.equal((await app.request("/v1/catalogue/templates/nope", {}, env)).status, 404);
 });
 
+test("template builder hides drafts, records validation role and keeps QS precedence", async () => {
+  const env = makeEnv();
+  const mgmt = await staffToken("mgmt");
+  const qs = await staffToken("qs");
+  const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+  const write = (token: string, body: unknown) => ({
+    method: "PUT",
+    headers: { ...auth(token), "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  const admin = await app.request("/v1/admin/templates", { headers: auth(mgmt) }, env);
+  assert.equal(admin.status, 200);
+  const adminBody = (await admin.json()) as { items: { id: string; status: string; validatedRole: string | null }[] };
+  assert.equal(adminBody.items.length, 7);
+  assert.ok(adminBody.items.every((item) => item.status === "validated" && item.validatedRole === "qs"));
+
+  const blocked = await app.request("/v1/admin/templates/roof", write(mgmt, { values: { n: 41 } }), env);
+  assert.equal(blocked.status, 409);
+
+  const edited = await app.request("/v1/admin/templates/roof", write(qs, { values: { n: 41 } }), env);
+  assert.equal(edited.status, 200);
+  assert.equal(((await edited.json()) as { status: string }).status, "draft");
+
+  const hidden = await app.request("/v1/catalogue/templates", {}, env);
+  const hiddenBody = (await hidden.json()) as { items: { id: string }[] };
+  assert.equal(hiddenBody.items.length, 6);
+  assert.ok(!hiddenBody.items.some((item) => item.id === "roof"));
+  assert.equal((await app.request("/v1/catalogue/templates/roof", {}, env)).status, 404);
+
+  const mgmtValidated = await app.request("/v1/admin/templates/roof/validate", { method: "POST", headers: auth(mgmt) }, env);
+  assert.equal(mgmtValidated.status, 200);
+  assert.equal(((await mgmtValidated.json()) as { validatedRole: string }).validatedRole, "mgmt");
+  const visible = await app.request("/v1/catalogue/templates/roof", {}, env);
+  assert.equal(visible.status, 200);
+  const visibleBody = (await visible.json()) as { lines: { productId: string; quantity: number }[] };
+  assert.equal(visibleBody.lines.find((line) => line.productId === "ibr")?.quantity, 41);
+
+  const qsValidated = await app.request("/v1/admin/templates/roof/validate", { method: "POST", headers: auth(qs) }, env);
+  assert.equal(qsValidated.status, 200);
+  assert.equal(((await qsValidated.json()) as { validatedRole: string }).validatedRole, "qs");
+  const overwrite = await app.request("/v1/admin/templates/roof/validate", { method: "POST", headers: auth(mgmt) }, env);
+  assert.equal(overwrite.status, 409);
+
+  const retired = await app.request("/v1/admin/templates/roof/retire", { method: "POST", headers: auth(mgmt) }, env);
+  assert.equal(retired.status, 200);
+  assert.equal((await app.request("/v1/catalogue/templates/roof", {}, env)).status, 404);
+});
+
 test("pricing uses the fee engine and rejects unknown products", async () => {
   const env = makeEnv();
   const response = await app.request("/v1/quotes/price", json({ lines: [{ productId: "tile", quantity: 2, labourInLoan: true }] }), env);
