@@ -1,6 +1,8 @@
 import { creatorPayoutPaySchema, creatorPayoutPrepareSchema, creatorStatusWriteSchema, errorEnvelope, parse } from "@csms/shared";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { adminEarnings, adminListCreators, CreatorError, confirmEarning, setCreatorStatus } from "../creators.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { actor, requireAction, requireStaff } from "../middleware/auth.ts";
 import { approvePayout, listPayouts, payoutBankDetails, payPayout, preparePayout, verifyBankAccount } from "../payouts.ts";
@@ -30,6 +32,25 @@ export const adminCreators = new Hono<AppBindings>()
     const who = actor(c);
     try {
       await setCreatorStatus(c.env.DB, who.id, who.role, c.req.param("id"), parsed.value.status);
+      if (parsed.value.status === "active") {
+        const creator = await c.env.DB.prepare(
+          "SELECT c.handle, u.email, u.full_name FROM creators c JOIN users u ON u.id=c.user_id WHERE c.id=?",
+        )
+          .bind(c.req.param("id"))
+          .first<{ handle: string; email: string; full_name: string | null }>();
+        if (creator?.email) {
+          await queueEmail(c.env, {
+            to: creator.email,
+            template: "creator_approved",
+            locale: localeFromLanguage(c.req.header("accept-language")),
+            data: {
+              name: creator.full_name ?? creator.email.split("@")[0],
+              handle: creator.handle,
+              url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/creators/dashboard`,
+            },
+          }).catch(() => undefined);
+        }
+      }
       return c.json({ ok: true, status: parsed.value.status });
     } catch (error) {
       return failure(c, error);
@@ -63,6 +84,26 @@ export const adminCreators = new Hono<AppBindings>()
     const who = actor(c);
     try {
       await payPayout(c.env.DB, who.id, who.role, c.req.param("id"), parsed.value.paymentReference);
+      const payout = await c.env.DB.prepare(
+        `SELECT p.amount_cents, p.period_start, u.email, u.full_name
+         FROM creator_payouts p JOIN creators c ON c.id=p.creator_id JOIN users u ON u.id=c.user_id WHERE p.id=?`,
+      )
+        .bind(c.req.param("id"))
+        .first<{ amount_cents: number; period_start: string; email: string; full_name: string | null }>();
+      if (payout?.email) {
+        await queueEmail(c.env, {
+          to: payout.email,
+          template: "creator_payout_paid",
+          locale: localeFromLanguage(c.req.header("accept-language")),
+          data: {
+            name: payout.full_name ?? payout.email.split("@")[0],
+            amountCents: payout.amount_cents,
+            period: payout.period_start.slice(0, 7),
+            reference: parsed.value.paymentReference,
+            url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/creators/dashboard`,
+          },
+        }).catch(() => undefined);
+      }
       return c.json({ ok: true, status: "paid" });
     } catch (error) {
       return failure(c, error);
@@ -90,6 +131,26 @@ export const adminCreators = new Hono<AppBindings>()
     const who = actor(c);
     try {
       await confirmEarning(c.env.DB, who.id, who.role, c.req.param("id"));
+      const earning = await c.env.DB.prepare(
+        `SELECT o.order_ref, e.amount_cents, u.email, u.full_name
+         FROM earnings e JOIN orders o ON o.id=e.order_id JOIN creators c ON c.id=e.creator_id JOIN users u ON u.id=c.user_id
+         WHERE e.id=?`,
+      )
+        .bind(c.req.param("id"))
+        .first<{ order_ref: string; amount_cents: number; email: string; full_name: string | null }>();
+      if (earning?.email) {
+        await queueEmail(c.env, {
+          to: earning.email,
+          template: "creator_earning_confirmed",
+          locale: localeFromLanguage(c.req.header("accept-language")),
+          data: {
+            name: earning.full_name ?? earning.email.split("@")[0],
+            orderRef: earning.order_ref,
+            amountCents: earning.amount_cents,
+            url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/creators/dashboard`,
+          },
+        }).catch(() => undefined);
+      }
       return c.json({ ok: true, status: "confirmed" });
     } catch (error) {
       return failure(c, error);

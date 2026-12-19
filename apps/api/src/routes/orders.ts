@@ -1,9 +1,11 @@
 import { can, canMoveOrder, estimateUnwind, type OrderState } from "@csms/domain";
 import { DEFAULT_CONFIG } from "@csms/fee-engine";
 import { errorEnvelope, orderCreateSchema, parse, transitionSchema, unwindInputSchema } from "@csms/shared";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { createEarningForDeliveredOrder } from "../creators.ts";
 import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
 
@@ -245,6 +247,19 @@ export const orders = new Hono<AppBindings>()
       entityId: id,
       detail: { orderRef: ref, quoteId: quote.id, totalCents: quote.total_cents },
     });
+    if (claims.email) {
+      await queueEmail(c.env, {
+        to: claims.email,
+        template: "order_confirmation",
+        locale: localeFromLanguage(c.req.header("accept-language")),
+        data: {
+          name: claims.name ?? claims.email.split("@")[0],
+          orderRef: ref,
+          totalCents: quote.total_cents,
+          url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/orders/${ref}`,
+        },
+      }).catch(() => undefined);
+    }
     return c.json({ id, orderRef: ref, state: "quoted", totalCents: quote.total_cents, createdAt: at }, 201);
   })
   .get("/", async (c) => {
@@ -313,6 +328,23 @@ export const orders = new Hono<AppBindings>()
       return c.json(errorEnvelope("conflict", "a cash invoice is available after a credit decline", c.get("requestId")), 409);
     }
     const invoice = await ensureCashInvoice(c.env.DB, order, c.get("claims")?.sub ?? "unknown");
+    const customer = await c.env.DB.prepare("SELECT email, full_name FROM users WHERE id=?")
+      .bind(order.user_id)
+      .first<{ email: string; full_name: string | null }>();
+    if (customer?.email) {
+      await queueEmail(c.env, {
+        to: customer.email,
+        template: "payment_reminder",
+        locale: localeFromLanguage(c.req.header("accept-language")),
+        data: {
+          name: customer.full_name ?? customer.email.split("@")[0],
+          orderRef: order.order_ref,
+          amountCents: invoice.total_cents,
+          dueDate: invoice.due_at.slice(0, 10),
+          url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/orders/${order.order_ref}`,
+        },
+      }).catch(() => undefined);
+    }
     return c.json(
       {
         id: invoice.id,
@@ -382,6 +414,33 @@ export const orders = new Hono<AppBindings>()
     const at = nowIso();
     await c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind(to, at, order.id).run();
     if (to === "delivered") await createEarningForDeliveredOrder(c.env.DB, order.id);
+    const orderEmail = {
+      credit_approved: "credit_approved",
+      credit_declined: "credit_declined",
+      funds_received: "funds_received",
+      in_delivery: "order_in_delivery",
+      delivered: "order_delivered",
+      cancelled: "order_cancelled",
+    } as const;
+    const template = orderEmail[to as keyof typeof orderEmail];
+    if (template) {
+      const customer = await c.env.DB.prepare("SELECT email, full_name FROM users WHERE id=?")
+        .bind(order.user_id)
+        .first<{ email: string; full_name: string | null }>();
+      if (customer?.email) {
+        await queueEmail(c.env, {
+          to: customer.email,
+          template,
+          locale: localeFromLanguage(c.req.header("accept-language")),
+          data: {
+            name: customer.full_name ?? customer.email.split("@")[0],
+            orderRef: order.order_ref,
+            reason: "affordability",
+            url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/orders/${order.order_ref}`,
+          },
+        }).catch(() => undefined);
+      }
+    }
     await audit(c.env.DB, {
       actorId: claims.sub,
       actorRole: claims.role,

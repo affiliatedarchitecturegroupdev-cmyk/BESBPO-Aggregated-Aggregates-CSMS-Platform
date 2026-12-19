@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./auth": "./src/auth.ts",
     "./totp": "./src/totp.ts",
-    "./payout": "./src/payout.ts"
+    "./payout": "./src/payout.ts",
+    "./emails": "./src/emails.ts"
   }
 }

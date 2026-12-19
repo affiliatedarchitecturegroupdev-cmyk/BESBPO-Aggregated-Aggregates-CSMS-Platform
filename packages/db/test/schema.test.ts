@@ -20,6 +20,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0010_supplier_pages.sql"));
   db.exec(read("../migrations/0011_email_verification.sql"));
   db.exec(read("../migrations/0012_creator_payouts.sql"));
+  db.exec(read("../migrations/0013_email_outbox.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -134,5 +135,23 @@ test("job migration adds polling backoff state and the quote expiry index", () =
   assert.ok(loanColumns.some((column) => column.name === "poll_attempts"));
   const indexes = db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all() as { name: string }[];
   assert.ok(indexes.some((index) => index.name === "idx_quotes_expiry"));
+  db.close();
+});
+
+test("email outbox stores rendered messages and valid statuses", () => {
+  const db = fresh();
+  db.prepare(
+    "INSERT INTO email_outbox(id,to_email,template,locale,subject,html,text,status,created_at) VALUES('em1','a@example.com','welcome','af','Welkom','<p>Welkom</p>','Welkom','queued','2026-12-17T00:00:00Z')",
+  ).run();
+  const row = db.prepare("SELECT status, locale FROM email_outbox WHERE id='em1'").get() as { status: string; locale: string };
+  assert.equal(row.status, "queued");
+  assert.equal(row.locale, "af");
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO email_outbox(id,to_email,template,locale,subject,html,text,status,created_at) VALUES('em2','b@example.com','welcome','fr','Hi','<p>Hi</p>','Hi','queued','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
   db.close();
 });

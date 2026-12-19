@@ -1,7 +1,9 @@
 import { authEmailStartSchema, authEmailVerifySchema, errorEnvelope, parse } from "@csms/shared";
 import { customerIdForEmail } from "@csms/shared/auth";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { audit, newId, nowIso } from "../db.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 
 const encoder = new TextEncoder();
@@ -32,6 +34,13 @@ export const auth = new Hono<AppBindings>()
     )
       .bind(newId("ev"), email, await tokenHash(raw), expiresAt, nowIso())
       .run();
+    const web = c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin;
+    await queueEmail(c.env, {
+      to: email,
+      template: "verify_email",
+      locale: localeFromLanguage(c.req.header("accept-language")),
+      data: { name: email.split("@")[0], url: `${web}/account/verify?token=${raw}`, expiresMinutes: 15 },
+    }).catch(() => undefined);
     return c.json({
       ok: true,
       expiresAt,
@@ -72,5 +81,14 @@ export const auth = new Hono<AppBindings>()
       entityId: userId,
       detail: { email: row.email },
     });
+    if (!existing) {
+      const web = c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin;
+      await queueEmail(c.env, {
+        to: row.email,
+        template: "welcome",
+        locale: localeFromLanguage(c.req.header("accept-language")),
+        data: { name: row.email.split("@")[0], url: `${web}/projects` },
+      }).catch(() => undefined);
+    }
     return c.json({ email: row.email, verified: true });
   });

@@ -15,6 +15,7 @@ export interface Env {
   NEDBANK_PORTAL_BASE_URL?: string;
   PUBLIC_WEB_URL?: string;
   RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
 }
 
 export interface AppVariables {

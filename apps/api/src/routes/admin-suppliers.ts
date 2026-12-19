@@ -1,5 +1,7 @@
 import { errorEnvelope, parse, supplierContentInputSchema, supplierContentReviewSchema, supplierPublicationSchema } from "@csms/shared";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { actor, requireAction, requireStaff } from "../middleware/auth.ts";
 import {
@@ -41,9 +43,32 @@ export const adminSuppliers = new Hono<AppBindings>()
     if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
     const who = actor(c);
     try {
-      return c.json(
-        await reviewSupplierContent(c.env.DB, c.req.param("id"), parsed.value.decision, parsed.value.note, who.id ?? "unknown"),
+      const content = await reviewSupplierContent(
+        c.env.DB,
+        c.req.param("id"),
+        parsed.value.decision,
+        parsed.value.note,
+        who.id ?? "unknown",
       );
+      const contact = await c.env.DB.prepare(
+        "SELECT s.legal_name, s.order_contact FROM supplier_content sc JOIN suppliers s ON s.id=sc.supplier_id WHERE sc.id=?",
+      )
+        .bind(c.req.param("id"))
+        .first<{ legal_name: string; order_contact: string | null }>();
+      if (contact?.order_contact?.includes("@")) {
+        await queueEmail(c.env, {
+          to: contact.order_contact,
+          template: "supplier_content_review",
+          locale: localeFromLanguage(c.req.header("accept-language")),
+          data: {
+            name: contact.legal_name,
+            supplier: contact.legal_name,
+            outcome: parsed.value.decision === "approve" ? "approved" : "rejected",
+            note: parsed.value.note ?? "",
+          },
+        }).catch(() => undefined);
+      }
+      return c.json(content);
     } catch (error) {
       return failure(c, error);
     }

@@ -1,4 +1,5 @@
 import { creatorApplicationSchema, creatorBankAccountWriteSchema, creatorLinkWriteSchema, errorEnvelope, parse } from "@csms/shared";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import {
   applyCreator,
@@ -13,6 +14,7 @@ import {
   unfollowCreator,
 } from "../creators.ts";
 import { upsertUser } from "../db.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { requireCustomer } from "../middleware/auth.ts";
 import { creatorStatements, saveBankAccount } from "../payouts.ts";
@@ -44,7 +46,16 @@ export const creators = new Hono<AppBindings>()
       ...(claims.name ? { name: claims.name } : {}),
     });
     try {
-      return c.json(await applyCreator(c.env.DB, claims.sub, parsed.value), 201);
+      const creator = await applyCreator(c.env.DB, claims.sub, parsed.value);
+      if (claims.email) {
+        await queueEmail(c.env, {
+          to: claims.email,
+          template: "creator_application_received",
+          locale: localeFromLanguage(c.req.header("accept-language")),
+          data: { name: claims.name ?? claims.email.split("@")[0], handle: creator.handle },
+        }).catch(() => undefined);
+      }
+      return c.json(creator, 201);
     } catch (error) {
       return failure(c, error);
     }
