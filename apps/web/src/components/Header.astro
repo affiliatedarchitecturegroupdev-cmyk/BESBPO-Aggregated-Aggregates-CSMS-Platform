@@ -8,6 +8,7 @@ const { cartCount = 0 } = Astro.props;
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const path = Astro.url.pathname;
 const nav = [
+  { href: "/services", label: t(lang, "nav.services") },
   { href: "/coverage", label: t(lang, "nav.coverage") },
   { href: "/projects", label: t(lang, "nav.projects") },
   { href: "/rewards", label: t(lang, "nav.rewards") },

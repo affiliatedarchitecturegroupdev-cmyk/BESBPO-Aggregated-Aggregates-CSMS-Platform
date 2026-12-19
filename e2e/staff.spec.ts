@@ -70,3 +70,20 @@ test("a QS drafts, management validates, then QS validation takes precedence", a
   await expect(page.getByText("A quantity surveyor has validated this template. Only a QS can revise it.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
 });
+
+test("manager advances a project and posts a site update", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/projects");
+  await expect(page.getByRole("heading", { name: "Garage, Durban" })).toBeVisible();
+  await expect(page.getByText("A-1042").first()).toBeVisible();
+  await page.getByRole("button", { name: "Advance phase" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Project advanced" })).toBeVisible();
+  await expect(page.getByText("Phase 4 of 5")).toBeVisible();
+  await page.getByPlaceholder("What changed on site today?").fill("Roof trusses delivered.");
+  await page.getByRole("button", { name: "Post update" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Site update posted" })).toBeVisible();
+  await expect(page.getByText("Roof trusses delivered.")).toBeVisible();
+});

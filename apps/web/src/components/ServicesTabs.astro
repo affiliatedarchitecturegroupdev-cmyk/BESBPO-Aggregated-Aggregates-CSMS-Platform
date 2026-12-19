@@ -1,0 +1,36 @@
+---
+import { getLang, t } from "../i18n/index.ts";
+
+interface Props {
+  active: "turnkey" | "quote" | "project" | "works" | "maintenance";
+}
+const { active } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const tabs = [
+  { id: "turnkey", href: "/services?tab=turnkey", label: t(lang, "services.tab.turnkey") },
+  { id: "quote", href: "/services?tab=quote", label: t(lang, "services.tab.quote") },
+  { id: "project", href: "/services/project", label: t(lang, "services.tab.project") },
+  { id: "works", href: "/services/small-works", label: t(lang, "services.tab.works") },
+  { id: "maintenance", href: "/services/maintenance", label: t(lang, "services.tab.maintenance") },
+] as const;
+---
+<nav aria-label={t(lang, "services.heading")} class="-mx-4 overflow-x-auto px-4">
+  <ul class="flex min-w-max gap-2 border-b border-line pb-2">
+    {
+      tabs.map((tab) => (
+        <li>
+          <a
+            href={tab.href}
+            aria-current={active === tab.id ? "page" : undefined}
+            class:list={[
+              "inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm",
+              active === tab.id ? "border-seam bg-seam text-limestone" : "border-line text-slate hover:border-seam",
+            ]}
+          >
+            {tab.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

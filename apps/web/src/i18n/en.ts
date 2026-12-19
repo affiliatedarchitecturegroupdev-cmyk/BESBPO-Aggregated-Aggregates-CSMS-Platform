@@ -1,5 +1,6 @@
 import { accountEn } from "./account.en.ts";
 import { checkoutEn } from "./checkout.en.ts";
+import { servicesEn } from "./services.en.ts";
 import { statusEn } from "./status.en.ts";
 
 export const en = {
@@ -250,6 +251,7 @@ export const en = {
   "checkout.review": "Review",
   ...checkoutEn,
   ...accountEn,
+  ...servicesEn,
   ...statusEn,
   "legal.notice":
     "This legal document is binding in English. The page is not translated because the English text is the version Nedbank and CSMS rely on.",

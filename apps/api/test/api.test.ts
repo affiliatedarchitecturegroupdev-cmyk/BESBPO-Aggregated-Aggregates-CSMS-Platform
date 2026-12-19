@@ -870,3 +870,113 @@ test("a cash invoice is refused before a credit decline", async () => {
   );
   assert.equal(response.status, 409);
 });
+
+test("service quote builder returns ranges and a simulated quotation read", async () => {
+  const env = makeEnv();
+  const response = await app.request(
+    "/v1/services/quotes",
+    json({ materialsCents: 1_000_000, design: true, approvals: true, contingency: true, labour: true }),
+    env,
+  );
+  assert.equal(response.status, 201);
+  const quote = (await response.json()) as {
+    id: string;
+    lowCents: number;
+    highCents: number;
+    ranges: { design: { lowCents: number; highCents: number } };
+  };
+  assert.equal(quote.ranges.design.lowCents, 50_000);
+  assert.equal(quote.ranges.design.highCents, 220_000);
+  assert.equal(quote.lowCents, 1_460_000);
+  assert.equal(quote.highCents, 1_770_000);
+
+  const sent = await app.request(`/v1/services/quotes/${quote.id}/send`, { method: "POST" }, env);
+  assert.equal(sent.status, 200);
+  const read = await app.request(`/v1/services/quotes/${quote.id}/quotation`, json({ filename: "roof-quote.pdf" }), env);
+  assert.equal(read.status, 200);
+  const parsed = (await read.json()) as { status: string; lines: { productId: string }[] };
+  assert.equal(parsed.status, "quotation_read");
+  assert.deepEqual(
+    parsed.lines.map((line) => line.productId),
+    ["ibr", "timber", "screws"],
+  );
+});
+
+test("project portal exposes the demo project to clients and lets staff advance it", async () => {
+  const env = makeEnv();
+  const demo = await app.request("/v1/projects/proj_demo", {}, env);
+  assert.equal(demo.status, 200);
+  const detail = (await demo.json()) as {
+    project: { ref: string; budget: [string, number][] };
+    tasks: unknown[];
+    payments: unknown[];
+    docs: unknown[];
+  };
+  assert.equal(detail.project.ref, "A-1042");
+  assert.equal(detail.project.budget.length, 5);
+  assert.equal(detail.tasks.length, 15);
+  assert.equal(detail.payments.length, 2);
+  assert.equal(detail.docs.length, 4);
+
+  const token = await staffToken("manager");
+  const created = await app.request(
+    "/v1/projects",
+    json({ name: "Kitchen, Ballito", ref: "A-2001", budget: [["Materials", 5_000_000]] }, token),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const project = (await created.json()) as { id: string };
+  const advanced = await app.request(
+    `/v1/projects/${project.id}/advance`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(advanced.status, 200);
+  assert.equal(((await advanced.json()) as { phase: number }).phase, 1);
+  const update = await app.request(`/v1/projects/${project.id}/updates`, json({ body: "Slab poured." }, token), env);
+  assert.equal(update.status, 201);
+  const payment = await app.request(`/v1/projects/${project.id}/payments`, json({ label: "Supplier", amountCents: 2_500_000 }, token), env);
+  assert.equal(payment.status, 201);
+
+  const readOnly = await app.request("/v1/projects/proj_demo/messages", json({ body: "Hello" }, await customerToken()), env);
+  assert.equal(readOnly.status, 403);
+});
+
+test("small works posts a job, takes bids and awards one", async () => {
+  const env = makeEnv();
+  const client = await customerToken();
+  const installer = await signSession({ sub: "cust_2", role: "customer", email: "installer@example.com" }, SECRET);
+  const created = await app.request("/v1/works", json({ title: "Fix boundary wall", town: "Durban", budgetCents: 800_000 }, client), env);
+  assert.equal(created.status, 201);
+  const job = (await created.json()) as { id: string };
+  const bid = await app.request(`/v1/works/${job.id}/bids`, json({ installer: "Wall Co", amountCents: 750_000, days: 2 }, installer), env);
+  assert.equal(bid.status, 201);
+  const bidRow = (await bid.json()) as { id: string };
+  const awarded = await app.request(`/v1/works/${job.id}/award`, json({ bidId: bidRow.id }, client), env);
+  assert.equal(awarded.status, 200);
+  const list = await app.request("/v1/works", {}, env);
+  const jobs = ((await list.json()) as { items: { id: string; state: string; bids: unknown[] }[] }).items;
+  assert.equal(jobs.find((row) => row.id === job.id)?.state, "awarded");
+  assert.equal(jobs.find((row) => row.id === job.id)?.bids.length, 1);
+});
+
+test("maintenance plans subscribe, pause, resume and cancel", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const plans = await app.request("/v1/maintenance-plans", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(plans.status, 200);
+  assert.equal(((await plans.json()) as { items: unknown[] }).items.length, 6);
+  assert.equal(
+    (await app.request("/v1/maintenance-plans/plan_pool/subscribe", { method: "POST", headers: { authorization: `Bearer ${token}` } }, env))
+      .status,
+    200,
+  );
+  for (const status of ["paused", "active", "cancelled"]) {
+    const response = await app.request(`/v1/maintenance-plans/plan_pool/status`, json({ status }, token), env);
+    assert.equal(response.status, 200);
+    assert.equal(((await response.json()) as { status: string }).status, status);
+  }
+  const after = await app.request("/v1/maintenance-plans", { headers: { authorization: `Bearer ${token}` } }, env);
+  const items = ((await after.json()) as { items: { id: string; subscriptionStatus: string | null }[] }).items;
+  assert.equal(items.find((item) => item.id === "plan_pool")?.subscriptionStatus, "cancelled");
+});

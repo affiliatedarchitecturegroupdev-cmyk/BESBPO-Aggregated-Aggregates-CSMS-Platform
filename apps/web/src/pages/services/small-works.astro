@@ -1,0 +1,133 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import ServicesTabs from "../../components/ServicesTabs.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const session = await readSession(Astro.cookies);
+const token = sessionToken(Astro.cookies);
+
+interface Bid {
+  id: string;
+  installer: string;
+  amount_cents: number;
+  days: number;
+}
+interface Job {
+  id: string;
+  title: string;
+  town: string;
+  budget_cents: number;
+  state: string;
+  accepted_bid_id: string | null;
+  is_demo: number;
+  canAward: boolean;
+  bids: Bid[];
+}
+let jobs: Job[] = [];
+let error = "";
+try {
+  jobs = (await api<{ items: Job[] }>("/v1/works", token ? { token } : {})).items;
+} catch (cause) {
+  error = cause instanceof ApiError ? cause.message : "The small works service is not reachable.";
+}
+---
+<Base title={t(lang, "services.works.title")}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "services.works.title")}</h1>
+    <p class="small mt-1">{t(lang, "services.works.intro")}</p>
+    <div class="mt-4"><ServicesTabs active="works" /></div>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      session ? (
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">{t(lang, "services.works.post")}</h2>
+          <form method="post" action="/api/works/post" class="mt-2 grid gap-2 sm:grid-cols-3">
+            <label class="label sm:col-span-1" for="job-title">{t(lang, "services.works.titleLabel")}
+              <input id="job-title" name="title" required maxlength="120" class="field mt-1" />
+            </label>
+            <label class="label" for="job-town">{t(lang, "services.works.town")}
+              <input id="job-town" name="town" required maxlength="80" class="field mt-1" />
+            </label>
+            <label class="label" for="job-budget">{t(lang, "services.works.budget")}
+              <input id="job-budget" name="budget" type="number" min="1" step="1" required class="field mt-1" />
+            </label>
+            <button type="submit" class="btn-cta sm:col-span-3">{t(lang, "services.works.post")}</button>
+          </form>
+        </section>
+      ) : (
+        <p class="mt-4 rounded-lg border border-line bg-limestone px-3 py-2 text-sm">
+          {t(lang, "services.works.signIn")} <a href="/account?next=/services/small-works" class="underline">Sign in</a>
+        </p>
+      )
+    }
+
+    <section class="mt-4 space-y-3" aria-label={t(lang, "services.works.title")}>
+      {jobs.map((job) => (
+        <article class="card p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="mono text-xs text-slate">{job.is_demo ? "DEMO" : job.id}</p>
+              <h2 class="font-display text-lg">{job.title}</h2>
+              <p class="small">{job.town} · {t(lang, "services.works.budget")}: <span class="money">{formatRand(job.budget_cents)}</span></p>
+            </div>
+            <span class:list={["chip", job.state === "awarded" ? "bg-seam text-limestone" : ""]}>
+              {job.state === "awarded" ? t(lang, "services.works.awarded") : t(lang, "services.works.open")}
+            </span>
+          </div>
+          <h3 class="mt-3 font-display text-sm">{t(lang, "services.works.bids")}</h3>
+          <ul class="mt-1 divide-y divide-line border-y border-line">
+            {job.bids.map((bid) => (
+              <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div>
+                  <p class="text-sm">{bid.installer}</p>
+                  <p class="small">{bid.days} days · <span class="money">{formatRand(bid.amount_cents)}</span></p>
+                </div>
+                {job.canAward && job.state === "open" ? (
+                  <form method="post" action="/api/works/award">
+                    <input type="hidden" name="jobId" value={job.id} />
+                    <input type="hidden" name="bidId" value={bid.id} />
+                    <button type="submit" class="btn-ghost text-sm">{t(lang, "services.works.award")}</button>
+                  </form>
+                ) : job.accepted_bid_id === bid.id ? (
+                  <span class="chip bg-seam text-limestone">{t(lang, "services.works.awarded")}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {session && job.state === "open" ? (
+            <form method="post" action="/api/works/bid" class="mt-2 grid gap-2 sm:grid-cols-4">
+              <input type="hidden" name="jobId" value={job.id} />
+              <label class="label sm:col-span-2" for={`installer-${job.id}`}>{t(lang, "services.works.installer")}
+                <input id={`installer-${job.id}`} name="installer" maxlength="80" class="field mt-1" />
+              </label>
+              <label class="label" for={`amount-${job.id}`}>{t(lang, "services.works.amount")}
+                <input id={`amount-${job.id}`} name="amount" type="number" min="1" step="1" required class="field mt-1" />
+              </label>
+              <label class="label" for={`days-${job.id}`}>{t(lang, "services.works.days")}
+                <input id={`days-${job.id}`} name="days" type="number" min="1" step="1" required class="field mt-1" />
+              </label>
+              <button type="submit" class="btn-seam sm:col-span-4">{t(lang, "services.works.bid")}</button>
+            </form>
+          ) : null}
+        </article>
+      ))}
+      {jobs.length === 0 && !error && <p class="text-sm">{t(lang, "services.works.empty")}</p>}
+    </section>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

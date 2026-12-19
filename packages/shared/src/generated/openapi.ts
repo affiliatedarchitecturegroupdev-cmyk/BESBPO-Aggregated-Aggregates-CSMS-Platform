@@ -320,3 +320,73 @@ export const cashInvoiceSchema = z.object({
   dueAt: z.string(),
 });
 export type CashInvoice = z.infer<typeof cashInvoiceSchema>;
+
+export const serviceQuoteRequestSchema = z.object({
+  materialsCents: centsSchema,
+  design: z.boolean(),
+  approvals: z.boolean(),
+  contingency: z.boolean(),
+  labour: z.boolean(),
+});
+export type ServiceQuoteRequest = z.infer<typeof serviceQuoteRequestSchema>;
+
+export const serviceQuoteSchema = z.object({
+  id: z.string(),
+  materialsCents: centsSchema,
+  lowCents: centsSchema,
+  highCents: centsSchema,
+  status: z.enum(["draft", "sent", "quotation_read"]),
+  quotation_filename: z.string().nullable().optional(),
+  parsed_lines_json: z.string().nullable().optional(),
+});
+export type ServiceQuote = z.infer<typeof serviceQuoteSchema>;
+
+export const quotationLineSchema = z.object({
+  productId: z.string(),
+  description: z.string(),
+  quantity: z.number().int().min(1),
+});
+export type QuotationLine = z.infer<typeof quotationLineSchema>;
+
+export const projectSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  ref: z.string(),
+  phase: z.number().int().min(0).max(4),
+  is_demo: z.number().int(),
+});
+export type ProjectSummary = z.infer<typeof projectSummarySchema>;
+
+export const projectCreateSchema = z.object({
+  name: z.string().max(120),
+  ref: z.string().max(40),
+  orderId: z.string().optional(),
+  budget: z.array(z.array(z.string())).optional(),
+});
+export type ProjectCreate = z.infer<typeof projectCreateSchema>;
+
+export const smallWorkSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  town: z.string(),
+  budget_cents: centsSchema,
+  state: z.enum(["open", "awarded", "closed"]),
+  canAward: z.boolean().optional(),
+  bids: z.array(z.object({
+    id: z.string().optional(),
+    installer: z.string().optional(),
+    amount_cents: centsSchema.optional(),
+    days: z.number().int().optional(),
+  })),
+});
+export type SmallWork = z.infer<typeof smallWorkSchema>;
+
+export const maintenancePlanSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  price_cents: centsSchema,
+  period: z.enum(["month", "quarter", "year"]),
+  subscriptionStatus: z.enum(["active", "paused", "cancelled"]).nullable().optional(),
+});
+export type MaintenancePlan = z.infer<typeof maintenancePlanSchema>;

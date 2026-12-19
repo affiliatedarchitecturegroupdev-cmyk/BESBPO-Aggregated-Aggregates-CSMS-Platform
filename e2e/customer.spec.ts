@@ -156,3 +156,69 @@ test("a shopper saves a product and sees the theoretical credit wishlist check",
   await expect(page.getByText(/Theoretical check only/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove" }).first()).toBeVisible();
 });
+
+test("services show the turnkey flow, quote builder and demo project portal", async ({ page }) => {
+  await page.goto("/services");
+  await expect(page.getByRole("heading", { name: "Turnkey projects and services" })).toBeVisible();
+  await expect(page.getByText("Brief and feasibility")).toBeVisible();
+  await page.getByRole("link", { name: "Next" }).click();
+  await expect(page.getByText("Design and drawings")).toBeVisible();
+
+  await page.goto("/services?tab=quote");
+  await page.getByLabel("Materials estimate (R)").fill("100000");
+  await page.getByRole("button", { name: "Get the range" }).click();
+  await expect(page.getByText("R146 000.00")).toBeVisible();
+  await expect(page.getByText("R177 000.00")).toBeVisible();
+  await page.getByRole("button", { name: "Send to the sales team" }).click();
+  await expect(page.getByText(/A sales agent will call/)).toBeVisible();
+  await page.getByRole("button", { name: "Read the quotation" }).click();
+  await expect(page.getByText("30 × IBR roof sheet 0.5 mm x 6 m")).toBeVisible();
+  await page.getByRole("button", { name: "Add these lines to the PAC" }).click();
+  await expect(page).toHaveURL(/\/cart/);
+  await expect(page.getByText("IBR roof sheet 0.5 mm x 6 m").first()).toBeVisible();
+
+  await page.goto("/services/project");
+  await expect(page.getByText("A-1042", { exact: true })).toBeVisible();
+  await expect(page.getByText("Garage, Durban")).toBeVisible();
+  await expect(page.getByText("Supplier paid within 24h")).toBeVisible();
+  await expect(page.getByText("R120 000.00")).toBeVisible();
+  await expect(page.getByText("Bricks are on site. Walls start Monday.")).toBeVisible();
+});
+
+test("maintenance plans subscribe, pause, resume and cancel", async ({ page }) => {
+  await page.goto("/account");
+  await page.getByLabel("Email").fill(`plans+${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  await page.goto("/services/maintenance");
+  const pool = page.locator("article", { has: page.getByRole("heading", { name: "Pool care" }) });
+  await pool.getByRole("button", { name: "Subscribe" }).click();
+  await expect(pool.getByText("Active")).toBeVisible();
+  await pool.getByRole("button", { name: "Pause" }).click();
+  await expect(pool.getByText("Paused")).toBeVisible();
+  await pool.getByRole("button", { name: "Resume" }).click();
+  await expect(pool.getByText("Active")).toBeVisible();
+  await pool.getByRole("button", { name: "Cancel" }).click();
+  await expect(pool.getByText("Cancelled")).toBeVisible();
+});
+
+test("small works posts a job, takes a bid and awards it", async ({ page }) => {
+  await page.goto("/account");
+  await page.getByLabel("Email").fill(`works+${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.goto("/services/small-works");
+  await expect(page.getByText("Replace geyser")).toBeVisible();
+  await page.getByLabel("Job", { exact: true }).fill("Repair boundary wall");
+  await page.getByLabel("Town", { exact: true }).fill("Durban");
+  await page.getByLabel("Budget (R)", { exact: true }).fill("8000");
+  await page.getByRole("button", { name: "Post a job" }).click();
+  const job = page.locator("article", { has: page.getByRole("heading", { name: "Repair boundary wall" }) });
+  await expect(job).toBeVisible();
+  await job.getByLabel("Installer name").fill("Wall Co");
+  await job.getByLabel("Bid amount (R)").fill("7500");
+  await job.getByLabel("Days on site").fill("2");
+  await job.getByRole("button", { name: "Place a bid" }).click();
+  await expect(job.getByText("Wall Co")).toBeVisible();
+  await job.getByRole("button", { name: "Award this bid" }).click();
+  await expect(job.getByText("Awarded").first()).toBeVisible();
+});
