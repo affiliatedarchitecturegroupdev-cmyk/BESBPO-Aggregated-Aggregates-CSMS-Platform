@@ -16,7 +16,7 @@ A Nedbank-financed, card-based, credit-only shopping app for building materials,
 | `packages/shared` | Zod request/response schemas, error codes, signed sessions | TypeScript |
 | `packages/lender-port` | `LenderPort` contract and mock lender | TypeScript |
 | `packages/db` | D1 migrations and sample seeds | SQL |
-| `docs` | Specs, backlog, progress, metrics, legal drafts, quality | Markdown |
+| `docs` | Specs, backlog, progress, metrics, runbooks, legal drafts, quality | Markdown |
 
 ## Run it locally
 
@@ -63,6 +63,10 @@ Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test
 4. Every staff mutation writes `audit_log`.
 5. Legal copy is a draft until a South African attorney signs it off (`DRAFT: legal review`).
 6. Sample prices, rates and suppliers are samples, not facts.
+
+## Operations
+
+Launch runbooks live in [`docs/runbooks/`](docs/runbooks/README.md): lender outage, missed funds, supplier failure and data requests. They name the incident roles, safe recovery steps, customer messages and the evidence to keep.
 
 ## Quality and tracking
 
