@@ -32,6 +32,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 20 | 2026-12-19 | Transactional email templates and Resend outbox | NTF-001 | 298 | 26,584 | +4 | +704 | 95 unit/integration + 71 E2E pass | 16 templates render in English, isiZulu and Afrikaans from `Accept-Language`, with escaped HTML and plain text. A Resend adapter sends when `RESEND_API_KEY` is set; without a key the message is stored in `email_outbox` as `logged`. Hooks cover verification, welcome, quote, order lifecycle, cash reminder, creator lifecycle and supplier content review. Migration `0013_email_outbox.sql`; shared render tests cover all 48 combinations. |
 
+| 21 | 2026-12-19 | In-app notifications and WhatsApp outbox | NTF-002 | 304 | 27,195 | +6 | +611 | 100 unit/integration + 72 E2E pass | Per-user notifications with unread counts, mark-read and mark-all-read, surfaced at `/account/notifications` and linked from the account page. Order, credit, payment and creator events write notifications; order and cash-reminder events also queue WhatsApp. The Meta Cloud API adapter uses three templates in three languages, logs without credentials and stays blocked until `WHATSAPP_TEMPLATES_APPROVED=true`. Migration `0014_notifications.sql`. |
+
 ## How to add a row
 
 1. Finish and verify the task.

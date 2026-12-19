@@ -8,6 +8,7 @@ import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
+import { notify, queueWhatsApp } from "../notifications.ts";
 
 export interface OrderRow {
   id: string;
@@ -247,6 +248,13 @@ export const orders = new Hono<AppBindings>()
       entityId: id,
       detail: { orderRef: ref, quoteId: quote.id, totalCents: quote.total_cents },
     });
+    await notify(c.env, {
+      userId: claims.sub,
+      kind: "order",
+      title: "Order confirmed",
+      body: `Order ${ref} is in for R${(quote.total_cents / 100).toFixed(2)}.`,
+      href: `/orders/${ref}`,
+    });
     if (claims.email) {
       await queueEmail(c.env, {
         to: claims.email,
@@ -328,21 +336,38 @@ export const orders = new Hono<AppBindings>()
       return c.json(errorEnvelope("conflict", "a cash invoice is available after a credit decline", c.get("requestId")), 409);
     }
     const invoice = await ensureCashInvoice(c.env.DB, order, c.get("claims")?.sub ?? "unknown");
-    const customer = await c.env.DB.prepare("SELECT email, full_name FROM users WHERE id=?")
+    const customer = await c.env.DB.prepare("SELECT email, full_name, mobile FROM users WHERE id=?")
       .bind(order.user_id)
-      .first<{ email: string; full_name: string | null }>();
+      .first<{ email: string; full_name: string | null; mobile: string | null }>();
+    await notify(c.env, {
+      userId: order.user_id,
+      kind: "payment",
+      title: "Payment due soon",
+      body: `R${(invoice.total_cents / 100).toFixed(2)} for order ${order.order_ref} is due on ${invoice.due_at.slice(0, 10)}.`,
+      href: `/orders/${order.order_ref}`,
+    }).catch(() => undefined);
+    const locale = localeFromLanguage(c.req.header("accept-language"));
+    const name = customer?.full_name ?? customer?.email.split("@")[0] ?? "customer";
     if (customer?.email) {
       await queueEmail(c.env, {
         to: customer.email,
         template: "payment_reminder",
-        locale: localeFromLanguage(c.req.header("accept-language")),
+        locale,
         data: {
-          name: customer.full_name ?? customer.email.split("@")[0],
+          name,
           orderRef: order.order_ref,
           amountCents: invoice.total_cents,
           dueDate: invoice.due_at.slice(0, 10),
           url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/orders/${order.order_ref}`,
         },
+      }).catch(() => undefined);
+    }
+    if (customer?.mobile) {
+      await queueWhatsApp(c.env, {
+        to: customer.mobile,
+        template: "payment_reminder",
+        locale,
+        parameters: [name, `R${(invoice.total_cents / 100).toFixed(2)}`, order.order_ref, invoice.due_at.slice(0, 10)],
       }).catch(() => undefined);
     }
     return c.json(

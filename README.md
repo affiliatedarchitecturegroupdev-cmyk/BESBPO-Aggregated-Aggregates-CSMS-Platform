@@ -40,6 +40,8 @@ The console also reads `STAFF_TOTP_SECRET`. TOTP 2FA is checked on the server an
 
 Transactional email goes through Resend when `RESEND_API_KEY` is set. Without a key the API still renders the message and records it in `email_outbox` with status `logged`, so local flows and tests never call the provider. All 16 templates render in English, isiZulu and Afrikaans from the request `Accept-Language` header. `EMAIL_FROM` overrides the default sender.
 
+In-app notifications live in `notifications` and are read at `/account/notifications`. WhatsApp uses the Meta Cloud API through `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`. Sending stays blocked until `WHATSAPP_TEMPLATES_APPROVED=true`, because Meta must approve each template first; without credentials the message is recorded in `whatsapp_outbox` as `logged`. The approved templates are `order_update`, `payment_reminder` and `creator_payout`.
+
 Creator bank account numbers are sealed with AES-GCM under `PAYOUT_SECRET` (falling back to `SESSION_SECRET` outside production). Only the last four digits and a hash are stored in clear text. Rotating the secret makes existing sealed account numbers unreadable, so treat it like the session secret.
 
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).

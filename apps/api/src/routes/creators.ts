@@ -17,6 +17,7 @@ import { upsertUser } from "../db.ts";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { requireCustomer } from "../middleware/auth.ts";
+import { notify } from "../notifications.ts";
 import { creatorStatements, saveBankAccount } from "../payouts.ts";
 
 const failure = (
@@ -47,6 +48,13 @@ export const creators = new Hono<AppBindings>()
     });
     try {
       const creator = await applyCreator(c.env.DB, claims.sub, parsed.value);
+      await notify(c.env, {
+        userId: claims.sub,
+        kind: "creator",
+        title: "Creator application received",
+        body: `We received your application for @${creator.handle}.`,
+        href: "/creators/dashboard",
+      }).catch(() => undefined);
       if (claims.email) {
         await queueEmail(c.env, {
           to: claims.email,

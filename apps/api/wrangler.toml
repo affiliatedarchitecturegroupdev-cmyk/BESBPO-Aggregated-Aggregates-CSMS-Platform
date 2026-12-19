@@ -17,4 +17,4 @@ binding = "KV"
 id = "REPLACE_ME"
 [triggers]
 crons = ["* * * * *", "0 * * * *"]  # every-minute polling; top-of-hour full reconciliation
-# Secrets (never in this file): wrangler secret put NEDBANK_CLIENT_ID | NEDBANK_CLIENT_SECRET | SUPABASE_JWT_SECRET | RESEND_API_KEY
+# Secrets (never in this file): wrangler secret put NEDBANK_CLIENT_ID | NEDBANK_CLIENT_SECRET | SUPABASE_JWT_SECRET | RESEND_API_KEY | WHATSAPP_TOKEN | WHATSAPP_PHONE_NUMBER_ID

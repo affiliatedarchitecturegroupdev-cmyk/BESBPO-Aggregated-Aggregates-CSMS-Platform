@@ -91,4 +91,8 @@ if (process.env.PAYOUT_SECRET) {
   console.log("PAYOUT_SECRET not set; creator bank details fall back to SESSION_SECRET");
 }
 
+for (const name of ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"]) {
+  if (process.env[name]) wrangler(configs.api.dir, ["secret", "put", name, "-c", rendered.api], `${process.env[name]}\n`);
+}
+
 console.log(`\n${dryRun ? "[dry-run] " : ""}deployed ${env}: api ${project.apiUrl}`);

@@ -16,6 +16,9 @@ export interface Env {
   PUBLIC_WEB_URL?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  WHATSAPP_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  WHATSAPP_TEMPLATES_APPROVED?: string;
 }
 
 export interface AppVariables {
