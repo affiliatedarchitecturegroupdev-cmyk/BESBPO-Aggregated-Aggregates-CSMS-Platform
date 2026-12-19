@@ -11,7 +11,7 @@ import { ensureCustomer, readSession, sessionToken } from "../../lib/session.ts"
 
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
-const session = await readSession(Astro.cookies);
+let session = await readSession(Astro.cookies);
 let error = "";
 
 if (Astro.request.method === "POST") {
@@ -28,7 +28,12 @@ if (Astro.request.method === "POST") {
       error = "Enter your name and a valid email address to continue.";
     } else {
       await ensureCustomer(Astro.cookies, email, name);
+      session = await readSession(Astro.cookies);
     }
+  }
+
+  if (session && !session.emailVerified) {
+    error = "Verify your email before applying.";
   }
 
   if (!error) {
@@ -57,7 +62,16 @@ if (Astro.request.method === "POST") {
       before the profile is public. One order earns one reward, and you cannot earn on your own purchase.
     </p>
 
-    {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+    {error && (
+      <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
+        {error} {error === "Verify your email before applying." && <a class="underline" href="/account">Verify your email</a>}
+      </p>
+    )}
+    {session && !session.emailVerified && !error && (
+      <p class="mt-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">
+        Verify your email before applying. <a class="underline" href="/account">Open your account</a>
+      </p>
+    )}
 
     <form method="post" class="card mt-4 space-y-3 p-4">
       {!session && (

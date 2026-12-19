@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.9.0
+  version: 0.9.1
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -479,6 +479,31 @@ components:
         period: { type: string, enum: [month, quarter, year] }
         subscriptionStatus: { type: [string, "null"], enum: [active, paused, cancelled] }
 
+    AuthEmailStart:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 160 }
+    AuthEmailStartResponse:
+      type: object
+      required: [ok, expiresAt]
+      properties:
+        ok: { type: boolean }
+        expiresAt: { type: string }
+        devToken:
+          type: string
+          description: Only returned outside production. Production sends this token by email.
+    AuthEmailVerify:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 200 }
+    AuthEmailVerifyResponse:
+      type: object
+      required: [email, verified]
+      properties:
+        email: { type: string, format: email }
+        verified: { type: boolean }
     InvoiceImportLineInput:
       type: object
       required: [description, quantity, lineCents]
@@ -1455,6 +1480,36 @@ paths:
                   state: { $ref: "#/components/schemas/OrderState" }
                   totalCents: { $ref: "#/components/schemas/Cents" }
         "409": { description: a check failed or the invoice was already confirmed }
+  /v1/auth/email/start:
+    post:
+      summary: Start email verification without storing a password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthEmailStart" }
+      responses:
+        "200":
+          description: token issued; the response never says whether the email already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthEmailStartResponse" }
+        "400": { description: invalid email }
+  /v1/auth/email/verify:
+    post:
+      summary: Consume an email verification token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthEmailVerify" }
+      responses:
+        "200":
+          description: email verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthEmailVerifyResponse" }
+        "400": { description: invalid or expired token }
   /v1/creators:
     get:
       summary: Active creator profiles

@@ -9,6 +9,7 @@ export const sessionClaimsSchema = z.object({
   sub: z.string().min(1),
   role: z.enum(["customer", ...ROLES]),
   email: z.string().email().optional(),
+  emailVerified: z.boolean().optional(),
   name: z.string().optional(),
   iat: z.number().int().optional(),
   exp: z.number().int().optional(),
@@ -67,6 +68,14 @@ export async function verifySession(
   if (!parsed.success) return { ok: false, reason: "invalid_claims" };
   if (parsed.data.exp !== undefined && parsed.data.exp <= Math.floor(Date.now() / 1000)) return { ok: false, reason: "expired" };
   return { ok: true, claims: parsed.data };
+}
+
+const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** Stable customer id for an email so signing in again keeps the same user row. */
+export async function customerIdForEmail(email: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(email.trim().toLowerCase()));
+  return `cust_${hex(new Uint8Array(digest)).slice(0, 24)}`;
 }
 
 export const bearerToken = (header: string | undefined | null): string | null => {

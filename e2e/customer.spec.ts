@@ -185,6 +185,20 @@ test("services show the turnkey flow, quote builder and demo project portal", as
   await expect(page.getByText("Bricks are on site. Walls start Monday.")).toBeVisible();
 });
 
+test("a customer verifies an email without a password", async ({ page }) => {
+  await page.goto("/account");
+  await page.getByLabel("Email").fill(`verify+${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  await expect(page.getByText("Email not verified yet")).toBeVisible();
+
+  await page.getByRole("button", { name: "Send verification link" }).click();
+  await expect(page.getByText("Verification link created")).toBeVisible();
+  await page.getByRole("link", { name: "Open the demo verification link" }).click();
+  await expect(page.getByText("Email verified.")).toBeVisible();
+  await expect(page.getByText("Email not verified yet")).toHaveCount(0);
+});
+
 test("maintenance plans subscribe, pause, resume and cancel", async ({ page }) => {
   await page.goto("/account");
   await page.getByLabel("Email").fill(`plans+${Date.now()}@example.com`);
