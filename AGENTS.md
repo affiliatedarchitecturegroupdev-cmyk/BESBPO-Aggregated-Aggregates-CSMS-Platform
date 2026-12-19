@@ -43,11 +43,11 @@ Typecheck and tests pass; new behaviour has tests; screens match `design/wirefra
 | Look and feel | `docs/specs/design-system.md`, `design/` |
 | Why a requirement exists | `docs/foundation/03-blueprint-traceability-matrix.md` and `sources/` |
 
-## Current state (2026-12-18)
+## Current state (2026-12-19)
 
-- `apps/api` serves catalogue, pricing, quotes, orders, loans, supplier payments and admin on Hono + D1. `pnpm test` covers the money path, transitions, permissions and the two-person payment rule.
-- `apps/web` is a working storefront and checkout wired to the live API: feed, search, specs, cart, four checkout steps, order page and lookup, projects, templates, coverage, rewards, support, account and four draft legal pages.
-- `apps/console` is a working staff console: login, dashboard, applications, orders, payments, reports, settings and audit.
+- `apps/api` serves catalogue, pricing, quotes, orders, loans, supplier payments, wishlists, services, projects, small works, maintenance plans and admin on Hono + D1. `pnpm test` covers the money path, transitions, permissions and the two-person payment rule.
+- `apps/web` is a working storefront and checkout wired to the live API: feed, search, specs, cart, four checkout steps, order page and lookup, projects, templates, services (turnkey, quote builder, project portal, small works, maintenance), wishlist, coverage, rewards, support, account and four draft legal pages.
+- `apps/console` is a working staff console: login, dashboard, applications, orders, payments, projects, invoices, reports, settings and audit.
 - Lender is the mock behind `LenderPort`. `LND-003` (Nedbank sandbox) is blocked on the bank contract and must stay fail-closed.
 - Tracking: `docs/specs/backlog-status.csv`, `docs/PROGRESS.md`, `docs/DEVELOPMENT_METRICS.md`, `docs/INCREMENT_LOG.md`, `.metrics/`.
 
