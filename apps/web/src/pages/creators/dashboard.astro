@@ -1,0 +1,181 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import type { CreatorDashboard } from "@csms/shared";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { field } from "../../lib/http.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const session = await readSession(Astro.cookies);
+const token = sessionToken(Astro.cookies);
+if (!session || !token) return Astro.redirect(`/account?next=${encodeURIComponent("/creators/dashboard")}`);
+
+let dashboard: CreatorDashboard | null = null;
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = String(form.get("intent") ?? "link");
+  try {
+    if (intent === "deactivate") {
+      await api(`/v1/creators/me/links/${encodeURIComponent(field(form, "id", 80))}`, { method: "DELETE", token });
+    } else {
+      const label = field(form, "label", 80);
+      const destinationPath = field(form, "destinationPath", 200);
+      if (label.length < 2 || !destinationPath.startsWith("/")) {
+        error = "Enter a label and a local destination path starting with /.";
+      } else {
+        await api("/v1/creators/me/links", {
+          method: "POST",
+          token,
+          body: JSON.stringify({ label, destinationPath }),
+        });
+      }
+    }
+    if (!error) return Astro.redirect("/creators/dashboard");
+  } catch (cause) {
+    error = cause instanceof ApiError ? cause.message : "Could not update your creator links. Try again.";
+  }
+}
+try {
+  dashboard = await api<CreatorDashboard>("/v1/creators/me", { token });
+} catch (cause) {
+  if (cause instanceof ApiError && cause.status === 404) {
+    error = "not-a-creator";
+  } else {
+    error = "The creator dashboard is unavailable right now.";
+  }
+}
+---
+
+<Base title="Creator dashboard — Aggregated Aggregates" noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <a href="/creators" class="small mt-4 inline-block underline">All creators</a>
+    <h1 class="mt-3 font-display text-2xl">Creator dashboard</h1>
+
+    {error === "not-a-creator" && (
+      <section class="card mt-4 p-4">
+        <p class="text-sm">You do not have a creator profile yet.</p>
+        <a href="/creators/apply" class="btn-cta mt-3">Apply to become a creator</a>
+      </section>
+    )}
+    {error && error !== "not-a-creator" && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      dashboard && (
+        <>
+          <section class="card mt-4 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="font-display text-lg">{dashboard.creator.displayName}</h2>
+                <p class="mono text-sm text-slate">@{dashboard.creator.handle}</p>
+              </div>
+              <span class="chip">{dashboard.creator.status}</span>
+            </div>
+            <p class="small mt-2">
+              {dashboard.creator.mode === "cash" ? "Cash affiliate (RAS)" : "Voucher creator (SVR)"} ·{" "}
+              {(dashboard.creator.rateBp / 100).toFixed(1)}% commission · {dashboard.creator.followers} follower
+              {dashboard.creator.followers === 1 ? "" : "s"}
+            </p>
+            {dashboard.creator.status === "pending" && (
+              <p class="mt-2 rounded-lg border border-line bg-limestone px-3 py-2 text-sm">
+                Your application is waiting for review. Links can be created after activation.
+              </p>
+            )}
+            <a href={`/creators/${dashboard.creator.handle}`} class="btn-ghost mt-3">View public profile</a>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Earnings</h2>
+            <div class="mt-2 grid gap-2 sm:grid-cols-3">
+              <div class="rounded-lg border border-line p-3">
+                <p class="small">Pending</p>
+                <p class="money">{formatRand(dashboard.totals.pendingCents)}</p>
+              </div>
+              <div class="rounded-lg border border-line p-3">
+                <p class="small">Confirmed</p>
+                <p class="money">{formatRand(dashboard.totals.confirmedCents)}</p>
+              </div>
+              <div class="rounded-lg border border-line p-3">
+                <p class="small">Paid</p>
+                <p class="money">{formatRand(dashboard.totals.paidCents)}</p>
+              </div>
+            </div>
+            {dashboard.earnings.length === 0 ? (
+              <p class="small mt-3">No earnings yet. A reward becomes pending when a referred order is delivered.</p>
+            ) : (
+              <ul class="mt-3 divide-y divide-line">
+                {dashboard.earnings.map((earning) => (
+                  <li class="flex flex-wrap justify-between gap-2 py-2">
+                    <span>
+                      <b>{earning.orderRef}</b> <span class="small">· {(earning.rateBp / 100).toFixed(1)}% of {formatRand(earning.basisCents)}</span>
+                    </span>
+                    <span class="mono">
+                      {formatRand(earning.amountCents)} <span class="small">({earning.status})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p class="small mt-3">
+              Pending until delivery and the cancellation window. Confirmed earnings are paid monthly by EFT within
+              21 working days of month end; the first payout is held for review.
+            </p>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Referral links</h2>
+            {dashboard.links.length === 0 && <p class="small mt-2">No links yet.</p>}
+            <ul class="mt-2 divide-y divide-line">
+              {dashboard.links.map((link) => (
+                <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <b>{link.label}</b>
+                    <p class="small mono">/c/{link.code} · {link.clicks} click{link.clicks === 1 ? "" : "s"}</p>
+                  </div>
+                  {link.active && (
+                    <form method="post">
+                      <input type="hidden" name="intent" value="deactivate" />
+                      <input type="hidden" name="id" value={link.id} />
+                      <button type="submit" class="text-sm underline">Deactivate</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {dashboard.creator.status === "active" && (
+              <form method="post" class="mt-3 space-y-2">
+                <input type="hidden" name="intent" value="link" />
+                <div>
+                  <label class="label" for="label">Link label</label>
+                  <input id="label" name="label" class="field" required minlength="2" maxlength="80" placeholder="My kitchen picks" />
+                </div>
+                <div>
+                  <label class="label" for="destinationPath">Destination path</label>
+                  <input id="destinationPath" name="destinationPath" class="field" required maxlength="200" value="/projects" />
+                </div>
+                <button type="submit" class="btn-seam w-full">Create link</button>
+              </form>
+            )}
+          </section>
+
+          <p class="small mt-5">
+            Commission is calculated on materials and services only, never on fees or interest. One order earns one
+            reward, and buying through your own link does not earn a reward.
+          </p>
+        </>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -118,6 +118,21 @@ export function indicativeInstalmentCents(principalCents: number, annualRatePerc
 /** Allowed loan terms, in months. All of 6 to 72 are shown; the lender confirms which are open. */
 export const LOAN_TERMS = [6, 12, 24, 36, 48, 60, 72] as const;
 
+/** Creator commission is on materials and labour services only, never fees or interest. */
+export function creatorCommissionCents(basisCents: number, rateBp: number): number {
+  if (!Number.isInteger(basisCents) || basisCents < 0) throw new RangeError("basisCents must be a non-negative integer");
+  if (!Number.isInteger(rateBp) || rateBp < 0) throw new RangeError("rateBp must be a non-negative integer");
+  return half(basisCents * rateBp, 10_000);
+}
+
+/** D09: cash 0.5% default, 0.8% above R100k confirmed in a month, 1.2% above R500k. Vouchers are fixed at 0.8%. */
+export function creatorRateBp(mode: "voucher" | "cash", confirmedVolumeCents: number): number {
+  if (mode === "voucher") return 80;
+  if (confirmedVolumeCents >= 50_000_000) return 120;
+  if (confirmedVolumeCents >= 10_000_000) return 80;
+  return 50;
+}
+
 export function formatRand(cents: number): string {
   const neg = cents < 0;
   const c = Math.abs(cents);

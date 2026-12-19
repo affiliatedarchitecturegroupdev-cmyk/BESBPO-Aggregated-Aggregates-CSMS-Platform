@@ -1180,3 +1180,97 @@ test("invoice import reads pasted PDF text lines", async () => {
   assert.equal(imported.lines[0]?.productId, "brick");
   assert.equal(imported.checks.find((check) => check.key === "total_matches_lines")?.passed, true);
 });
+
+test("creator profile, referral link and one pending earning on delivery", async () => {
+  const env = makeEnv();
+  const creator = await customerToken();
+  const manager = await staffToken("manager");
+
+  const applied = await app.request(
+    "/v1/creators/apply",
+    json({ handle: "thandi-builds", displayName: "Thandi Builds", bio: "Builder in Durban", mode: "cash" }, creator),
+    env,
+  );
+  assert.equal(applied.status, 201);
+  const pending = (await applied.json()) as { id: string; status: string; handle: string };
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.handle, "thandi-builds");
+
+  const publicBefore = await app.request("/v1/creators", {}, env);
+  assert.equal(((await publicBefore.json()) as { items: unknown[] }).items.length, 0);
+
+  const activated = await app.request(`/v1/admin/creators/${pending.id}/status`, json({ status: "active" }, manager), env);
+  assert.equal(activated.status, 200);
+
+  const linkResponse = await app.request(
+    "/v1/creators/me/links",
+    json({ label: "My project picks", destinationPath: "/projects" }, creator),
+    env,
+  );
+  assert.equal(linkResponse.status, 201);
+  const link = (await linkResponse.json()) as { code: string };
+
+  const profile = await app.request("/v1/creators/thandi-builds", {}, env);
+  assert.equal(profile.status, 200);
+  const profileBody = (await profile.json()) as { links: { code: string }[]; rateBp: number };
+  assert.equal(profileBody.links[0]?.code, link.code);
+  assert.equal(profileBody.rateBp, 50);
+
+  const click = await app.request(`/v1/creators/links/${link.code}/click`, { method: "POST" }, env);
+  assert.equal(click.status, 200);
+  assert.equal(((await click.json()) as { destinationPath: string }).destinationPath, "/projects");
+
+  const buyer = await signSession({ sub: "cust_2", role: "customer", email: "buyer@example.com", name: "Buyer" }, SECRET);
+  const quoteResponse = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }] }, buyer),
+    env,
+  );
+  const quote = (await quoteResponse.json()) as { id: string };
+  const orderResponse = await app.request(
+    "/v1/orders",
+    json(
+      {
+        quoteId: quote.id,
+        address: { line1: "1 Buyer Road", town: "Durban", province: "KZN" },
+        customer: { email: "buyer@example.com", name: "Buyer" },
+        referrerCode: link.code,
+      },
+      buyer,
+    ),
+    env,
+  );
+  assert.equal(orderResponse.status, 201);
+  const order = (await orderResponse.json()) as { id: string; orderRef: string };
+  await fundOrder(env, buyer, order.orderRef);
+
+  for (const to of ["funds_received", "suppliers_ordered", "in_delivery", "delivered"]) {
+    const moved = await app.request(`/v1/orders/${order.id}/transition`, json({ to }, manager), env);
+    assert.equal(moved.status, 200, `transition to ${to}`);
+  }
+
+  const dashboard = await app.request("/v1/creators/me", { headers: { authorization: `Bearer ${creator}` } }, env);
+  assert.equal(dashboard.status, 200);
+  const body = (await dashboard.json()) as {
+    creator: { status: string };
+    earnings: { id: string; status: string; basisCents: number; rateBp: number; amountCents: number; orderRef: string }[];
+    totals: { pendingCents: number };
+  };
+  assert.equal(body.earnings.length, 1);
+  assert.equal(body.earnings[0]?.status, "pending");
+  assert.equal(body.earnings[0]?.rateBp, 50);
+  assert.equal(body.earnings[0]?.orderRef, order.orderRef);
+  assert.ok((body.earnings[0]?.basisCents ?? 0) > 0);
+  assert.equal(body.earnings[0]?.amountCents, Math.round(((body.earnings[0]?.basisCents ?? 0) * 50) / 10_000));
+  assert.equal(body.totals.pendingCents, body.earnings[0]?.amountCents);
+
+  const confirmed = await app.request(`/v1/admin/earnings/${body.earnings[0]?.id}/confirm`, json({}, manager), env);
+  assert.equal(confirmed.status, 200);
+  const after = (await (await app.request("/v1/creators/me", { headers: { authorization: `Bearer ${creator}` } }, env)).json()) as {
+    earnings: { status: string }[];
+    totals: { confirmedCents: number; pendingCents: number };
+  };
+  assert.equal(after.earnings[0]?.status, "confirmed");
+  assert.equal(after.totals.pendingCents, 0);
+  assert.ok(after.totals.confirmedCents > 0);
+});

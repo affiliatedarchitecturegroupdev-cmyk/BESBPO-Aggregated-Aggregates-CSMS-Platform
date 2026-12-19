@@ -1,0 +1,119 @@
+import { creatorApplicationSchema, creatorLinkWriteSchema, errorEnvelope, parse } from "@csms/shared";
+import { Hono } from "hono";
+import {
+  applyCreator,
+  CreatorError,
+  createCreatorLink,
+  creatorDashboard,
+  deactivateCreatorLink,
+  followCreator,
+  getCreatorByHandle,
+  listCreators,
+  trackCreatorClick,
+  unfollowCreator,
+} from "../creators.ts";
+import { upsertUser } from "../db.ts";
+import type { AppBindings } from "../env.ts";
+import { requireCustomer } from "../middleware/auth.ts";
+
+const failure = (
+  c: { json: (body: unknown, status: 400 | 403 | 404 | 409) => Response; get: (key: "requestId") => string },
+  error: unknown,
+): Response => {
+  if (error instanceof CreatorError) return c.json(errorEnvelope(error.code, error.message, c.get("requestId")), error.status);
+  throw error;
+};
+
+export const creators = new Hono<AppBindings>()
+  .get("/", async (c) => {
+    const claims = c.get("claims");
+    return c.json({ items: await listCreators(c.env.DB, claims?.role === "customer" ? claims.sub : undefined) });
+  })
+  .post("/apply", requireCustomer, async (c) => {
+    const parsed = parse(creatorApplicationSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to apply", c.get("requestId")), 401);
+    await upsertUser(c.env.DB, {
+      id: claims.sub,
+      ...(claims.email ? { email: claims.email } : {}),
+      ...(claims.name ? { name: claims.name } : {}),
+    });
+    try {
+      return c.json(await applyCreator(c.env.DB, claims.sub, parsed.value), 201);
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .get("/me", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      return c.json(await creatorDashboard(c.env.DB, claims.sub));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .get("/me/links", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      return c.json({ items: (await creatorDashboard(c.env.DB, claims.sub)).links });
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .post("/me/links", requireCustomer, async (c) => {
+    const parsed = parse(creatorLinkWriteSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      return c.json(await createCreatorLink(c.env.DB, claims.sub, parsed.value), 201);
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .delete("/me/links/:id", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      await deactivateCreatorLink(c.env.DB, claims.sub, c.req.param("id"));
+      return c.json({ ok: true });
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .post("/links/:code/click", async (c) => {
+    try {
+      return c.json(await trackCreatorClick(c.env.DB, c.req.param("code")));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .post("/:handle/follow", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to follow", c.get("requestId")), 401);
+    try {
+      return c.json(await followCreator(c.env.DB, claims.sub, c.req.param("handle")));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .delete("/:handle/follow", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      return c.json(await unfollowCreator(c.env.DB, claims.sub, c.req.param("handle")));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .get("/:handle", async (c) => {
+    const claims = c.get("claims");
+    try {
+      return c.json(await getCreatorByHandle(c.env.DB, c.req.param("handle"), claims?.role === "customer" ? claims.sub : undefined));
+    } catch (error) {
+      return failure(c, error);
+    }
+  });

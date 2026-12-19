@@ -51,6 +51,7 @@ if (Astro.request.method === "POST") {
         },
         customer: { email: details.email, name: details.name, mobile: details.mobile },
         deliveryMethod: details.deliveryMethod,
+        referrerCode: Astro.cookies.get("csms_ref")?.value,
       }),
     });
     createdOrderRef = order.orderRef;

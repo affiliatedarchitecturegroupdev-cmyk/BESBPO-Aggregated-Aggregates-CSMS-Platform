@@ -2,6 +2,7 @@ import { can, canMoveOrder, estimateUnwind, type OrderState } from "@csms/domain
 import { DEFAULT_CONFIG } from "@csms/fee-engine";
 import { errorEnvelope, orderCreateSchema, parse, transitionSchema, unwindInputSchema } from "@csms/shared";
 import { Hono } from "hono";
+import { createEarningForDeliveredOrder } from "../creators.ts";
 import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
@@ -380,6 +381,7 @@ export const orders = new Hono<AppBindings>()
     }
     const at = nowIso();
     await c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind(to, at, order.id).run();
+    if (to === "delivered") await createEarningForDeliveredOrder(c.env.DB, order.id);
     await audit(c.env.DB, {
       actorId: claims.sub,
       actorRole: claims.role,

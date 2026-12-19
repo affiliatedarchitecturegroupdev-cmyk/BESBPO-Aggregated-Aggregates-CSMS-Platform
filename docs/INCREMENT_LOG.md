@@ -19,6 +19,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 12 | 2026-12-19 | Console invoice import and line confirmation | CON-004 | 262 | 20,826 | +4 | +1,283 | 76 unit/integration + 66 E2E pass | Console reads an invoice PDF name or pasted lines, matches catalogue products, and checks the invoice total, charged-line matches, catalogue prices, duplicate finance, 30-day price lock and the R30 000 to R400 000 range. A person confirms the lines, chooses labour treatment and accepts any price difference; only then does one locked quote and quoted order exist. Migration 0007 adds the import record with a confirmed-invoice unique index. PDF text extraction is simulated in the prototype; the sample invoice and pasted lines work. |
 
+| 13 | 2026-12-19 | Creator profiles, referral links, follows and commission earnings | CRT-001 | 272 | 22,632 | +10 | +1,806 | 78 unit/integration + 66 E2E pass | Public creator profiles, application review, follows and `/c/{code}` referral links. A delivered referred order creates exactly one pending earning; commission uses materials plus labour only, never fees or interest, and a creator's own purchase earns nothing. Cash rates are 0.5% by default, 0.8% above R100k confirmed in a month and 1.2% above R500k; voucher mode is fixed at 0.8%. Creators see links, earnings and totals; the console activates or suspends profiles and confirms pending earnings. Migration 0008 adds profile fields, links, follows and showcases. |
+
 ## How to add a row
 
 1. Finish and verify the task.

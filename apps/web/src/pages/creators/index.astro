@@ -1,0 +1,74 @@
+---
+import type { Creator } from "@csms/shared";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+
+let creators: Creator[] = [];
+let error = "";
+try {
+  creators = (await api<{ items: Creator[] }>("/v1/creators", { token })).items;
+} catch {
+  error = "Creator profiles are unavailable right now.";
+}
+---
+
+<Base title="Creators — Aggregated Aggregates">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-4xl px-4 pb-10">
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl">Creators</h1>
+        <p class="small mt-2 max-w-2xl">
+          Builders, designers and suppliers who share project ideas. Follow a creator, open a shared link, and the
+          commission is earned on materials and services only — never on fees or interest.
+        </p>
+      </div>
+      <a href="/creators/apply" class="btn-cta">Become a creator</a>
+    </div>
+
+    {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      creators.length === 0 && !error && (
+        <p class="card mt-4 p-4 text-sm">
+          No public creator profiles yet. Applications are reviewed by a person before a profile appears here.
+        </p>
+      )
+    }
+
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+      {creators.map((creator) => (
+        <li class="card p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg">
+                <a href={`/creators/${creator.handle}`} class="underline">{creator.displayName}</a>
+              </h2>
+              <p class="mono text-sm text-slate">@{creator.handle}</p>
+            </div>
+            <span class="chip">{creator.mode === "cash" ? "Cash" : "Voucher"}</span>
+          </div>
+          {creator.bio && <p class="small mt-2">{creator.bio}</p>}
+          <p class="small mt-3">
+            {creator.followers} follower{creator.followers === 1 ? "" : "s"} · {(creator.rateBp / 100).toFixed(1)}% rate
+          </p>
+          <a href={`/creators/${creator.handle}`} class="btn-seam mt-3 w-full">View profile</a>
+        </li>
+      ))}
+    </ul>
+    <p class="small mt-6">Credit is subject to Nedbank assessment. Shared links are affiliate links.</p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

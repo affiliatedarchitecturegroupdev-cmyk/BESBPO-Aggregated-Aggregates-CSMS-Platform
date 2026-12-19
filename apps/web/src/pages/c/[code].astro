@@ -1,0 +1,20 @@
+---
+import { api } from "../../lib/api.ts";
+
+const code = Astro.params.code ?? "";
+try {
+  const result = await api<{ destinationPath: string }>(`/v1/creators/links/${encodeURIComponent(code)}/click`, {
+    method: "POST",
+  });
+  Astro.cookies.set("csms_ref", code, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: import.meta.env.PROD,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+  return Astro.redirect(result.destinationPath, 302);
+} catch {
+  return Astro.redirect("/creators", 302);
+}
+---
