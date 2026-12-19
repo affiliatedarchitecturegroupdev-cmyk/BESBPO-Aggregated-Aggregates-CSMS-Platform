@@ -17,7 +17,8 @@ const makeEnv = (overrides: Partial<Env> = {}): Env => ({
   ENVIRONMENT: "test",
   ...overrides,
 });
-const customerToken = () => signSession({ sub: "cust_1", role: "customer", email: "customer@example.com", name: "Test Customer" }, SECRET);
+const customerToken = () =>
+  signSession({ sub: "cust_1", role: "customer", email: "customer@example.com", name: "Test Customer", emailVerified: true }, SECRET);
 const staffToken = (role: "agent" | "manager" | "finance" | "mgmt" | "qs") =>
   signSession({ sub: `staff_${role}`, role, email: `${role}@example.com` }, SECRET);
 
@@ -178,6 +179,42 @@ test("template builder hides drafts, records validation role and keeps QS preced
   const retired = await app.request("/v1/admin/templates/roof/retire", { method: "POST", headers: auth(mgmt) }, env);
   assert.equal(retired.status, 200);
   assert.equal((await app.request("/v1/catalogue/templates/roof", {}, env)).status, 404);
+});
+
+test("email verification issues a single-use token and marks the user verified", async () => {
+  const env = makeEnv();
+  const start = await app.request("/v1/auth/email/start", json({ email: "new.customer@example.com" }), env);
+  assert.equal(start.status, 200);
+  const started = (await start.json()) as { ok: boolean; expiresAt: string; devToken?: string };
+  assert.equal(started.ok, true);
+  assert.ok(started.devToken);
+  assert.ok(started.expiresAt > new Date().toISOString());
+
+  const bad = await app.request("/v1/auth/email/verify", json({ token: "x".repeat(40) }), env);
+  assert.equal(bad.status, 400);
+
+  const verified = await app.request("/v1/auth/email/verify", json({ token: started.devToken }), env);
+  assert.equal(verified.status, 200);
+  assert.deepEqual(await verified.json(), { email: "new.customer@example.com", verified: true });
+  const user = await env.DB.prepare("SELECT email_verified_at FROM users WHERE email=?")
+    .bind("new.customer@example.com")
+    .first<{ email_verified_at: string | null }>();
+  assert.ok(user?.email_verified_at);
+
+  const replay = await app.request("/v1/auth/email/verify", json({ token: started.devToken }), env);
+  assert.equal(replay.status, 400);
+});
+
+test("creator applications need a verified email", async () => {
+  const env = makeEnv();
+  const unverified = await signSession({ sub: "cust_unverified", role: "customer", email: "unverified@example.com" }, SECRET);
+  const response = await app.request(
+    "/v1/creators/apply",
+    json({ handle: "unverified-creator", displayName: "Unverified", mode: "cash" }, unverified),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.equal(((await response.json()) as { error: { message: string } }).error.message, "verify your email before applying");
 });
 
 test("pricing uses the fee engine and rejects unknown products", async () => {

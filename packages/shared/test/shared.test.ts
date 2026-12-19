@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bearerToken, signSession, verifySession } from "../src/auth.ts";
+import { bearerToken, customerIdForEmail, signSession, verifySession } from "../src/auth.ts";
 import {
   ERROR_CODE_VALUES,
   ERROR_CODES,
@@ -43,6 +43,11 @@ test("session token round-trips and is bound to the secret", async () => {
   assert.deepEqual(await verifySession(token, "secret-two"), { ok: false, reason: "bad_signature" });
   assert.equal(bearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
   assert.equal(bearerToken("Basic x"), null);
+});
+
+test("customer ids are stable across sign-ins and normalised email case", async () => {
+  assert.equal(await customerIdForEmail("Person@Example.com"), await customerIdForEmail(" person@example.com "));
+  assert.notEqual(await customerIdForEmail("a@example.com"), await customerIdForEmail("b@example.com"));
 });
 
 test("expired session is rejected", async () => {

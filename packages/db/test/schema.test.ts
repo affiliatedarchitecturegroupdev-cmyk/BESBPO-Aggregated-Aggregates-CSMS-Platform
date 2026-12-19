@@ -18,6 +18,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0008_creators.sql"));
   db.exec(read("../migrations/0009_portal_links.sql"));
   db.exec(read("../migrations/0010_supplier_pages.sql"));
+  db.exec(read("../migrations/0011_email_verification.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;

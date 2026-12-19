@@ -1,4 +1,4 @@
-import { type SessionClaims, signSession, verifySession } from "@csms/shared/auth";
+import { customerIdForEmail, type SessionClaims, signSession, verifySession } from "@csms/shared/auth";
 import type { AstroCookies } from "astro";
 
 export const SESSION_COOKIE = "csms_session";
@@ -30,15 +30,18 @@ export function clearSession(cookies: AstroCookies): void {
   cookies.delete(SESSION_COOKIE, { path: "/" });
 }
 
-/** Sign in with only an email: Supabase Auth replaces this issuer before launch (decision D04). */
+/** Sign in with only an email. The stable id keeps the same user row on every sign-in. */
 export async function ensureCustomer(cookies: AstroCookies, email: string, name?: string): Promise<SessionClaims> {
   const existing = await readSession(cookies);
-  if (existing && existing.role === "customer") {
-    const updated: SessionClaims = { ...existing, email, ...(name ? { name } : {}) };
-    await writeSession(cookies, updated);
-    return updated;
-  }
-  const claims: SessionClaims = { sub: `cust_${crypto.randomUUID()}`, role: "customer", email, ...(name ? { name } : {}) };
+  const normalised = email.trim().toLowerCase();
+  const sameEmail = existing?.role === "customer" && existing.email?.toLowerCase() === normalised;
+  const claims: SessionClaims = {
+    sub: await customerIdForEmail(normalised),
+    role: "customer",
+    email: normalised,
+    emailVerified: sameEmail ? (existing.emailVerified ?? false) : false,
+    ...(name ? { name } : existing?.name ? { name: existing.name } : {}),
+  };
   await writeSession(cookies, claims);
   return claims;
 }

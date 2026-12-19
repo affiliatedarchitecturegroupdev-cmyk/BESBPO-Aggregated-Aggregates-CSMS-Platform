@@ -5,6 +5,7 @@ import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
 import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
+import { api } from "../../lib/api.ts";
 import { cartCount, readCart } from "../../lib/cart.ts";
 import { field } from "../../lib/http.ts";
 import { clearSession, ensureCustomer, readSession } from "../../lib/session.ts";
@@ -12,23 +13,42 @@ import { clearSession, ensureCustomer, readSession } from "../../lib/session.ts"
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
+let session = await readSession(Astro.cookies);
+let verifySent = false;
+let verifyLink = "";
+let verifyError = false;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  if (form.get("intent") === "logout") {
+  const intent = String(form.get("intent") ?? "signin");
+  if (intent === "logout") {
     clearSession(Astro.cookies);
     return Astro.redirect("/");
   }
-  const email = field(form, "email", 160).toLowerCase();
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    await ensureCustomer(Astro.cookies, email, field(form, "name", 80));
-    return Astro.redirect("/account");
+  if (intent === "verify" && session?.email) {
+    try {
+      const started = await api<{ ok: boolean; devToken?: string }>("/v1/auth/email/start", {
+        method: "POST",
+        body: JSON.stringify({ email: session.email }),
+      });
+      verifySent = true;
+      if (started.devToken) verifyLink = `/account/verify?token=${encodeURIComponent(started.devToken)}`;
+    } catch {
+      verifyError = true;
+    }
+  } else {
+    const email = field(form, "email", 160).toLowerCase();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      await ensureCustomer(Astro.cookies, email, field(form, "name", 80));
+      return Astro.redirect("/account");
+    }
+    return Astro.redirect("/account?error=email");
   }
-  return Astro.redirect("/account?error=email");
 }
 
-const session = await readSession(Astro.cookies);
+session = await readSession(Astro.cookies);
 const error = Astro.url.searchParams.get("error");
+const verified = Astro.url.searchParams.get("verified") === "1";
 ---
 <Base title={t(lang, "account.metaTitle")} noindex>
   <Header cartCount={count} />
@@ -42,7 +62,36 @@ const error = Astro.url.searchParams.get("error");
             <p class="font-display text-lg">{session.name ?? session.email}</p>
             <p class="mono text-slate">{session.email}</p>
             <p class="small mt-2">{t(lang, "account.role", { role: session.role })}</p>
+            <p class="mt-2 text-sm">
+              {session.emailVerified ? (
+                <span class="chip">Email verified</span>
+              ) : (
+                <span class="text-slate">Email not verified yet. Verify it before applying to be a creator.</span>
+              )}
+            </p>
           </section>
+          {!session.emailVerified && (
+            <section class="card mt-4 p-4">
+              <h2 class="font-display text-lg">Verify your email</h2>
+              <p class="small mt-1">
+                We store no password. A verification link confirms that you control this address. In production the
+                link arrives by email; in this prototype it is shown here so the flow can be tested.
+              </p>
+              {verified && <p class="mt-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Email verified.</p>}
+              {verifySent && (
+                <div class="mt-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">
+                  <p>Verification link created. It expires in 15 minutes.</p>
+                  {verifyLink && <a class="mt-1 inline-block underline" href={verifyLink}>Open the demo verification link</a>}
+                </div>
+              )}
+              {verifyError && <p class="mt-2 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Could not create a verification link. Try again.</p>}
+              <form method="post" class="mt-3">
+                <input type="hidden" name="intent" value="verify" />
+                <button type="submit" class="btn-seam w-full">Send verification link</button>
+              </form>
+            </section>
+          )}
+          {session.emailVerified && verified && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Email verified.</p>}
           <nav class="mt-4 grid gap-2">
             <a href="/account/orders" class="btn-seam w-full">{t(lang, "account.orders")}</a>
             <a href="/account/wishlist" class="btn-ghost w-full">{t(lang, "account.wishlist")}</a>
@@ -61,7 +110,8 @@ const error = Astro.url.searchParams.get("error");
           <p class="small">
             {t(lang, "account.intro")}
           </p>
-          {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "account.errorEmail")}</p>}
+          {error === "verify" && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">That verification link is invalid or expired. Sign in and request a new one.</p>}
+          {error === "email" && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "account.errorEmail")}</p>}
           <label class="label" for="email">{t(lang, "account.email")}</label>
           <input id="email" name="email" type="email" class="field" required autocomplete="email" />
           <label class="label" for="name">{t(lang, "account.name")}</label>

@@ -391,6 +391,29 @@ export const maintenancePlanSchema = z.object({
 });
 export type MaintenancePlan = z.infer<typeof maintenancePlanSchema>;
 
+export const authEmailStartSchema = z.object({
+  email: z.string().email().max(160),
+});
+export type AuthEmailStart = z.infer<typeof authEmailStartSchema>;
+
+export const authEmailStartResponseSchema = z.object({
+  ok: z.boolean(),
+  expiresAt: z.string(),
+  devToken: z.string().optional(),
+});
+export type AuthEmailStartResponse = z.infer<typeof authEmailStartResponseSchema>;
+
+export const authEmailVerifySchema = z.object({
+  token: z.string().min(20).max(200),
+});
+export type AuthEmailVerify = z.infer<typeof authEmailVerifySchema>;
+
+export const authEmailVerifyResponseSchema = z.object({
+  email: z.string().email(),
+  verified: z.boolean(),
+});
+export type AuthEmailVerifyResponse = z.infer<typeof authEmailVerifyResponseSchema>;
+
 export const invoiceImportLineInputSchema = z.object({
   description: z.string().max(200),
   quantity: z.number().int().min(1).max(100000),

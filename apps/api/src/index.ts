@@ -9,6 +9,7 @@ import { csrfGuard, rateLimit, requestBodyLimit, securityHeaders } from "./middl
 import { admin } from "./routes/admin.ts";
 import { adminCreators } from "./routes/admin-creators.ts";
 import { adminSuppliers } from "./routes/admin-suppliers.ts";
+import { auth } from "./routes/auth.ts";
 import { catalogue } from "./routes/catalogue.ts";
 import { creators } from "./routes/creators.ts";
 import { dev } from "./routes/dev.ts";
@@ -32,6 +33,7 @@ app.use("*", rateLimit);
 app.use("*", requestBodyLimit);
 app.use("*", attachSession);
 app.route("/health", health);
+app.route("/v1/auth", auth);
 app.route("/v1/catalogue", catalogue);
 app.route("/v1/creators", creators);
 app.route("/v1/quotes", quotes);

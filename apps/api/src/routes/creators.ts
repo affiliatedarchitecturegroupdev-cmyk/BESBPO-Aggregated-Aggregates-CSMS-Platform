@@ -34,6 +34,9 @@ export const creators = new Hono<AppBindings>()
     if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
     const claims = c.get("claims");
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to apply", c.get("requestId")), 401);
+    if (!claims.emailVerified) {
+      return c.json(errorEnvelope("forbidden", "verify your email before applying", c.get("requestId")), 403);
+    }
     await upsertUser(c.env.DB, {
       id: claims.sub,
       ...(claims.email ? { email: claims.email } : {}),
