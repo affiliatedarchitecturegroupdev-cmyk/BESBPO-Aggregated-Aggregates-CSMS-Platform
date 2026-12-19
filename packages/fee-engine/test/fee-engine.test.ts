@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyUplift, computeFees, DEFAULT_CONFIG, formatRand, indicativeInstalmentCents } from "../src/index.ts";
+import {
+  applyUplift,
+  computeFees,
+  creatorCommissionCents,
+  creatorRateBp,
+  DEFAULT_CONFIG,
+  formatRand,
+  indicativeInstalmentCents,
+} from "../src/index.ts";
 
 test("required example: R38 600 materials, no labour => R42 921.30 (orchestration truncated)", () => {
   const r = computeFees([{ materialCents: 3_860_000, labourInLoan: false }]);
@@ -59,4 +67,13 @@ test("golden vectors generated from the prototype engine match to the cent", () 
     assert.equal(r.totalCents, v.expected.totalCents);
     assert.equal(v.diffCents, 0, "prototype and engine must agree");
   }
+});
+
+test("creator commission uses materials and services only", () => {
+  assert.equal(creatorCommissionCents(10_000_000, 120), 120_000);
+  assert.equal(creatorCommissionCents(3_860_000, 50), 19_300);
+  assert.equal(creatorRateBp("voucher", 0), 80);
+  assert.equal(creatorRateBp("cash", 9_999_999), 50);
+  assert.equal(creatorRateBp("cash", 10_000_000), 80);
+  assert.equal(creatorRateBp("cash", 50_000_000), 120);
 });

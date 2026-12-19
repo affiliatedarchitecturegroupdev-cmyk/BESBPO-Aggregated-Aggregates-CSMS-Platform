@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.6.0
+  version: 0.7.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -565,6 +565,117 @@ components:
           maxItems: 200
           items: { $ref: "#/components/schemas/InvoiceImportLineInput" }
 
+    CreatorMode:
+      type: string
+      enum: [voucher, cash]
+    CreatorStatus:
+      type: string
+      enum: [pending, active, suspended]
+    EarningStatus:
+      type: string
+      enum: [pending, confirmed, paid]
+    CreatorLink:
+      type: object
+      required: [id, code, label, destinationPath, active, clicks]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        label: { type: string }
+        destinationPath: { type: string }
+        active: { type: boolean }
+        clicks: { type: integer }
+    CreatorShowcase:
+      type: object
+      required: [id, title, totalCents]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        totalCents: { $ref: "#/components/schemas/Cents" }
+    Creator:
+      type: object
+      required: [id, handle, displayName, mode, status, rateBp, followers, following, links, showcases]
+      properties:
+        id: { type: string }
+        handle: { type: string }
+        displayName: { type: string }
+        bio: { type: string }
+        mode: { $ref: "#/components/schemas/CreatorMode" }
+        status: { $ref: "#/components/schemas/CreatorStatus" }
+        rateBp: { type: integer }
+        followers: { type: integer }
+        following: { type: boolean }
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/CreatorLink" }
+        showcases:
+          type: array
+          items: { $ref: "#/components/schemas/CreatorShowcase" }
+    CreatorApplication:
+      type: object
+      required: [handle, displayName, mode]
+      properties:
+        handle: { type: string, minLength: 3, maxLength: 30, pattern: "^[a-z0-9-]+$" }
+        displayName: { type: string, minLength: 2, maxLength: 80 }
+        bio: { type: string, maxLength: 600 }
+        mode: { $ref: "#/components/schemas/CreatorMode" }
+    CreatorLinkWrite:
+      type: object
+      required: [label, destinationPath]
+      properties:
+        label: { type: string, minLength: 2, maxLength: 80 }
+        destinationPath: { type: string, minLength: 1, maxLength: 200 }
+    CreatorEarning:
+      type: object
+      required: [id, creatorId, orderRef, basisCents, rateBp, amountCents, status, createdAt]
+      properties:
+        id: { type: string }
+        creatorId: { type: string }
+        orderRef: { type: string }
+        basisCents: { $ref: "#/components/schemas/Cents" }
+        rateBp: { type: integer }
+        amountCents: { $ref: "#/components/schemas/Cents" }
+        status: { $ref: "#/components/schemas/EarningStatus" }
+        createdAt: { type: string }
+        confirmedAt: { type: string }
+        paidAt: { type: string }
+    CreatorDashboard:
+      type: object
+      required: [creator, links, earnings, totals]
+      properties:
+        creator: { $ref: "#/components/schemas/Creator" }
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/CreatorLink" }
+        earnings:
+          type: array
+          items: { $ref: "#/components/schemas/CreatorEarning" }
+        totals:
+          type: object
+          required: [pendingCents, confirmedCents, paidCents]
+          properties:
+            pendingCents: { $ref: "#/components/schemas/Cents" }
+            confirmedCents: { $ref: "#/components/schemas/Cents" }
+            paidCents: { $ref: "#/components/schemas/Cents" }
+    CreatorAdminRow:
+      type: object
+      required: [id, handle, displayName, mode, status, rateBp, followers, pendingCents, confirmedCents, paidCents]
+      properties:
+        id: { type: string }
+        handle: { type: string }
+        displayName: { type: string }
+        mode: { $ref: "#/components/schemas/CreatorMode" }
+        status: { $ref: "#/components/schemas/CreatorStatus" }
+        rateBp: { type: integer }
+        followers: { type: integer }
+        pendingCents: { $ref: "#/components/schemas/Cents" }
+        confirmedCents: { $ref: "#/components/schemas/Cents" }
+        paidCents: { $ref: "#/components/schemas/Cents" }
+    CreatorStatusWrite:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/CreatorStatus" }
 paths:
   /health:
     get:
@@ -1249,3 +1360,180 @@ paths:
                   state: { $ref: "#/components/schemas/OrderState" }
                   totalCents: { $ref: "#/components/schemas/Cents" }
         "409": { description: a check failed or the invoice was already confirmed }
+  /v1/creators:
+    get:
+      summary: Active creator profiles
+      responses:
+        "200":
+          description: creators
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Creator" }
+  /v1/creators/apply:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Apply for a creator profile; a person reviews it before it is public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorApplication" }
+      responses:
+        "201":
+          description: application created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Creator" }
+        "409": { description: handle already taken }
+  /v1/creators/me:
+    get:
+      security: [{ customerJwt: [] }]
+      summary: The signed-in creator's profile, links, earnings and totals
+      responses:
+        "200":
+          description: dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatorDashboard" }
+        "404": { description: not a creator }
+  /v1/creators/me/links:
+    get:
+      security: [{ customerJwt: [] }]
+      summary: The signed-in creator's referral links
+      responses:
+        "200":
+          description: links
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CreatorLink" }
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Create a referral link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorLinkWrite" }
+      responses:
+        "201":
+          description: link created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatorLink" }
+  /v1/creators/me/links/{id}:
+    delete:
+      security: [{ customerJwt: [] }]
+      summary: Deactivate one of the creator's links
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: deactivated }
+        "404": { description: not found }
+  /v1/creators/{handle}:
+    get:
+      summary: Public creator profile
+      parameters:
+        - { name: handle, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: creator
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Creator" }
+        "404": { description: not found }
+  /v1/creators/{handle}/follow:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Follow a creator
+      parameters:
+        - { name: handle, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: following }
+        "404": { description: not found }
+    delete:
+      security: [{ customerJwt: [] }]
+      summary: Unfollow a creator
+      parameters:
+        - { name: handle, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: not following }
+  /v1/creators/links/{code}/click:
+    post:
+      summary: Record a referral click and return the destination
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: destination
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  destinationPath: { type: string }
+        "404": { description: link not found or inactive }
+  /v1/admin/creators:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Creator review and earnings queue
+      responses:
+        "200":
+          description: creators
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CreatorAdminRow" }
+  /v1/admin/creators/{id}/status:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Activate or suspend a creator
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorStatusWrite" }
+      responses:
+        "200": { description: updated }
+        "404": { description: not found }
+  /v1/admin/earnings:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Earnings queue by status, default pending
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/EarningStatus" } }
+      responses:
+        "200":
+          description: earnings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CreatorEarning" }
+  /v1/admin/earnings/{id}/confirm:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Confirm a pending creator earning after delivery and the cancellation window
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: confirmed }
+        "409": { description: not pending }

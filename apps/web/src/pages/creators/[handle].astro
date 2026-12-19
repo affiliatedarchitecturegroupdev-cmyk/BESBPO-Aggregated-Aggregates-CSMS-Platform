@@ -1,0 +1,123 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import type { Creator } from "@csms/shared";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+const handle = Astro.params.handle ?? "";
+
+let creator: Creator | null = null;
+let error = "";
+try {
+  creator = await api<Creator>(`/v1/creators/${encodeURIComponent(handle)}`, { token });
+} catch {
+  error = "That creator profile was not found.";
+}
+
+if (Astro.request.method === "POST" && creator && token) {
+  const form = await Astro.request.formData();
+  const intent = String(form.get("intent") ?? "");
+  try {
+    await api(`/v1/creators/${encodeURIComponent(handle)}/follow`, {
+      method: intent === "unfollow" ? "DELETE" : "POST",
+      token,
+    });
+  } catch {
+    return Astro.redirect(`/creators/${handle}?error=1`);
+  }
+  return Astro.redirect(`/creators/${handle}`);
+}
+const errorParam = Astro.url.searchParams.get("error");
+---
+
+<Base title={creator ? `${creator.displayName} — Creators` : "Creator — Aggregated Aggregates"}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <a href="/creators" class="small mt-4 inline-block underline">All creators</a>
+    {error && <p class="card mt-4 p-4 text-sm" role="alert">{error}</p>}
+    {
+      creator && (
+        <>
+          <section class="card mt-4 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 class="font-display text-2xl">{creator.displayName}</h1>
+                <p class="mono text-sm text-slate">@{creator.handle}</p>
+              </div>
+              <span class="chip">{creator.mode === "cash" ? "Cash affiliate" : "Voucher creator"}</span>
+            </div>
+            {creator.bio && <p class="mt-3 text-sm">{creator.bio}</p>}
+            <p class="small mt-3">
+              {creator.followers} follower{creator.followers === 1 ? "" : "s"} · {(creator.rateBp / 100).toFixed(1)}% commission
+            </p>
+            {errorParam && <p class="mt-2 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Could not update your follow. Try again.</p>}
+            {
+              token ? (
+                <form method="post" class="mt-3">
+                  <input type="hidden" name="intent" value={creator.following ? "unfollow" : "follow"} />
+                  <button type="submit" class={creator.following ? "btn-ghost" : "btn-cta"}>
+                    {creator.following ? "Following" : "Follow"}
+                  </button>
+                </form>
+              ) : (
+                <a href={`/account?next=${encodeURIComponent(`/creators/${creator.handle}`)}`} class="btn-cta mt-3">
+                  Sign in to follow
+                </a>
+              )
+            }
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Shared links</h2>
+            {creator.links.length === 0 && <p class="small mt-2">No public links yet.</p>}
+            <ul class="mt-2 divide-y divide-line">
+              {creator.links.map((link) => (
+                <li class="flex items-center justify-between gap-3 py-3">
+                  <div>
+                    <b>{link.label}</b>
+                    <p class="small">{link.clicks} click{link.clicks === 1 ? "" : "s"}</p>
+                  </div>
+                  <a href={`/c/${link.code}`} class="btn-seam">Open</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {creator.showcases.length > 0 && (
+            <section class="card mt-4 p-4">
+              <h2 class="font-display text-lg">Shared projects</h2>
+              <ul class="mt-2 divide-y divide-line">
+                {creator.showcases.map((showcase) => (
+                  <li class="py-3">
+                    <div class="flex justify-between gap-3">
+                      <b>{showcase.title}</b>
+                      <span class="mono">{formatRand(showcase.totalCents)}</span>
+                    </div>
+                    {showcase.description && <p class="small mt-1">{showcase.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <p class="small mt-5">
+            Links on this profile are affiliate links. Commission is on materials and services only, never on fees or
+            interest. Credit is subject to Nedbank assessment.
+          </p>
+        </>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

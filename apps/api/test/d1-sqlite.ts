@@ -70,6 +70,7 @@ export function freshD1(): D1Database {
   db.exec(read("../../../packages/db/migrations/0005_wishlist_cash_invoice.sql"));
   db.exec(read("../../../packages/db/migrations/0006_services_projects.sql"));
   db.exec(read("../../../packages/db/migrations/0007_invoice_imports.sql"));
+  db.exec(read("../../../packages/db/migrations/0008_creators.sql"));
   db.exec(read("../../../packages/db/seed.sql"));
   db.exec(read("../../../packages/db/seed_reference.sql"));
   return new D1(db) as unknown as D1Database;

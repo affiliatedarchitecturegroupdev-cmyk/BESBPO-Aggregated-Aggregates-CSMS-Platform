@@ -1,0 +1,125 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import type { CreatorAdminRow, CreatorEarning } from "@csms/shared";
+import Console from "../layouts/Console.astro";
+import { ApiError, ApiOffline, api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const canModerate = ["manager", "mgmt"].includes(staff?.role ?? "");
+let creators: CreatorAdminRow[] = [];
+let earnings: CreatorEarning[] = [];
+let error = "";
+
+if (Astro.request.method === "POST" && canModerate) {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const id = field(form, "id", 100);
+  try {
+    if (intent === "activate" || intent === "suspend") {
+      await api(`/v1/admin/creators/${encodeURIComponent(id)}/status`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ status: intent === "activate" ? "active" : "suspended" }),
+      });
+    } else if (intent === "confirm") {
+      await api(`/v1/admin/earnings/${encodeURIComponent(id)}/confirm`, { method: "POST", token, body: "{}" });
+    }
+    return Astro.redirect("/creators?ok=1");
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : cause instanceof ApiOffline
+          ? describe(cause)
+          : "The action could not be completed.";
+  }
+}
+
+try {
+  creators = (await api<{ items: CreatorAdminRow[] }>("/v1/admin/creators", { token })).items;
+  earnings = (await api<{ items: CreatorEarning[] }>("/v1/admin/earnings?status=pending", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+const ok = Astro.url.searchParams.get("ok") === "1";
+---
+
+<Console title="Creators" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {ok && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Creator action saved.</p>}
+  {!canModerate && <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">Your role can view creators and earnings but not change them.</p>}
+
+  <section class="card overflow-x-auto p-4">
+    <h2 class="font-display text-lg">Creator profiles</h2>
+    <p class="small mt-1">Applications start pending. Activating a profile makes it public and lets the creator make links.</p>
+    <table class="table mt-3">
+      <thead><tr><th>Creator</th><th>Mode</th><th>Status</th><th>Rate</th><th>Followers</th><th>Pending</th><th>Confirmed</th><th>Paid</th><th></th></tr></thead>
+      <tbody>
+        {creators.map((creator) => (
+          <tr>
+            <td>
+              <b>{creator.displayName}</b>
+              <p class="small mono">@{creator.handle}</p>
+            </td>
+            <td>{creator.mode === "cash" ? "Cash (RAS)" : "Voucher (SVR)"}</td>
+            <td><span class="chip">{creator.status}</span></td>
+            <td>{(creator.rateBp / 100).toFixed(1)}%</td>
+            <td>{creator.followers}</td>
+            <td>{formatRand(creator.pendingCents)}</td>
+            <td>{formatRand(creator.confirmedCents)}</td>
+            <td>{formatRand(creator.paidCents)}</td>
+            <td>
+              {canModerate && creator.status !== "active" && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="activate" />
+                  <input type="hidden" name="id" value={creator.id} />
+                  <button type="submit" class="text-sm underline">Activate</button>
+                </form>
+              )}
+              {canModerate && creator.status === "active" && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="suspend" />
+                  <input type="hidden" name="id" value={creator.id} />
+                  <button type="submit" class="text-sm underline">Suspend</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+        {creators.length === 0 && <tr><td colspan="9" class="small">No creator applications yet.</td></tr>}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card overflow-x-auto p-4">
+    <h2 class="font-display text-lg">Pending earnings</h2>
+    <p class="small mt-1">Confirm only after delivery and the cancellation window. Commission is on materials and services only.</p>
+    <table class="table mt-3">
+      <thead><tr><th>Order</th><th>Basis</th><th>Rate</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {earnings.map((earning) => (
+          <tr>
+            <td class="mono">{earning.orderRef}</td>
+            <td>{formatRand(earning.basisCents)}</td>
+            <td>{(earning.rateBp / 100).toFixed(1)}%</td>
+            <td>{formatRand(earning.amountCents)}</td>
+            <td><span class="chip">{earning.status}</span></td>
+            <td>
+              {canModerate && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="confirm" />
+                  <input type="hidden" name="id" value={earning.id} />
+                  <button type="submit" class="text-sm underline">Confirm</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+        {earnings.length === 0 && <tr><td colspan="6" class="small">No pending earnings.</td></tr>}
+      </tbody>
+    </table>
+  </section>
+</Console>

@@ -465,3 +465,107 @@ export const invoiceImportConfirmRequestSchema = z.object({
   lines: z.array(invoiceImportLineInputSchema).max(200).optional(),
 });
 export type InvoiceImportConfirmRequest = z.infer<typeof invoiceImportConfirmRequestSchema>;
+
+export const CREATOR_MODE_VALUES = ["voucher", "cash"] as const;
+export type CreatorMode = (typeof CREATOR_MODE_VALUES)[number];
+export const creatorModeSchema = z.enum(CREATOR_MODE_VALUES);
+
+export const CREATOR_STATUS_VALUES = ["pending", "active", "suspended"] as const;
+export type CreatorStatus = (typeof CREATOR_STATUS_VALUES)[number];
+export const creatorStatusSchema = z.enum(CREATOR_STATUS_VALUES);
+
+export const EARNING_STATUS_VALUES = ["pending", "confirmed", "paid"] as const;
+export type EarningStatus = (typeof EARNING_STATUS_VALUES)[number];
+export const earningStatusSchema = z.enum(EARNING_STATUS_VALUES);
+
+export const creatorLinkSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  label: z.string(),
+  destinationPath: z.string(),
+  active: z.boolean(),
+  clicks: z.number().int(),
+});
+export type CreatorLink = z.infer<typeof creatorLinkSchema>;
+
+export const creatorShowcaseSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  totalCents: centsSchema,
+});
+export type CreatorShowcase = z.infer<typeof creatorShowcaseSchema>;
+
+export const creatorSchema = z.object({
+  id: z.string(),
+  handle: z.string(),
+  displayName: z.string(),
+  bio: z.string().optional(),
+  mode: creatorModeSchema,
+  status: creatorStatusSchema,
+  rateBp: z.number().int(),
+  followers: z.number().int(),
+  following: z.boolean(),
+  links: z.array(creatorLinkSchema),
+  showcases: z.array(creatorShowcaseSchema),
+});
+export type Creator = z.infer<typeof creatorSchema>;
+
+export const creatorApplicationSchema = z.object({
+  handle: z.string().min(3).max(30),
+  displayName: z.string().min(2).max(80),
+  bio: z.string().max(600).optional(),
+  mode: creatorModeSchema,
+});
+export type CreatorApplication = z.infer<typeof creatorApplicationSchema>;
+
+export const creatorLinkWriteSchema = z.object({
+  label: z.string().min(2).max(80),
+  destinationPath: z.string().min(1).max(200),
+});
+export type CreatorLinkWrite = z.infer<typeof creatorLinkWriteSchema>;
+
+export const creatorEarningSchema = z.object({
+  id: z.string(),
+  creatorId: z.string(),
+  orderRef: z.string(),
+  basisCents: centsSchema,
+  rateBp: z.number().int(),
+  amountCents: centsSchema,
+  status: earningStatusSchema,
+  createdAt: z.string(),
+  confirmedAt: z.string().optional(),
+  paidAt: z.string().optional(),
+});
+export type CreatorEarning = z.infer<typeof creatorEarningSchema>;
+
+export const creatorDashboardSchema = z.object({
+  creator: creatorSchema,
+  links: z.array(creatorLinkSchema),
+  earnings: z.array(creatorEarningSchema),
+  totals: z.object({
+    pendingCents: centsSchema,
+    confirmedCents: centsSchema,
+    paidCents: centsSchema,
+  }),
+});
+export type CreatorDashboard = z.infer<typeof creatorDashboardSchema>;
+
+export const creatorAdminRowSchema = z.object({
+  id: z.string(),
+  handle: z.string(),
+  displayName: z.string(),
+  mode: creatorModeSchema,
+  status: creatorStatusSchema,
+  rateBp: z.number().int(),
+  followers: z.number().int(),
+  pendingCents: centsSchema,
+  confirmedCents: centsSchema,
+  paidCents: centsSchema,
+});
+export type CreatorAdminRow = z.infer<typeof creatorAdminRowSchema>;
+
+export const creatorStatusWriteSchema = z.object({
+  status: creatorStatusSchema,
+});
+export type CreatorStatusWrite = z.infer<typeof creatorStatusWriteSchema>;
