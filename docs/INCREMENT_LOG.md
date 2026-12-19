@@ -34,6 +34,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 21 | 2026-12-19 | In-app notifications and WhatsApp outbox | NTF-002 | 304 | 27,195 | +6 | +611 | 100 unit/integration + 72 E2E pass | Per-user notifications with unread counts, mark-read and mark-all-read, surfaced at `/account/notifications` and linked from the account page. Order, credit, payment and creator events write notifications; order and cash-reminder events also queue WhatsApp. The Meta Cloud API adapter uses three templates in three languages, logs without credentials and stays blocked until `WHATSAPP_TEMPLATES_APPROVED=true`. Migration `0014_notifications.sql`. |
 
+| 22 | 2026-12-19 | Cookie consent and preferences | LEG-002 | 310 | 27,540 | +6 | +345 | 102 unit/integration + 73 E2E pass | Consent banner with essential-only and accept-all choices, plus `/legal/cookies` for per-purpose analytics and marketing switches. The choice lives in `csms_consent` for signed-out visitors and in `consent_events` and `users.marketing_consent` for signed-in customers. Nothing non-essential loads before consent. E2E presets consent so visual snapshots stay stable; a dedicated test clears it and exercises the banner. |
+
 ## How to add a row
 
 1. Finish and verify the task.

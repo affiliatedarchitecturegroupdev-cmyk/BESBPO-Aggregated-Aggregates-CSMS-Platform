@@ -18,6 +18,21 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     reducedMotion: "reduce",
+    storageState: {
+      cookies: [
+        {
+          name: "csms_consent",
+          value: encodeURIComponent(JSON.stringify({ analytics: false, marketing: false, version: 1, at: "2026-12-01T00:00:00.000Z" })),
+          domain: "127.0.0.1",
+          path: "/",
+          expires: -1,
+          httpOnly: true,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     { name: "customer", testMatch: /customer\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: web } },

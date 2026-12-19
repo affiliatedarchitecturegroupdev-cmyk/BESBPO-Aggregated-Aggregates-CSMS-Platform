@@ -1,0 +1,40 @@
+---
+import { getLang, t } from "../i18n/index.ts";
+import { readConsent } from "../lib/consent.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const consent = readConsent(Astro.cookies);
+const next = `${Astro.url.pathname}${Astro.url.search}`;
+---
+{
+  !consent && (
+    <section
+      aria-label={t(lang, "cookie.title")}
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-basalt/20 bg-basalt px-4 py-3 text-limestone shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
+    >
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+        <div class="min-w-[240px] flex-1">
+          <p class="font-display text-sm">{t(lang, "cookie.title")}</p>
+          <p class="mt-1 text-sm text-line">{t(lang, "cookie.body")}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <form method="post" action="/api/consent">
+            <input type="hidden" name="intent" value="all" />
+            <input type="hidden" name="next" value={next} />
+            <button type="submit" class="btn-cta min-h-[44px] text-sm">{t(lang, "cookie.acceptAll")}</button>
+          </form>
+          <form method="post" action="/api/consent">
+            <input type="hidden" name="intent" value="essential" />
+            <input type="hidden" name="next" value={next} />
+            <button type="submit" class="min-h-[44px] rounded-lg border border-limestone px-3 text-sm text-limestone">
+              {t(lang, "cookie.essential")}
+            </button>
+          </form>
+          <a href="/legal/cookies" class="inline-flex min-h-[44px] items-center px-2 text-sm underline">
+            {t(lang, "cookie.preferences")}
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}

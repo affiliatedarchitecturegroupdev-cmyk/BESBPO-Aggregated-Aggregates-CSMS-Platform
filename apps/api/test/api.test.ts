@@ -1598,3 +1598,24 @@ test("WhatsApp messages log without a token and block until Meta approves templa
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.error, "Meta template approval pending");
 });
+
+test("consent saves the marketing choice and keeps history", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const save = await app.request("/v1/consent", json({ analytics: true, marketing: true, source: "preferences" }, token), env);
+  assert.equal(save.status, 200);
+  const read = await app.request("/v1/consent", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(read.status, 200);
+  assert.deepEqual(
+    (({ analytics, marketing }) => ({ analytics, marketing }))((await read.json()) as { analytics: boolean; marketing: boolean }),
+    { analytics: true, marketing: true },
+  );
+  const user = await env.DB.prepare("SELECT marketing_consent FROM users WHERE id='cust_1'").first<{ marketing_consent: number }>();
+  assert.equal(user?.marketing_consent, 1);
+  const history = await env.DB.prepare("SELECT COUNT(*) AS n FROM consent_events WHERE user_id='cust_1'").first<{ n: number }>();
+  assert.equal(Number(history?.n), 1);
+
+  const invalid = await app.request("/v1/consent", json({ analytics: "yes", marketing: false }, token), env);
+  assert.equal(invalid.status, 400);
+  assert.equal((await app.request("/v1/consent", {}, env)).status, 401);
+});

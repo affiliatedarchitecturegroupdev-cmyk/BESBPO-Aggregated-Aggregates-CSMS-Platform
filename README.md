@@ -42,6 +42,8 @@ Transactional email goes through Resend when `RESEND_API_KEY` is set. Without a 
 
 In-app notifications live in `notifications` and are read at `/account/notifications`. WhatsApp uses the Meta Cloud API through `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`. Sending stays blocked until `WHATSAPP_TEMPLATES_APPROVED=true`, because Meta must approve each template first; without credentials the message is recorded in `whatsapp_outbox` as `logged`. The approved templates are `order_update`, `payment_reminder` and `creator_payout`.
 
+Cookie consent is recorded in the `csms_consent` cookie for signed-out visitors and in `consent_events` for signed-in customers. The banner offers essential-only and accept-all, and `/legal/cookies` lets a customer change analytics and marketing separately. No non-essential script loads before a choice is made.
+
 Creator bank account numbers are sealed with AES-GCM under `PAYOUT_SECRET` (falling back to `SESSION_SECRET` outside production). Only the last four digits and a hash are stored in clear text. Rotating the secret makes existing sealed account numbers unreadable, so treat it like the session secret.
 
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).
