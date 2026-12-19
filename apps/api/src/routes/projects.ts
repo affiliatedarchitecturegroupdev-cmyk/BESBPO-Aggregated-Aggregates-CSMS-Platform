@@ -27,7 +27,14 @@ export const projects = new Hono<AppBindings>()
           : await c.env.DB.prepare(
               "SELECT id, name, ref, phase, is_demo, updated_at FROM projects WHERE is_demo=1 ORDER BY updated_at DESC LIMIT 20",
             ).all<Record<string, unknown>>();
-    return c.json({ items: rows.results });
+    const items = rows.results;
+    if (!items.some((project) => project.is_demo)) {
+      const demo = await c.env.DB.prepare(
+        "SELECT id, name, ref, phase, is_demo, updated_at FROM projects WHERE is_demo=1 ORDER BY updated_at DESC LIMIT 1",
+      ).first<Record<string, unknown>>();
+      if (demo) items.push(demo);
+    }
+    return c.json({ items });
   })
   .get("/:id", async (c) => {
     const claims = c.get("claims");

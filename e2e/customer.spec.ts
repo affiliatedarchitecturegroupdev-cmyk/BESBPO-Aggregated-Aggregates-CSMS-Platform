@@ -208,11 +208,12 @@ test("small works posts a job, takes a bid and awards it", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await page.goto("/services/small-works");
   await expect(page.getByText("Replace geyser")).toBeVisible();
-  await page.getByLabel("Job", { exact: true }).fill("Repair boundary wall");
+  const jobTitle = `Repair boundary wall ${Date.now()}`;
+  await page.getByLabel("Job", { exact: true }).fill(jobTitle);
   await page.getByLabel("Town", { exact: true }).fill("Durban");
   await page.getByLabel("Budget (R)", { exact: true }).fill("8000");
   await page.getByRole("button", { name: "Post a job" }).click();
-  const job = page.locator("article", { has: page.getByRole("heading", { name: "Repair boundary wall" }) });
+  const job = page.locator("article", { has: page.getByRole("heading", { name: jobTitle }) });
   await expect(job).toBeVisible();
   await job.getByLabel("Installer name").fill("Wall Co");
   await job.getByLabel("Bid amount (R)").fill("7500");
