@@ -50,3 +50,29 @@ INSERT OR IGNORE INTO coverage_towns(id,town,province,lead_time,fulfilment) VALU
 INSERT OR IGNORE INTO coverage_towns(id,town,province,lead_time,fulfilment) VALUES('t007','Gqeberha','EC','5 to 12 working days','National courier partner');
 INSERT OR IGNORE INTO coverage_towns(id,town,province,lead_time,fulfilment) VALUES('t008','Bloemfontein','FS','5 to 12 working days','National courier partner');
 INSERT OR IGNORE INTO coverage_towns(id,town,province,lead_time,fulfilment) VALUES('t009','Polokwane','LP','6 to 14 working days','National courier partner');
+
+-- Give the sample catalogue an owner so official supplier pages have products.
+UPDATE products SET supplier_id='sup_bm_1' WHERE supplier_id IS NULL AND department IN ('bm','app','elec');
+UPDATE products SET supplier_id='sup_decor_1' WHERE supplier_id IS NULL AND department='decor';
+UPDATE products SET supplier_id='sup_energy_1' WHERE supplier_id IS NULL AND department='energy';
+
+-- Official supplier pages (SUP-004). Content is moderated; only published suppliers are public.
+UPDATE suppliers SET slug='sample-building-materials', public_name='Sample Building Materials', public_status='published',
+  tagline='Bulk building materials with site delivery',
+  description='A sample official supplier for the CSMS prototype. It supplies bricks, cement, timber and related building materials. Replace this content with the signed supplier profile before launch.',
+  website_url='https://aggregated.besbpo.co.za'
+WHERE id='sup_bm_1' AND slug IS NULL;
+UPDATE suppliers SET slug='sample-decor-supply', public_name='Sample Decor Supply', public_status='published',
+  tagline='Finishes, fittings and decor',
+  description='A sample official supplier for the CSMS prototype. It supplies tiles, sanitaryware and finishing materials. Replace this content with the signed supplier profile before launch.',
+  website_url='https://aggregated.besbpo.co.za'
+WHERE id='sup_decor_1' AND slug IS NULL;
+UPDATE suppliers SET slug='sample-energy-systems', public_name='Sample Energy Systems', public_status='draft',
+  tagline='Solar and backup power',
+  description='A sample supplier still onboarding. It is not public until the agreement and bank verification are complete.',
+  website_url='https://aggregated.besbpo.co.za'
+WHERE id='sup_energy_1' AND slug IS NULL;
+INSERT OR IGNORE INTO supplier_content(id,supplier_id,status,headline,body,submitted_by,reviewed_by,created_at,reviewed_at)
+VALUES('sc_bm_1','sup_bm_1','approved','Winter stock available','Bulk cement and bricks are in stock for December. Delivery slots are confirmed at checkout.','seed','manager','2026-12-01T08:00:00Z','2026-12-01T09:00:00Z');
+INSERT OR IGNORE INTO supplier_content(id,supplier_id,status,headline,body,submitted_by,reviewed_by,created_at,reviewed_at)
+VALUES('sc_decor_1','sup_decor_1','approved','Tile range expanded','The decor range now includes large-format tiles. Ask the sales desk for a sample.','seed','manager','2026-12-01T08:00:00Z','2026-12-01T09:00:00Z');

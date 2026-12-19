@@ -48,7 +48,7 @@ ORD-004,in_progress,,,,,,Delivery method and coverage table; partner selection p
 SUP-001,in_progress,,,,,,Seeded sample suppliers; onboarding flow pending
 SUP-002,in_progress,,,,,,Supplier orders recorded in console; email channel pending
 SUP-003,done,,2026-12-18,,,,Prepare and approve payments with two-person rule
-SUP-004,todo,,,,,,Official supplier pages pending
+SUP-004,done,2026-12-19,2026-12-19,,285,24395,"Public /suppliers index and /suppliers/[slug] pages for active, published suppliers. Migration 0010 adds profile fields and supplier_content. Only approved content appears; console /suppliers page submits content, managers/mgmt approve or reject, and publication requires an active supplier with a slug. Sample products are assigned to suppliers. API tests cover public filtering, moderation, role denial, publication guard and unpublish; E2E and axe cover the customer page and console queue."
 CON-001,done,,2026-12-18,,,,Console shell with staff session and nav
 CON-002,done,,2026-12-18,,,,Applications queue
 CON-003,done,,2026-12-18,,,,Funds received restricted to manager and management

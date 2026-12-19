@@ -120,3 +120,28 @@ test("manager imports an invoice and confirms the lines into a quoted applicatio
   await expect(page.getByText("Clay stock brick").first()).toBeVisible();
   await expect(page.getByText("quoted").first()).toBeVisible();
 });
+
+test("supplier content is submitted and then moderated", async ({ page }) => {
+  const headline = `Delivery update ${Date.now()}`;
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("agent@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("agent");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/suppliers");
+  await page.getByLabel("Supplier").selectOption("sup_bm_1");
+  await page.getByLabel("Headline").fill(headline);
+  await page.getByLabel("Body").fill("Orders placed before 11:00 are delivered on the next working day.");
+  await page.getByRole("button", { name: "Submit for moderation" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Supplier action saved" })).toBeVisible();
+
+  await page.goto("/logout");
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/suppliers");
+  const row = page.locator("tr", { hasText: headline });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Supplier action saved" })).toBeVisible();
+});

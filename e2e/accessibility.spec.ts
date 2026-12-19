@@ -136,3 +136,9 @@ test("an uploaded product image loads through the API with the storefront CSP", 
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
+
+test("official supplier page has no serious axe violations", async ({ page }) => {
+  await page.goto("/suppliers/sample-building-materials");
+  await expect(page.getByRole("heading", { name: "Sample Building Materials", exact: true })).toBeVisible();
+  await audit(page);
+});

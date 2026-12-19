@@ -1,0 +1,77 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { assetUrl } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { listSuppliers } from "../../lib/catalogue.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const suppliers = await listSuppliers();
+---
+
+<Base
+  title="Official suppliers — Aggregated Aggregates"
+  description="The official suppliers behind the CSMS catalogue. Every profile is reviewed before it is published."
+  noindex
+>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-4xl px-4 pb-10">
+    <div class="mt-5">
+      <h1 class="font-display text-2xl">Official suppliers</h1>
+      <p class="small mt-2 max-w-2xl">
+        These are the suppliers behind the catalogue. AA orders from them, pays them within 24 hours of funds received and
+        owns the delivery promise. A supplier profile appears here only after the agreement and content review.
+      </p>
+    </div>
+
+    {
+      suppliers.length === 0 ? (
+        <p class="card mt-4 p-4 text-sm">
+          No published supplier profiles yet. Profiles are reviewed by a person before they appear here.
+        </p>
+      ) : (
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+          {suppliers.map((supplier) => (
+            <li class="card overflow-hidden">
+              {assetUrl(supplier.logoKey) ? (
+                <img
+                  src={assetUrl(supplier.logoKey) ?? ""}
+                  alt=""
+                  width="640"
+                  height="220"
+                  loading="lazy"
+                  class="h-[110px] w-full object-cover"
+                />
+              ) : (
+                <div class="flex h-[110px] items-center justify-center bg-basalt font-display text-3xl text-limestone">
+                  {supplier.name.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div class="p-4">
+                <h2 class="font-display text-lg">
+                  <a href={`/suppliers/${supplier.slug}`} class="underline">{supplier.name}</a>
+                </h2>
+                {supplier.tagline && <p class="small mt-1">{supplier.tagline}</p>}
+                <p class="mono mt-3 text-xs uppercase tracking-wide text-slate">
+                  {supplier.productCount} active product{supplier.productCount === 1 ? "" : "s"}
+                </p>
+                <a href={`/suppliers/${supplier.slug}`} class="btn-seam mt-3 w-full">View supplier</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    <p class="small mt-6">
+      Supplier content is moderated. AA does not publish supplier bank details, identity documents or direct order contacts.
+    </p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

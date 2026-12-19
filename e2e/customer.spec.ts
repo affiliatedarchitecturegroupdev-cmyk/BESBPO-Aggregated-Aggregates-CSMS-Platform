@@ -223,3 +223,19 @@ test("small works posts a job, takes a bid and awards it", async ({ page }) => {
   await job.getByRole("button", { name: "Award this bid" }).click();
   await expect(job.getByText("Awarded").first()).toBeVisible();
 });
+
+test("official supplier pages show approved content and products", async ({ page }) => {
+  await page.goto("/suppliers");
+  await expect(page.getByRole("heading", { name: "Official suppliers" })).toBeVisible();
+  await page.getByRole("link", { name: "Sample Building Materials" }).first().click();
+  await expect(page.getByRole("heading", { name: "Sample Building Materials", exact: true })).toBeVisible();
+  await expect(page.getByText("Supplier update")).toBeVisible();
+  await expect(page.locator("section", { hasText: "Supplier update" }).locator("h2")).toBeVisible();
+  await expect(
+    page
+      .locator("article")
+      .filter({ has: page.getByRole("heading", { name: /IBR roof sheet/ }) })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText(/AA owns the order and the delivery promise/)).toBeVisible();
+});

@@ -12,6 +12,12 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0002_specs_coverage_delivery.sql"));
   db.exec(read("../migrations/0003_jobs.sql"));
   db.exec(read("../migrations/0004_merchandising.sql"));
+  db.exec(read("../migrations/0005_wishlist_cash_invoice.sql"));
+  db.exec(read("../migrations/0006_services_projects.sql"));
+  db.exec(read("../migrations/0007_invoice_imports.sql"));
+  db.exec(read("../migrations/0008_creators.sql"));
+  db.exec(read("../migrations/0009_portal_links.sql"));
+  db.exec(read("../migrations/0010_supplier_pages.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;

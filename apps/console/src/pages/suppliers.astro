@@ -1,0 +1,172 @@
+---
+import type { SupplierAdmin, SupplierContent } from "@csms/shared";
+import Console from "../layouts/Console.astro";
+import { ApiError, ApiOffline, api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const canModerate = ["manager", "mgmt"].includes(staff?.role ?? "");
+let suppliers: SupplierAdmin[] = [];
+let pending: SupplierContent[] = [];
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const id = field(form, "id", 100);
+  try {
+    if (intent === "submit") {
+      await api(`/v1/admin/suppliers/${encodeURIComponent(id)}/content`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ headline: field(form, "headline", 120), body: field(form, "body", 2000) }),
+      });
+    } else if (canModerate && (intent === "approve" || intent === "reject")) {
+      await api(`/v1/admin/supplier-content/${encodeURIComponent(id)}/review`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ decision: intent, note: field(form, "note", 500) || undefined }),
+      });
+    } else if (canModerate && (intent === "publish" || intent === "unpublish")) {
+      await api(`/v1/admin/suppliers/${encodeURIComponent(id)}/publication`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ status: intent === "publish" ? "published" : "draft" }),
+      });
+    }
+    return Astro.redirect("/suppliers?ok=1");
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : cause instanceof ApiOffline
+          ? describe(cause)
+          : "The supplier action could not be completed.";
+  }
+}
+
+try {
+  suppliers = (await api<{ items: SupplierAdmin[] }>("/v1/admin/suppliers", { token })).items;
+  pending = (await api<{ items: SupplierContent[] }>("/v1/admin/supplier-content?status=pending", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+const ok = Astro.url.searchParams.get("ok") === "1";
+---
+
+<Console title="Official suppliers" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {ok && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Supplier action saved.</p>}
+  {!canModerate && (
+    <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">
+      You can submit supplier content. A manager or management must approve it and publish the page.
+    </p>
+  )}
+
+  <section class="card overflow-x-auto p-4">
+    <h2 class="font-display text-lg">Official supplier pages</h2>
+    <p class="small mt-1">
+      A page is public only when the supplier is active, has a slug and the profile is published. Content is moderated
+      before it appears.
+    </p>
+    <table class="table mt-3">
+      <thead><tr><th>Supplier</th><th>Slug</th><th>Products</th><th>Page</th><th>Pending content</th><th></th></tr></thead>
+      <tbody>
+        {suppliers.map((supplier) => (
+          <tr>
+            <td>
+              <b>{supplier.publicName ?? supplier.legalName}</b>
+              <p class="small mono">{supplier.legalName}</p>
+            </td>
+            <td class="mono">{supplier.slug ?? "—"}</td>
+            <td>{supplier.productCount}</td>
+            <td><span class="chip">{supplier.publicStatus}</span></td>
+            <td>{supplier.pendingContent}</td>
+            <td>
+              {canModerate && supplier.publicStatus === "published" && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="unpublish" />
+                  <input type="hidden" name="id" value={supplier.id} />
+                  <button type="submit" class="text-sm underline">Unpublish</button>
+                </form>
+              )}
+              {canModerate && supplier.publicStatus !== "published" && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="publish" />
+                  <input type="hidden" name="id" value={supplier.id} />
+                  <button type="submit" class="text-sm underline">Publish</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+        {suppliers.length === 0 && <tr><td colspan="6" class="small">No suppliers yet.</td></tr>}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card p-4">
+    <h2 class="font-display text-lg">Submit supplier content</h2>
+    <p class="small mt-1">Write the update, then a different manager or management approves it.</p>
+    <form method="post" class="mt-3 grid gap-3">
+      <input type="hidden" name="intent" value="submit" />
+      <label class="grid gap-1 text-sm">
+        Supplier
+        <select name="id" required class="field">
+          {suppliers.map((supplier) => <option value={supplier.id}>{supplier.legalName}</option>)}
+        </select>
+      </label>
+      <label class="grid gap-1 text-sm">
+        Headline
+        <input name="headline" required minlength="3" maxlength="120" class="field" />
+      </label>
+      <label class="grid gap-1 text-sm">
+        Body
+        <textarea name="body" required minlength="10" maxlength="2000" rows="4" class="field"></textarea>
+      </label>
+      <button type="submit" class="btn-primary w-fit">Submit for moderation</button>
+    </form>
+  </section>
+
+  <section class="card overflow-x-auto p-4">
+    <h2 class="font-display text-lg">Moderation queue</h2>
+    <p class="small mt-1">Approved content appears on the public supplier page. Rejected content stays in the audit trail.</p>
+    <table class="table mt-3">
+      <thead><tr><th>Supplier</th><th>Content</th><th>Submitted</th><th></th></tr></thead>
+      <tbody>
+        {pending.map((item) => (
+          <tr>
+            <td>{item.supplierName ?? item.supplierId}</td>
+            <td>
+              <b>{item.headline}</b>
+              <p class="small mt-1 whitespace-pre-wrap">{item.body}</p>
+            </td>
+            <td class="mono">{item.createdAt.slice(0, 10)}</td>
+            <td>
+              {canModerate ? (
+                <div class="grid gap-2">
+                  <form method="post" class="grid gap-2">
+                    <input type="hidden" name="intent" value="approve" />
+                    <input type="hidden" name="id" value={item.id} />
+                    <input name="note" maxlength="500" placeholder="Review note (optional)" class="field" />
+                    <button type="submit" class="btn-primary">Approve</button>
+                  </form>
+                  <form method="post">
+                    <input type="hidden" name="intent" value="reject" />
+                    <input type="hidden" name="id" value={item.id} />
+                    <button type="submit" class="text-sm underline">Reject</button>
+                  </form>
+                </div>
+              ) : (
+                <span class="small">Awaiting a manager</span>
+              )}
+            </td>
+          </tr>
+        ))}
+        {pending.length === 0 && <tr><td colspan="4" class="small">No content waiting for review.</td></tr>}
+      </tbody>
+    </table>
+  </section>
+</Console>
