@@ -50,6 +50,7 @@ Typecheck and tests pass; new behaviour has tests; screens match `design/wirefra
 - `apps/console` is a working staff console: login, dashboard, applications, invoice import, orders, payments, projects, creators and earnings, invoices, reports, settings and audit. The invoice reader proposes catalogue-matched lines; a person confirms them before a quoted application is created. PDF text extraction is simulated in the prototype (the sample invoice and pasted lines work); real extraction remains a production follow-up.
 - Lender is the mock behind `LenderPort`. `LND-003` (Nedbank sandbox) is blocked on the bank contract and must stay fail-closed. `LND-004` adds the optional portal-link adapter (`LENDER=portal`, `NEDBANK_PORTAL_BASE_URL`, `PUBLIC_WEB_URL`); it returns a hosted application URL and stores it on the loan, but the query contract and status polling still need Nedbank confirmation.
 - Tracking: `docs/specs/backlog-status.csv`, `docs/PROGRESS.md`, `docs/DEVELOPMENT_METRICS.md`, `docs/INCREMENT_LOG.md`, `.metrics/`.
+- Operations: `docs/runbooks/` holds the launch runbooks for lender outage, missed funds, supplier failure and data requests. Keep them current when a guard, endpoint or escalation path changes.
 
 ## Local commands and gotchas
 
