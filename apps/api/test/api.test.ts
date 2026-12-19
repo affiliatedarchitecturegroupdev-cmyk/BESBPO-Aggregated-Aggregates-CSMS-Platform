@@ -183,23 +183,53 @@ test("template builder hides drafts, records validation role and keeps QS preced
 
 test("email verification issues a single-use token and marks the user verified", async () => {
   const env = makeEnv();
-  const start = await app.request("/v1/auth/email/start", json({ email: "new.customer@example.com" }), env);
+  const start = await app.request(
+    "/v1/auth/email/start",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "accept-language": "zu-ZA,en;q=0.8" },
+      body: JSON.stringify({ email: "new.customer@example.com" }),
+    },
+    env,
+  );
   assert.equal(start.status, 200);
   const started = (await start.json()) as { ok: boolean; expiresAt: string; devToken?: string };
   assert.equal(started.ok, true);
   assert.ok(started.devToken);
   assert.ok(started.expiresAt > new Date().toISOString());
+  const verificationEmail = await env.DB.prepare(
+    "SELECT template, locale, status, html FROM email_outbox WHERE to_email=? ORDER BY created_at",
+  )
+    .bind("new.customer@example.com")
+    .first<{ template: string; locale: string; status: string; html: string }>();
+  assert.equal(verificationEmail?.template, "verify_email");
+  assert.equal(verificationEmail?.locale, "zu");
+  assert.equal(verificationEmail?.status, "logged");
+  assert.ok(verificationEmail?.html.includes("Qinisekisa"));
 
   const bad = await app.request("/v1/auth/email/verify", json({ token: "x".repeat(40) }), env);
   assert.equal(bad.status, 400);
 
-  const verified = await app.request("/v1/auth/email/verify", json({ token: started.devToken }), env);
+  const verified = await app.request(
+    "/v1/auth/email/verify",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "accept-language": "zu-ZA" },
+      body: JSON.stringify({ token: started.devToken }),
+    },
+    env,
+  );
   assert.equal(verified.status, 200);
   assert.deepEqual(await verified.json(), { email: "new.customer@example.com", verified: true });
   const user = await env.DB.prepare("SELECT email_verified_at FROM users WHERE email=?")
     .bind("new.customer@example.com")
     .first<{ email_verified_at: string | null }>();
   assert.ok(user?.email_verified_at);
+  const welcome = await env.DB.prepare("SELECT template, locale FROM email_outbox WHERE to_email=? AND template='welcome'")
+    .bind("new.customer@example.com")
+    .first<{ template: string; locale: string }>();
+  assert.equal(welcome?.template, "welcome");
+  assert.equal(welcome?.locale, "zu");
 
   const replay = await app.request("/v1/auth/email/verify", json({ token: started.devToken }), env);
   assert.equal(replay.status, 400);

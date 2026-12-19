@@ -30,6 +30,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 19 | 2026-12-19 | Creator statements, sealed bank details and two-person EFT payouts | CRT-002 | 294 | 25,880 | +4 | +1,055 | 91 unit/integration + 71 E2E pass | Adds monthly statements with the 21-working-day due date, AES-GCM sealed bank accounts with last4 only in clear text, a seven-day cooling-off and finance verification, and a prepared/approved/paid payout flow. Database triggers enforce two people and one payout per earning; self-purchase stays blocked. Finance prepares, a manager or management approves, finance records the EFT. Creator dashboard and console payouts UI included. |
 
+| 20 | 2026-12-19 | Transactional email templates and Resend outbox | NTF-001 | 298 | 26,584 | +4 | +704 | 95 unit/integration + 71 E2E pass | 16 templates render in English, isiZulu and Afrikaans from `Accept-Language`, with escaped HTML and plain text. A Resend adapter sends when `RESEND_API_KEY` is set; without a key the message is stored in `email_outbox` as `logged`. Hooks cover verification, welcome, quote, order lifecycle, cash reminder, creator lifecycle and supplier content review. Migration `0013_email_outbox.sql`; shared render tests cover all 48 combinations. |
+
 ## How to add a row
 
 1. Finish and verify the task.

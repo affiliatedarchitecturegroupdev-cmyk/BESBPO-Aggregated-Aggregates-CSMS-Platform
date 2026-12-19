@@ -1,7 +1,9 @@
 import { PRICE_LOCK_DAYS } from "@csms/domain";
 import { errorEnvelope, parse, priceRequestSchema, quoteCreateSchema } from "@csms/shared";
+import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { newId, nowIso, upsertUser } from "../db.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { priceLines } from "../pricing.ts";
 
@@ -84,6 +86,19 @@ export const quotes = new Hono<AppBindings>()
       ),
     ];
     await c.env.DB.batch(statements);
+    if (claims?.email) {
+      await queueEmail(c.env, {
+        to: claims.email,
+        template: "quote_ready",
+        locale: localeFromLanguage(c.req.header("accept-language")),
+        data: {
+          name: claims.name ?? claims.email.split("@")[0],
+          quoteRef: id.slice(-8).toUpperCase(),
+          totalCents: b.totalCents,
+          url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/checkout?quote=${id}`,
+        },
+      }).catch(() => undefined);
+    }
     return c.json(
       {
         id,
