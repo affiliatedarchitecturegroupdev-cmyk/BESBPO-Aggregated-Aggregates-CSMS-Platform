@@ -15,7 +15,7 @@ CAT-005,done,,2026-12-18,,,,"merchandising_rails data table + engine for best se
 WEB-001,done,,2026-12-18,,,,"Feed shell, header, bottom nav, cart strip"
 WEB-002,done,,2026-12-18,,,,Product card with indicative monthly estimate
 WEB-003,done,,2026-12-18,,,,Specs sheet with spec rows and add form
-WEB-004,in_progress,,,,,,"Home renders data-driven best/new/budget/recent rails plus project bundles; other-ways-to-shop composition pending"
+WEB-004,done,,2026-12-18,,,,"Home renders project, monthly-budget, best-seller, new-arrival, recently-viewed and other-ways-to-shop rails; four safe external links"
 WEB-005,done,,2026-12-18,,,,Ecosystem footer with five platforms
 WEB-006,in_progress,,,,,,Chat bubble opens a static panel; WhatsApp assistant pending
 WEB-007,done,,2026-12-18,,,,Coverage checker with nine towns

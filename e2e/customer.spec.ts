@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("home shows other ways to shop with safe external links", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Other ways to shop with us" });
+  await expect(section).toBeVisible();
+  await expect(section.getByText("Cash on Delivery")).toBeVisible();
+  await expect(section.getByText("Escrow payments")).toBeVisible();
+  await expect(section.getByText("Direct Desk")).toBeVisible();
+  await expect(section.getByText("Core storefront")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Visit ↗" })).toHaveCount(4);
+
+  const links = await section.locator("a").evaluateAll((anchors) =>
+    anchors.map((anchor) => ({
+      href: anchor.getAttribute("href"),
+      target: anchor.getAttribute("target"),
+      rel: anchor.getAttribute("rel")?.split(/\s+/) ?? [],
+    })),
+  );
+  expect(links.map((link) => link.href)).toEqual([
+    "https://cod.aggregated.besbpo.co.za",
+    "https://escrow.aggregated.besbpo.co.za",
+    "https://direct.aggregated.besbpo.co.za",
+    "https://aaggregates.store",
+  ]);
+  expect(links.filter((link) => link.target !== "_blank" || !link.rel.includes("noopener"))).toEqual([]);
+});
+
 test("customer finances a roofing bundle through to an order", async ({ page }) => {
   const email = `e2e+${Date.now()}@example.com`;
 
