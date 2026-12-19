@@ -1,4 +1,4 @@
-import { creatorApplicationSchema, creatorLinkWriteSchema, errorEnvelope, parse } from "@csms/shared";
+import { creatorApplicationSchema, creatorBankAccountWriteSchema, creatorLinkWriteSchema, errorEnvelope, parse } from "@csms/shared";
 import { Hono } from "hono";
 import {
   applyCreator,
@@ -15,6 +15,7 @@ import {
 import { upsertUser } from "../db.ts";
 import type { AppBindings } from "../env.ts";
 import { requireCustomer } from "../middleware/auth.ts";
+import { creatorStatements, saveBankAccount } from "../payouts.ts";
 
 const failure = (
   c: { json: (body: unknown, status: 400 | 403 | 404 | 409) => Response; get: (key: "requestId") => string },
@@ -53,6 +54,28 @@ export const creators = new Hono<AppBindings>()
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
     try {
       return c.json(await creatorDashboard(c.env.DB, claims.sub));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .get("/me/statements", requireCustomer, async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    try {
+      return c.json(await creatorStatements(c.env.DB, claims.sub));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .put("/me/bank-account", requireCustomer, async (c) => {
+    const parsed = parse(creatorBankAccountWriteSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    const secret = c.env.PAYOUT_SECRET ?? c.env.SESSION_SECRET ?? (c.env.ENVIRONMENT === "production" ? "" : "dev-only-change-me");
+    if (!secret) return c.json(errorEnvelope("internal_error", "payout encryption is not configured", c.get("requestId")), 400);
+    try {
+      return c.json(await saveBankAccount(c.env.DB, claims.sub, parsed.value, secret));
     } catch (error) {
       return failure(c, error);
     }

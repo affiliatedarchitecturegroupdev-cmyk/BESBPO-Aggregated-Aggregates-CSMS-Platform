@@ -28,6 +28,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 18 | 2026-12-19 | Server-verified TOTP 2FA for the staff console | AUTH-002 | 290 | 24,825 | +2 | +124 | 88 unit/integration + 71 E2E pass | Adds RFC 6238 TOTP over WebCrypto. Staff sessions now carry `amr: [pwd, totp]`; the console middleware and every staff API route reject a staff session without the `totp` method. The login page verifies the six-digit code on the server and prefills a demo code only outside production. Tests cover the RFC vectors, one step of clock drift, a wrong code in the browser and a staff API token without 2FA. Per-person enrolment and Cloudflare Access remain AUTH-003. |
 
+| 19 | 2026-12-19 | Creator statements, sealed bank details and two-person EFT payouts | CRT-002 | 294 | 25,880 | +4 | +1,055 | 91 unit/integration + 71 E2E pass | Adds monthly statements with the 21-working-day due date, AES-GCM sealed bank accounts with last4 only in clear text, a seven-day cooling-off and finance verification, and a prepared/approved/paid payout flow. Database triggers enforce two people and one payout per earning; self-purchase stays blocked. Finance prepares, a manager or management approves, finance records the EFT. Creator dashboard and console payouts UI included. |
+
 ## How to add a row
 
 1. Finish and verify the task.

@@ -57,7 +57,7 @@ CON-005,in_progress,,,,,,Templates and suppliers read-only views
 CON-006,done,,2026-12-18,,,,"Reports from order, loan and payment tables"
 CON-007,done,,2026-12-18,,,,Settings list and management-only update
 CRT-001,done,2026-12-19,2026-12-19,12,272,22632,"Creator profiles, referral links, follows, one pending reward per delivered order, pending/confirmed/paid statuses and volume-tiered cash rates. Commission uses materials and labour only; self-purchase is blocked. Public profile, apply and dashboard pages plus a console review queue."
-CRT-002,todo,,,,,,Statements and payouts pending
+CRT-002,done,2026-12-19,2026-12-19,,294,25880,"Monthly statements show confirmed, paid and awaiting amounts with the 21-working-day EFT due date. Creators save bank details sealed with AES-GCM; only last4 and a hash stay clear, and any change clears verification and starts a seven-day cooling-off. Finance verifies after cooling-off, prepares a payout from confirmed earnings, a manager or management approves, then finance records the EFT. Database triggers enforce two people and one payout per earning. Self-purchase through the creator own link remains blocked. API, database and Playwright suites pass."
 NTF-001,todo,,,,,,Resend templates pending
 NTF-002,todo,,,,,,WhatsApp Business approval pending
 LEG-001,in_progress,,,,,,Four draft legal pages of fifteen; attorney review required

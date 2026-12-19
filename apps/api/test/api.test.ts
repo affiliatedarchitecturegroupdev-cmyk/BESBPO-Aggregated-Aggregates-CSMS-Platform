@@ -1318,6 +1318,67 @@ test("creator profile, referral link and one pending earning on delivery", async
   assert.equal(after.earnings[0]?.status, "confirmed");
   assert.equal(after.totals.pendingCents, 0);
   assert.ok(after.totals.confirmedCents > 0);
+
+  const bank = await app.request(
+    "/v1/creators/me/bank-account",
+    {
+      method: "PUT",
+      headers: { authorization: `Bearer ${creator}`, "content-type": "application/json" },
+      body: JSON.stringify({ accountHolder: "Thandi Builder", bankName: "FNB", branchCode: "250655", accountNumber: "1234567890" }),
+    },
+    env,
+  );
+  assert.equal(bank.status, 200);
+  const savedBank = (await bank.json()) as { last4: string; verified: boolean; coolingOffUntil: string };
+  assert.equal(savedBank.last4, "7890");
+  assert.equal(savedBank.verified, false);
+  const finance = await staffToken("finance");
+  const earlyVerify = await app.request(`/v1/admin/creators/${pending.id}/bank-account/verify`, json({}, finance), env);
+  assert.equal(earlyVerify.status, 409);
+  await env.DB.prepare("UPDATE creator_payout_accounts SET cooling_off_until='2020-01-01T00:00:00.000Z' WHERE creator_id=?")
+    .bind(pending.id)
+    .run();
+  const verified = await app.request(`/v1/admin/creators/${pending.id}/bank-account/verify`, json({}, finance), env);
+  assert.equal(verified.status, 200);
+  assert.equal(((await verified.json()) as { verified: boolean }).verified, true);
+
+  const confirmedAt = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  const periodStart = `${confirmedAt.slice(0, 7)}-01`;
+  const periodEnd = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await env.DB.prepare("UPDATE earnings SET confirmed_at=? WHERE id=?").bind(confirmedAt, body.earnings[0]?.id).run();
+  const prepared = await app.request("/v1/admin/payouts/prepare", json({ creatorId: pending.id, periodStart, periodEnd }, finance), env);
+  assert.equal(prepared.status, 201);
+  const payout = (await prepared.json()) as { id: string; amountCents: number; status: string; preparedBy: string };
+  assert.equal(payout.status, "prepared");
+  assert.ok(payout.amountCents > 0);
+
+  const selfApprove = await app.request(`/v1/admin/payouts/${payout.id}/approve`, json({}, finance), env);
+  assert.equal(selfApprove.status, 403);
+  const approved = await app.request(`/v1/admin/payouts/${payout.id}/approve`, json({}, manager), env);
+  assert.equal(approved.status, 200);
+  const paid = await app.request(`/v1/admin/payouts/${payout.id}/pay`, json({ paymentReference: "EFT-2026-0001" }, finance), env);
+  assert.equal(paid.status, 200);
+
+  const bankDetails = await app.request(`/v1/admin/payouts/${payout.id}/bank`, { headers: { authorization: `Bearer ${finance}` } }, env);
+  assert.equal(bankDetails.status, 200);
+  assert.equal(((await bankDetails.json()) as { accountNumber: string }).accountNumber, "1234567890");
+  const managerBank = await app.request(`/v1/admin/payouts/${payout.id}/bank`, { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(managerBank.status, 403);
+
+  const statements = await app.request("/v1/creators/me/statements", { headers: { authorization: `Bearer ${creator}` } }, env);
+  assert.equal(statements.status, 200);
+  const statementBody = (await statements.json()) as {
+    items: { paidCents: number; awaitingPayoutCents: number; payoutStatus?: string; payoutDueBy: string }[];
+    bank: { last4: string; verified: boolean };
+  };
+  assert.equal(statementBody.bank.last4, "7890");
+  assert.equal(statementBody.bank.verified, true);
+  assert.equal(statementBody.items[0]?.payoutStatus, "paid");
+  assert.ok((statementBody.items[0]?.paidCents ?? 0) > 0);
+  assert.ok(statementBody.items[0]?.payoutDueBy);
+
+  const duplicate = await app.request("/v1/admin/payouts/prepare", json({ creatorId: pending.id, periodStart, periodEnd }, finance), env);
+  assert.equal(duplicate.status, 409);
 });
 
 test("portal-link adapter returns a hosted application URL and fails closed without configuration", async () => {

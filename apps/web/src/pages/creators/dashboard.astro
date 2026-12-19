@@ -1,6 +1,6 @@
 ---
 import { formatRand } from "@csms/fee-engine";
-import type { CreatorDashboard } from "@csms/shared";
+import type { CreatorDashboard, CreatorStatements } from "@csms/shared";
 import BottomNav from "../../components/BottomNav.astro";
 import ChatBubble from "../../components/ChatBubble.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
@@ -18,6 +18,7 @@ const token = sessionToken(Astro.cookies);
 if (!session || !token) return Astro.redirect(`/account?next=${encodeURIComponent("/creators/dashboard")}`);
 
 let dashboard: CreatorDashboard | null = null;
+let statements: CreatorStatements | null = null;
 let error = "";
 
 if (Astro.request.method === "POST") {
@@ -26,6 +27,20 @@ if (Astro.request.method === "POST") {
   try {
     if (intent === "deactivate") {
       await api(`/v1/creators/me/links/${encodeURIComponent(field(form, "id", 80))}`, { method: "DELETE", token });
+    } else if (intent === "bank") {
+      const accountHolder = field(form, "accountHolder", 80);
+      const bankName = field(form, "bankName", 80);
+      const branchCode = field(form, "branchCode", 6);
+      const accountNumber = field(form, "accountNumber", 11);
+      if (accountHolder.length < 2 || bankName.length < 2 || !/^\d{6}$/.test(branchCode) || !/^\d{6,11}$/.test(accountNumber)) {
+        error = "Enter the account holder, bank, a six-digit branch code and a six to eleven digit account number.";
+      } else {
+        await api("/v1/creators/me/bank-account", {
+          method: "PUT",
+          token,
+          body: JSON.stringify({ accountHolder, bankName, branchCode, accountNumber }),
+        });
+      }
     } else {
       const label = field(form, "label", 80);
       const destinationPath = field(form, "destinationPath", 200);
@@ -46,6 +61,7 @@ if (Astro.request.method === "POST") {
 }
 try {
   dashboard = await api<CreatorDashboard>("/v1/creators/me", { token });
+  statements = await api<CreatorStatements>("/v1/creators/me/statements", { token });
 } catch (cause) {
   if (cause instanceof ApiError && cause.status === 404) {
     error = "not-a-creator";
@@ -129,6 +145,60 @@ try {
               Pending until delivery and the cancellation window. Confirmed earnings are paid monthly by EFT within
               21 working days of month end; the first payout is held for review.
             </p>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Statements and payouts</h2>
+            <p class="small mt-1">
+              Confirmed earnings are paid monthly by EFT within 21 working days of month end. Payouts need a verified
+              bank account and two people: finance prepares, a manager or management approves, then finance records the
+              payment.
+            </p>
+            {statements?.bank ? (
+              <div class="mt-3 rounded-lg border border-line p-3">
+                <p class="text-sm">
+                  <b>{statements.bank.bankName}</b> · ****{statements.bank.last4}
+                  {statements.bank.verified ? <span class="chip ml-2">verified</span> : <span class="chip ml-2">unverified</span>}
+                </p>
+                {!statements.bank.verified && (
+                  <p class="small mt-1">
+                    Cooling-off ends {statements.bank.coolingOffUntil.slice(0, 10)}. Finance can verify after that date.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p class="small mt-2">No bank account saved yet.</p>
+            )}
+            {statements && statements.items.length > 0 && (
+              <div class="mt-3 overflow-x-auto">
+                <table class="table">
+                  <thead><tr><th>Month</th><th>Confirmed</th><th>Paid</th><th>Awaiting payout</th><th>Payout due by</th></tr></thead>
+                  <tbody>
+                    {statements.items.map((statement) => (
+                      <tr>
+                        <td>{statement.period}</td>
+                        <td>{formatRand(statement.confirmedCents)}</td>
+                        <td>{formatRand(statement.paidCents)}</td>
+                        <td>{formatRand(statement.awaitingPayoutCents)}</td>
+                        <td>{statement.payoutDueBy}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <form method="post" class="mt-3 space-y-2">
+              <input type="hidden" name="intent" value="bank" />
+              <h3 class="font-display text-base">Bank account for EFT</h3>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <div><label class="label" for="accountHolder">Account holder</label><input id="accountHolder" name="accountHolder" class="field" required minlength="2" maxlength="80" value={statements?.bank?.accountHolder ?? ""} /></div>
+                <div><label class="label" for="bankName">Bank</label><input id="bankName" name="bankName" class="field" required minlength="2" maxlength="80" value={statements?.bank?.bankName ?? ""} /></div>
+                <div><label class="label" for="branchCode">Branch code</label><input id="branchCode" name="branchCode" class="field mono" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value={statements?.bank?.branchCode ?? ""} /></div>
+                <div><label class="label" for="accountNumber">Account number</label><input id="accountNumber" name="accountNumber" class="field mono" required inputmode="numeric" pattern="[0-9]{6,11}" maxlength="11" autocomplete="off" /></div>
+              </div>
+              <p class="small">Changing the account clears verification and starts a seven-day cooling-off period. We store only the last four digits in the clear.</p>
+              <button type="submit" class="btn-seam w-full">Save bank account</button>
+            </form>
           </section>
 
           <section class="card mt-4 p-4">

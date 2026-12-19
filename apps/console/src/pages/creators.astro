@@ -1,6 +1,6 @@
 ---
 import { formatRand } from "@csms/fee-engine";
-import type { CreatorAdminRow, CreatorEarning } from "@csms/shared";
+import type { CreatorAdminRow, CreatorEarning, CreatorPayout } from "@csms/shared";
 import Console from "../layouts/Console.astro";
 import { ApiError, ApiOffline, api, describe } from "../lib/api.ts";
 import { field } from "../lib/http.ts";
@@ -9,8 +9,12 @@ import { sessionToken } from "../lib/session.ts";
 const staff = Astro.locals.staff;
 const token = sessionToken(Astro.cookies);
 const canModerate = ["manager", "mgmt"].includes(staff?.role ?? "");
+const canPrepare = staff?.role === "finance";
+const canApprove = ["manager", "mgmt"].includes(staff?.role ?? "");
+const canPay = staff?.role === "finance";
 let creators: CreatorAdminRow[] = [];
 let earnings: CreatorEarning[] = [];
+let payouts: CreatorPayout[] = [];
 let error = "";
 
 if (Astro.request.method === "POST" && canModerate) {
@@ -26,6 +30,26 @@ if (Astro.request.method === "POST" && canModerate) {
       });
     } else if (intent === "confirm") {
       await api(`/v1/admin/earnings/${encodeURIComponent(id)}/confirm`, { method: "POST", token, body: "{}" });
+    } else if (intent === "verify-bank") {
+      await api(`/v1/admin/creators/${encodeURIComponent(id)}/bank-account/verify`, { method: "POST", token, body: "{}" });
+    } else if (intent === "prepare") {
+      await api("/v1/admin/payouts/prepare", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          creatorId: field(form, "creatorId", 100),
+          periodStart: field(form, "periodStart", 10),
+          periodEnd: field(form, "periodEnd", 10),
+        }),
+      });
+    } else if (intent === "approve-payout") {
+      await api(`/v1/admin/payouts/${encodeURIComponent(id)}/approve`, { method: "POST", token, body: "{}" });
+    } else if (intent === "pay-payout") {
+      await api(`/v1/admin/payouts/${encodeURIComponent(id)}/pay`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ paymentReference: field(form, "paymentReference", 80) }),
+      });
     }
     return Astro.redirect("/creators?ok=1");
   } catch (cause) {
@@ -41,6 +65,7 @@ if (Astro.request.method === "POST" && canModerate) {
 try {
   creators = (await api<{ items: CreatorAdminRow[] }>("/v1/admin/creators", { token })).items;
   earnings = (await api<{ items: CreatorEarning[] }>("/v1/admin/earnings?status=pending", { token })).items;
+  payouts = (await api<{ items: CreatorPayout[] }>("/v1/admin/payouts", { token })).items;
 } catch (cause) {
   error = describe(cause);
 }
@@ -56,7 +81,7 @@ const ok = Astro.url.searchParams.get("ok") === "1";
     <h2 class="font-display text-lg">Creator profiles</h2>
     <p class="small mt-1">Applications start pending. Activating a profile makes it public and lets the creator make links.</p>
     <table class="table mt-3">
-      <thead><tr><th>Creator</th><th>Mode</th><th>Status</th><th>Rate</th><th>Followers</th><th>Pending</th><th>Confirmed</th><th>Paid</th><th></th></tr></thead>
+      <thead><tr><th>Creator</th><th>Mode</th><th>Status</th><th>Rate</th><th>Followers</th><th>Pending</th><th>Confirmed</th><th>Paid</th><th>Bank</th><th></th></tr></thead>
       <tbody>
         {creators.map((creator) => (
           <tr>
@@ -71,6 +96,23 @@ const ok = Astro.url.searchParams.get("ok") === "1";
             <td>{formatRand(creator.pendingCents)}</td>
             <td>{formatRand(creator.confirmedCents)}</td>
             <td>{formatRand(creator.paidCents)}</td>
+            <td>
+              {creator.bankLast4 ? (
+                <>
+                  <span class="mono">****{creator.bankLast4}</span>
+                  <p class="small">{creator.bankVerified ? "verified" : `cooling-off to ${creator.bankCoolingOffUntil?.slice(0, 10) ?? "pending"}`}</p>
+                  {canPrepare && !creator.bankVerified && (
+                    <form method="post">
+                      <input type="hidden" name="intent" value="verify-bank" />
+                      <input type="hidden" name="id" value={creator.id} />
+                      <button type="submit" class="text-sm underline">Verify bank</button>
+                    </form>
+                  )}
+                </>
+              ) : (
+                <span class="small">none</span>
+              )}
+            </td>
             <td>
               {canModerate && creator.status !== "active" && (
                 <form method="post">
@@ -89,7 +131,7 @@ const ok = Astro.url.searchParams.get("ok") === "1";
             </td>
           </tr>
         ))}
-        {creators.length === 0 && <tr><td colspan="9" class="small">No creator applications yet.</td></tr>}
+        {creators.length === 0 && <tr><td colspan="10" class="small">No creator applications yet.</td></tr>}
       </tbody>
     </table>
   </section>
@@ -119,6 +161,64 @@ const ok = Astro.url.searchParams.get("ok") === "1";
           </tr>
         ))}
         {earnings.length === 0 && <tr><td colspan="6" class="small">No pending earnings.</td></tr>}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card overflow-x-auto p-4">
+    <h2 class="font-display text-lg">Creator payouts</h2>
+    <p class="small mt-1">
+      Finance prepares, a manager or management approves, then finance records the EFT. The database blocks the same
+      person from preparing and approving, or approving and paying. Payouts need a verified bank account past cooling-off.
+    </p>
+    {canPrepare && (
+      <form method="post" class="mt-3 grid gap-2 sm:grid-cols-4">
+        <input type="hidden" name="intent" value="prepare" />
+        <div>
+          <label class="label" for="creatorId">Creator</label>
+          <select id="creatorId" name="creatorId" class="field" required>
+            {creators.filter((creator) => creator.confirmedCents > 0).map((creator) => (
+              <option value={creator.id}>{creator.displayName} ({formatRand(creator.confirmedCents)})</option>
+            ))}
+          </select>
+        </div>
+        <div><label class="label" for="periodStart">Period start</label><input id="periodStart" name="periodStart" type="date" class="field" required /></div>
+        <div><label class="label" for="periodEnd">Period end</label><input id="periodEnd" name="periodEnd" type="date" class="field" required /></div>
+        <div class="flex items-end"><button type="submit" class="btn-primary w-full">Prepare payout</button></div>
+      </form>
+    )}
+    <table class="table mt-3">
+      <thead><tr><th>Creator</th><th>Period</th><th>Amount</th><th>Status</th><th>Prepared by</th><th>Due by</th><th>Reference</th><th></th></tr></thead>
+      <tbody>
+        {payouts.map((payout) => (
+          <tr>
+            <td class="mono">@{payout.creatorHandle}</td>
+            <td>{payout.periodStart} to {payout.periodEnd}</td>
+            <td>{formatRand(payout.amountCents)}</td>
+            <td><span class="chip">{payout.status}</span></td>
+            <td class="mono">{payout.preparedBy}</td>
+            <td>{payout.dueBy}</td>
+            <td class="mono">{payout.paymentReference ?? "—"}</td>
+            <td>
+              {canApprove && payout.status === "prepared" && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="approve-payout" />
+                  <input type="hidden" name="id" value={payout.id} />
+                  <button type="submit" class="text-sm underline">Approve</button>
+                </form>
+              )}
+              {canPay && payout.status === "approved" && (
+                <form method="post" class="mt-1 flex gap-1">
+                  <input type="hidden" name="intent" value="pay-payout" />
+                  <input type="hidden" name="id" value={payout.id} />
+                  <input name="paymentReference" class="field" required minlength="3" maxlength="80" placeholder="EFT reference" />
+                  <button type="submit" class="text-sm underline">Paid</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+        {payouts.length === 0 && <tr><td colspan="8" class="small">No payouts yet.</td></tr>}
       </tbody>
     </table>
   </section>

@@ -85,4 +85,10 @@ if (process.env.SESSION_SECRET) {
   console.log("\nSESSION_SECRET not set; existing secret (if any) is unchanged");
 }
 
+if (process.env.PAYOUT_SECRET) {
+  wrangler(configs.api.dir, ["secret", "put", "PAYOUT_SECRET", "-c", rendered.api], `${process.env.PAYOUT_SECRET}\n`);
+} else {
+  console.log("PAYOUT_SECRET not set; creator bank details fall back to SESSION_SECRET");
+}
+
 console.log(`\n${dryRun ? "[dry-run] " : ""}deployed ${env}: api ${project.apiUrl}`);

@@ -408,6 +408,9 @@ export async function adminListCreators(db: D1Database): Promise<
     pendingCents: number;
     confirmedCents: number;
     paidCents: number;
+    bankLast4?: string;
+    bankVerified?: boolean;
+    bankCoolingOffUntil?: string;
   }[]
 > {
   const rows = await db
@@ -416,10 +419,23 @@ export async function adminListCreators(db: D1Database): Promise<
         (SELECT COUNT(*) FROM creator_follows f WHERE f.creator_id=c.id) AS followers,
         (SELECT COALESCE(SUM(amount_cents),0) FROM earnings e WHERE e.creator_id=c.id AND e.status='pending') AS pending_cents,
         (SELECT COALESCE(SUM(amount_cents),0) FROM earnings e WHERE e.creator_id=c.id AND e.status='confirmed') AS confirmed_cents,
-        (SELECT COALESCE(SUM(amount_cents),0) FROM earnings e WHERE e.creator_id=c.id AND e.status='paid') AS paid_cents
+        (SELECT COALESCE(SUM(amount_cents),0) FROM earnings e WHERE e.creator_id=c.id AND e.status='paid') AS paid_cents,
+        (SELECT account_number_last4 FROM creator_payout_accounts a WHERE a.creator_id=c.id) AS bank_last4,
+        (SELECT verified_at FROM creator_payout_accounts a WHERE a.creator_id=c.id) AS bank_verified_at,
+        (SELECT cooling_off_until FROM creator_payout_accounts a WHERE a.creator_id=c.id) AS bank_cooling_off_until
        FROM creators c WHERE c.handle IS NOT NULL ORDER BY c.created_at DESC`,
     )
-    .all<CreatorRow & { followers: number; pending_cents: number; confirmed_cents: number; paid_cents: number }>();
+    .all<
+      CreatorRow & {
+        followers: number;
+        pending_cents: number;
+        confirmed_cents: number;
+        paid_cents: number;
+        bank_last4: string | null;
+        bank_verified_at: string | null;
+        bank_cooling_off_until: string | null;
+      }
+    >();
   return Promise.all(
     rows.results.map(async (row) => ({
       id: row.id,
@@ -432,6 +448,9 @@ export async function adminListCreators(db: D1Database): Promise<
       pendingCents: Number(row.pending_cents),
       confirmedCents: Number(row.confirmed_cents),
       paidCents: Number(row.paid_cents),
+      ...(row.bank_last4 ? { bankLast4: row.bank_last4 } : {}),
+      ...(row.bank_verified_at ? { bankVerified: true } : { bankVerified: false }),
+      ...(row.bank_cooling_off_until ? { bankCoolingOffUntil: row.bank_cooling_off_until } : {}),
     })),
   );
 }

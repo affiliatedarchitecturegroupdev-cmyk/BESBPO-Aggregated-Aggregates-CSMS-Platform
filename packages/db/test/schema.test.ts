@@ -19,6 +19,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0009_portal_links.sql"));
   db.exec(read("../migrations/0010_supplier_pages.sql"));
   db.exec(read("../migrations/0011_email_verification.sql"));
+  db.exec(read("../migrations/0012_creator_payouts.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -106,6 +107,24 @@ test("loan terms outside 6 to 72 months are rejected", () => {
     "INSERT INTO loans(id,order_id,amount_cents,term_months,created_at,updated_at) VALUES('l2','o1',60980,72,'2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
   ).run();
   assert.equal(count(db, "SELECT COUNT(*) AS n FROM loans WHERE term_months=72"), 1);
+  db.close();
+});
+
+test("creator payouts enforce two people and one payout per earning", () => {
+  const db = fresh();
+  minimalOrder(db);
+  db.exec(`
+    INSERT INTO creators(id,user_id,mode,handle,display_name,status,created_at) VALUES('c1','u1','cash','creator-one','Creator One','active','2026-12-17T00:00:00Z');
+    INSERT INTO earnings(id,creator_id,order_id,basis_cents,rate_bp,amount_cents,status,created_at,confirmed_at)
+      VALUES('e1','c1','o1',100000,50,500,'confirmed','2026-12-17T00:00:00Z','2026-11-15T00:00:00Z');
+    INSERT INTO creator_payouts(id,creator_id,period_start,period_end,amount_cents,status,prepared_by,prepared_at)
+      VALUES('p1','c1','2026-11-01','2026-11-30',500,'prepared','u1','2026-12-17T00:00:00Z');
+    INSERT INTO creator_payout_items(payout_id,earning_id,amount_cents) VALUES('p1','e1',500);
+  `);
+  assert.throws(() => db.prepare("UPDATE creator_payouts SET approved_by='u1' WHERE id='p1'").run());
+  db.prepare("UPDATE creator_payouts SET approved_by='u2' WHERE id='p1'").run();
+  assert.throws(() => db.prepare("UPDATE creator_payouts SET paid_by='u2' WHERE id='p1'").run());
+  assert.throws(() => db.prepare("INSERT INTO creator_payout_items(payout_id,earning_id,amount_cents) VALUES('p1','e1',500)").run());
   db.close();
 });
 
