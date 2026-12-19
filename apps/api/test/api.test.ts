@@ -20,7 +20,7 @@ const makeEnv = (overrides: Partial<Env> = {}): Env => ({
 const customerToken = () =>
   signSession({ sub: "cust_1", role: "customer", email: "customer@example.com", name: "Test Customer", emailVerified: true }, SECRET);
 const staffToken = (role: "agent" | "manager" | "finance" | "mgmt" | "qs") =>
-  signSession({ sub: `staff_${role}`, role, email: `${role}@example.com` }, SECRET);
+  signSession({ sub: `staff_${role}`, role, email: `${role}@example.com`, amr: ["pwd", "totp"] }, SECRET);
 
 const json = (body: unknown, token?: string): RequestInit => ({
   method: "POST",
@@ -203,6 +203,14 @@ test("email verification issues a single-use token and marks the user verified",
 
   const replay = await app.request("/v1/auth/email/verify", json({ token: started.devToken }), env);
   assert.equal(replay.status, 400);
+});
+
+test("staff API sessions need the TOTP authentication method", async () => {
+  const env = makeEnv();
+  const noTotp = await signSession({ sub: "staff_manager", role: "manager", email: "manager@example.com" }, SECRET);
+  const response = await app.request("/v1/admin/creators", { headers: { authorization: `Bearer ${noTotp}` } }, env);
+  assert.equal(response.status, 401);
+  assert.equal(((await response.json()) as { error: { message: string } }).error.message, "staff session with 2FA required");
 });
 
 test("creator applications need a verified email", async () => {

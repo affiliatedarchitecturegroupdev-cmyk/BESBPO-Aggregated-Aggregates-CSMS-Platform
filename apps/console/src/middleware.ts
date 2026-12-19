@@ -61,7 +61,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   if (context.url.pathname === "/login") return withHeaders(await next());
   const session = await readSession(context.cookies);
-  if (!session || session.role === "customer") return withHeaders(context.redirect("/login"));
+  if (!session || session.role === "customer" || !session.amr?.includes("totp")) return withHeaders(context.redirect("/login"));
   context.locals.staff = session;
   return withHeaders(await next());
 });

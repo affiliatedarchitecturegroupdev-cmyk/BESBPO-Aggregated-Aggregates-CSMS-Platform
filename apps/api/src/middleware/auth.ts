@@ -20,6 +20,7 @@ const deny = (c: Parameters<MiddlewareHandler<AppBindings>>[0], code: "unauthori
 
 const staffClaims = (claims: SessionClaims | undefined): (SessionClaims & { role: Role }) | null => {
   if (!claims || claims.role === "customer") return null;
+  if (!claims.amr?.includes("totp")) return null;
   return claims as SessionClaims & { role: Role };
 };
 
@@ -32,7 +33,7 @@ export const requireCustomer: MiddlewareHandler<AppBindings> = async (c, next) =
 
 /** Staff-only routes. The console host is also gated by Cloudflare Access (decision D13). */
 export const requireStaff: MiddlewareHandler<AppBindings> = async (c, next) => {
-  if (!staffClaims(c.get("claims"))) return deny(c, "unauthorised", "staff session required");
+  if (!staffClaims(c.get("claims"))) return deny(c, "unauthorised", "staff session with 2FA required");
   await next();
 };
 

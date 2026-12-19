@@ -10,6 +10,7 @@ export const sessionClaimsSchema = z.object({
   role: z.enum(["customer", ...ROLES]),
   email: z.string().email().optional(),
   emailVerified: z.boolean().optional(),
+  amr: z.array(z.enum(["pwd", "totp", "sso"])).optional(),
   name: z.string().optional(),
   iat: z.number().int().optional(),
   exp: z.number().int().optional(),

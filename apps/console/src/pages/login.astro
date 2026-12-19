@@ -2,19 +2,30 @@
 import "@csms/design-tokens/tokens.css";
 import "../styles/console.css";
 import type { SessionClaims } from "@csms/shared/auth";
+import { totpCode, verifyTotp } from "@csms/shared/totp";
 import { field } from "../lib/http.ts";
 import { readSession, writeSession } from "../lib/session.ts";
 
 const existing = await readSession(Astro.cookies);
-if (existing && existing.role !== "customer") return Astro.redirect("/");
+if (existing && existing.role !== "customer" && existing.amr?.includes("totp")) return Astro.redirect("/");
+
+const secret = import.meta.env.STAFF_TOTP_SECRET ?? (import.meta.env.PROD ? "" : "JBSWY3DPEHPK3PXP");
+const demoCode = !import.meta.env.PROD && secret ? await totpCode(secret) : "";
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const email = field(form, "email", 160).toLowerCase();
   const role = field(form, "role", 20);
+  const code = field(form, "code", 10).replace(/\s/g, "");
   const roles = ["agent", "manager", "finance", "mgmt", "qs"];
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !roles.includes(role)) return Astro.redirect("/login?error=1");
-  const claims: SessionClaims = { sub: `staff_${role}`, role: role as SessionClaims["role"], email };
+  if (!secret || !(await verifyTotp(secret, code))) return Astro.redirect("/login?error=2fa");
+  const claims: SessionClaims = {
+    sub: `staff_${role}`,
+    role: role as SessionClaims["role"],
+    email,
+    amr: ["pwd", "totp"],
+  };
   await writeSession(Astro.cookies, claims);
   return Astro.redirect("/");
 }
@@ -50,7 +61,8 @@ const error = Astro.url.searchParams.get("error");
         </div>
       </div>
       <form method="post" class="card space-y-3 p-4">
-        {error && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter a valid email and role.</p>}
+        {error === "1" && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter a valid email and role.</p>}
+        {error === "2fa" && <p class="rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">Enter the current six-digit authenticator code.</p>}
         <div>
           <label class="label" for="email">Work email</label>
           <input id="email" name="email" type="email" class="field" required autocomplete="email" />
@@ -65,10 +77,25 @@ const error = Astro.url.searchParams.get("error");
             <option value="qs">Quantity surveyor</option>
           </select>
         </div>
+        <div>
+          <label class="label" for="code">Authenticator code</label>
+          <input
+            id="code"
+            name="code"
+            class="field mono"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9 ]*"
+            maxlength="7"
+            required
+            value={demoCode}
+          />
+        </div>
         <button type="submit" class="btn-primary w-full">Enter the console</button>
         <p class="small text-[12px] text-slate">
-          DEMO ONLY: this role picker exists so the screens can be tested. Production uses Supabase Auth with roles set by management (task AUTH-001).
-          Permissions are still enforced by the API, not by this picker.
+          DEMO ONLY: the role picker and prefilled code exist so the screens can be tested. TOTP 2FA is verified on
+          the server and the API rejects staff sessions without it. Production uses company sign-in, a per-person
+          TOTP secret and Cloudflare Access; the role picker is removed.
         </p>
       </form>
     </main>
