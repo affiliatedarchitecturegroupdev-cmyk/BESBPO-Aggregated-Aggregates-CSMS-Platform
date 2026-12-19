@@ -1,0 +1,109 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+if (!token) return Astro.redirect("/account");
+
+interface Notification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  href: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = String(form.get("intent") ?? "");
+  const id = String(form.get("id") ?? "");
+  try {
+    if (intent === "read-all") await api("/v1/notifications/read-all", { method: "POST", token });
+    if (intent === "read" && id) await api(`/v1/notifications/${encodeURIComponent(id)}/read`, { method: "POST", token });
+  } catch {
+    return Astro.redirect("/account/notifications?error=1");
+  }
+  return Astro.redirect("/account/notifications");
+}
+
+let items: Notification[] = [];
+let unread = 0;
+let error = "";
+try {
+  const result = await api<{ items: Notification[]; unread: number }>("/v1/notifications", { token }, 5000);
+  items = result.items;
+  unread = result.unread;
+} catch (cause) {
+  error = cause instanceof ApiError ? cause.message : t(lang, "notifications.emptyBody");
+}
+const dateLocale = lang === "zu" ? "zu-ZA" : lang === "af" ? "af-ZA" : "en-ZA";
+---
+<Base title={t(lang, "notifications.metaTitle")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl">{t(lang, "notifications.heading")}</h1>
+        <p class="small mt-1">{unread > 0 ? t(lang, "notifications.unread", { count: unread }) : t(lang, "notifications.allRead")}</p>
+      </div>
+      {
+        unread > 0 && (
+          <form method="post">
+            <input type="hidden" name="intent" value="read-all" />
+            <button type="submit" class="btn-ghost text-sm">{t(lang, "notifications.markAll")}</button>
+          </form>
+        )
+      }
+    </div>
+    {Astro.url.searchParams.get("error") === "1" && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error || "Could not update notifications. Try again."}</p>}
+    {error && Astro.url.searchParams.get("error") !== "1" && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+    {
+      items.length === 0 && !error ? (
+        <div class="card mt-4 p-4">
+          <p class="font-display text-lg">{t(lang, "notifications.emptyTitle")}</p>
+          <p class="small mt-1">{t(lang, "notifications.emptyBody")}</p>
+        </div>
+      ) : (
+        <ul class="mt-4 space-y-2">
+          {items.map((item) => (
+            <li class:list={["card p-4", !item.readAt && "border-l-4 border-l-ochre"]}>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-display text-lg">{item.title}</p>
+                  <p class="small mt-1">{item.body}</p>
+                  <p class="mono mt-2 text-xs text-slate">{new Date(item.createdAt).toLocaleString(dateLocale)}</p>
+                </div>
+                {!item.readAt && <span class="chip shrink-0">{t(lang, "notifications.unread", { count: 1 })}</span>}
+              </div>
+              <div class="mt-3 flex flex-wrap gap-2">
+                {item.href && <a href={item.href} class="btn-seam text-sm">{t(lang, "notifications.open")}</a>}
+                {!item.readAt && (
+                  <form method="post">
+                    <input type="hidden" name="intent" value="read" />
+                    <input type="hidden" name="id" value={item.id} />
+                    <button type="submit" class="btn-ghost text-sm">{t(lang, "notifications.markRead")}</button>
+                  </form>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

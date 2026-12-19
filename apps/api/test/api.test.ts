@@ -6,6 +6,7 @@ import type { Env } from "../src/env.ts";
 import { app } from "../src/index.ts";
 import { runPriceLockExpiry } from "../src/jobs/price-lock.ts";
 import { runPolling, runReconciliation } from "../src/jobs/reconcile.ts";
+import { queueWhatsApp } from "../src/notifications.ts";
 import { freshD1 } from "./d1-sqlite.ts";
 
 const SECRET = "test-secret";
@@ -1539,4 +1540,61 @@ test("supplier content needs moderation and publication needs an active supplier
   const republish = await app.request("/v1/admin/suppliers/sup_bm_1/publication", json({ status: "published" }, manager), env);
   assert.equal(republish.status, 200);
   assert.equal((await app.request("/v1/suppliers/sample-building-materials", {}, env)).status, 200);
+});
+
+test("order updates create in-app notifications that can be read", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token);
+
+  const list = await app.request("/v1/notifications", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(list.status, 200);
+  const body = (await list.json()) as {
+    items: { id: string; title: string; body: string; href: string | null; readAt: string | null }[];
+    unread: number;
+  };
+  assert.ok(body.items.length >= 1);
+  assert.equal(body.unread, body.items.filter((item) => !item.readAt).length);
+  const created = body.items.find((item) => item.href === `/orders/${order.orderRef}`);
+  assert.ok(created);
+  assert.ok(created.body.includes(order.orderRef));
+
+  const read = await app.request(
+    `/v1/notifications/${created.id}/read`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(read.status, 200);
+  const after = await app.request("/v1/notifications", { headers: { authorization: `Bearer ${token}` } }, env);
+  const afterBody = (await after.json()) as { unread: number };
+  assert.equal(afterBody.unread, 0);
+
+  const all = await app.request("/v1/notifications/read-all", { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(all.status, 200);
+  assert.equal(((await all.json()) as { updated: number }).updated, 0);
+
+  const anonymous = await app.request("/v1/notifications", {}, env);
+  assert.equal(anonymous.status, 401);
+});
+
+test("WhatsApp messages log without a token and block until Meta approves templates", async () => {
+  const env = makeEnv();
+  const logged = await queueWhatsApp(env, {
+    to: "+27 82 000 0000",
+    template: "order_update",
+    locale: "zu",
+    parameters: ["Thandi", "AA-1", "in delivery"],
+  });
+  assert.equal(logged.status, "logged");
+  assert.equal(logged.to_mobile, "+27820000000");
+
+  const blockedEnv = makeEnv({ WHATSAPP_TOKEN: "test-token", WHATSAPP_PHONE_NUMBER_ID: "123" });
+  const blocked = await queueWhatsApp(blockedEnv, {
+    to: "+27820000001",
+    template: "payment_reminder",
+    locale: "af",
+    parameters: ["Thandi", "R1 200.00", "AA-1", "2026-12-31"],
+  });
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.error, "Meta template approval pending");
 });

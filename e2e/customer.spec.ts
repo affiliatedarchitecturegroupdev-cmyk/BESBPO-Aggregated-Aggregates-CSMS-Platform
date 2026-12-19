@@ -253,3 +253,16 @@ test("official supplier pages show approved content and products", async ({ page
   ).toBeVisible();
   await expect(page.getByText(/AA owns the order and the delivery promise/)).toBeVisible();
 });
+
+test("notifications page shows an empty state and requires a session", async ({ page }) => {
+  await page.goto("/account/notifications");
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.getByLabel("Email").fill(`notify+${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  await page.getByRole("link", { name: "Notifications" }).click();
+  await expect(page.getByRole("heading", { name: "Notifications", level: 1 })).toBeVisible();
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.getByText("All caught up")).toBeVisible();
+});

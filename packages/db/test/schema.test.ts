@@ -21,6 +21,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0011_email_verification.sql"));
   db.exec(read("../migrations/0012_creator_payouts.sql"));
   db.exec(read("../migrations/0013_email_outbox.sql"));
+  db.exec(read("../migrations/0014_notifications.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -150,6 +151,33 @@ test("email outbox stores rendered messages and valid statuses", () => {
     db
       .prepare(
         "INSERT INTO email_outbox(id,to_email,template,locale,subject,html,text,status,created_at) VALUES('em2','b@example.com','welcome','fr','Hi','<p>Hi</p>','Hi','queued','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.close();
+});
+
+test("notifications and WhatsApp outbox enforce statuses", () => {
+  const db = fresh();
+  db.prepare("INSERT INTO users(id,auth_id,email,created_at) VALUES('cust_1','auth_1','c@example.com','2026-12-17T00:00:00Z')").run();
+  db.prepare(
+    "INSERT INTO notifications(id,user_id,kind,title,body,created_at) VALUES('n1','cust_1','order','Order confirmed','Order AA-1 is in','2026-12-17T00:00:00Z')",
+  ).run();
+  const row = db.prepare("SELECT read_at FROM notifications WHERE id='n1'").get() as { read_at: string | null };
+  assert.equal(row.read_at, null);
+  db.prepare("UPDATE notifications SET read_at='2026-12-17T01:00:00Z' WHERE id='n1'").run();
+  assert.equal(
+    (db.prepare("SELECT read_at FROM notifications WHERE id='n1'").get() as { read_at: string }).read_at,
+    "2026-12-17T01:00:00Z",
+  );
+  db.prepare(
+    "INSERT INTO whatsapp_outbox(id,to_mobile,template,locale,payload_json,created_at) VALUES('w1','+27820000000','order_update','en','{}','2026-12-17T00:00:00Z')",
+  ).run();
+  assert.equal((db.prepare("SELECT status FROM whatsapp_outbox WHERE id='w1'").get() as { status: string }).status, "queued");
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO whatsapp_outbox(id,to_mobile,template,locale,payload_json,status,created_at) VALUES('w2','+2782','order_update','en','{}','bogus','2026-12-17T00:00:00Z')",
       )
       .run(),
   );

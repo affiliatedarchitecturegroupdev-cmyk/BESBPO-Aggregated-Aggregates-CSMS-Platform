@@ -5,6 +5,7 @@ import { adminEarnings, adminListCreators, CreatorError, confirmEarning, setCrea
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { actor, requireAction, requireStaff } from "../middleware/auth.ts";
+import { notify, queueWhatsApp } from "../notifications.ts";
 import { approvePayout, listPayouts, payoutBankDetails, payPayout, preparePayout, verifyBankAccount } from "../payouts.ts";
 
 const failure = (
@@ -38,6 +39,20 @@ export const adminCreators = new Hono<AppBindings>()
         )
           .bind(c.req.param("id"))
           .first<{ handle: string; email: string; full_name: string | null }>();
+        if (creator) {
+          const row = await c.env.DB.prepare("SELECT user_id FROM creators WHERE id=?")
+            .bind(c.req.param("id"))
+            .first<{ user_id: string }>();
+          if (row) {
+            await notify(c.env, {
+              userId: row.user_id,
+              kind: "creator",
+              title: "You are a creator",
+              body: `@${creator.handle} is live. Create referral links and start earning.`,
+              href: "/creators/dashboard",
+            }).catch(() => undefined);
+          }
+        }
         if (creator?.email) {
           await queueEmail(c.env, {
             to: creator.email,
@@ -90,6 +105,35 @@ export const adminCreators = new Hono<AppBindings>()
       )
         .bind(c.req.param("id"))
         .first<{ amount_cents: number; period_start: string; email: string; full_name: string | null }>();
+      if (payout) {
+        const creator = await c.env.DB.prepare(
+          "SELECT c.user_id, u.mobile FROM creator_payouts p JOIN creators c ON c.id=p.creator_id JOIN users u ON u.id=c.user_id WHERE p.id=?",
+        )
+          .bind(c.req.param("id"))
+          .first<{ user_id: string; mobile: string | null }>();
+        if (creator) {
+          await notify(c.env, {
+            userId: creator.user_id,
+            kind: "creator",
+            title: "Creator payout sent",
+            body: `R${(payout.amount_cents / 100).toFixed(2)} for ${payout.period_start.slice(0, 7)} was sent. Reference ${parsed.value.paymentReference}.`,
+            href: "/creators/dashboard",
+          }).catch(() => undefined);
+          if (creator.mobile) {
+            await queueWhatsApp(c.env, {
+              to: creator.mobile,
+              template: "creator_payout",
+              locale: localeFromLanguage(c.req.header("accept-language")),
+              parameters: [
+                payout.full_name ?? "creator",
+                `R${(payout.amount_cents / 100).toFixed(2)}`,
+                payout.period_start.slice(0, 7),
+                parsed.value.paymentReference,
+              ],
+            }).catch(() => undefined);
+          }
+        }
+      }
       if (payout?.email) {
         await queueEmail(c.env, {
           to: payout.email,
@@ -138,6 +182,20 @@ export const adminCreators = new Hono<AppBindings>()
       )
         .bind(c.req.param("id"))
         .first<{ order_ref: string; amount_cents: number; email: string; full_name: string | null }>();
+      if (earning) {
+        const creator = await c.env.DB.prepare("SELECT c.user_id FROM earnings e JOIN creators c ON c.id=e.creator_id WHERE e.id=?")
+          .bind(c.req.param("id"))
+          .first<{ user_id: string }>();
+        if (creator) {
+          await notify(c.env, {
+            userId: creator.user_id,
+            kind: "creator",
+            title: "Creator reward confirmed",
+            body: `R${(earning.amount_cents / 100).toFixed(2)} from order ${earning.order_ref} joins the next payout.`,
+            href: "/creators/dashboard",
+          }).catch(() => undefined);
+        }
+      }
       if (earning?.email) {
         await queueEmail(c.env, {
           to: earning.email,

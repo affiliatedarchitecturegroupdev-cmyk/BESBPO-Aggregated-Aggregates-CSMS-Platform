@@ -94,6 +94,7 @@ const verified = Astro.url.searchParams.get("verified") === "1";
           {session.emailVerified && verified && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Email verified.</p>}
           <nav class="mt-4 grid gap-2">
             <a href="/account/orders" class="btn-seam w-full">{t(lang, "account.orders")}</a>
+            <a href="/account/notifications" class="btn-ghost w-full">{t(lang, "account.notifications")}</a>
             <a href="/account/wishlist" class="btn-ghost w-full">{t(lang, "account.wishlist")}</a>
             <a href="/services" class="btn-ghost w-full">{t(lang, "nav.services")}</a>
             <a href="/cart" class="btn-ghost w-full">{t(lang, "account.cart")}</a>
