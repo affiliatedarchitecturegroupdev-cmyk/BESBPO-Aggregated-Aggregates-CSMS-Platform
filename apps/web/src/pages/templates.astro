@@ -3,39 +3,107 @@ import BottomNav from "../components/BottomNav.astro";
 import ChatBubble from "../components/ChatBubble.astro";
 import EcosystemFooter from "../components/EcosystemFooter.astro";
 import Header from "../components/Header.astro";
+import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
 import { cartCount, readCart } from "../lib/cart.ts";
-import { templates } from "../lib/catalogue.ts";
+import { getTemplates } from "../lib/catalogue.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
+const { items, offline } = await getTemplates();
+const tierLabel = {
+  essential: t(lang, "templates.essential"),
+  recommended: t(lang, "templates.recommended"),
+  optional: t(lang, "templates.optional"),
+};
+const tierClass = {
+  essential: "border-ok/50 bg-ok/10 text-ok",
+  recommended: "border-seam/40 bg-seam/10 text-seam",
+  optional: "border-line bg-limestone text-slate",
+};
 ---
-<Base title="Project templates — Aggregated Aggregates Credit">
+<Base title={t(lang, "templates.title")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Project templates</h1>
-    <p class="small mt-1">
-      A template turns one input — an area, a sheet count, a wall length — into a sized bill of materials. The template builder and server-side
-      validation are task TPL-001; the inputs below come from the master pack.
-    </p>
-    <ul class="mt-4 space-y-2">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "templates.title")}</h1>
+    <p class="small mt-1">{t(lang, "templates.intro")}</p>
+    {offline && <p class="mt-3 rounded-lg border border-ochre/60 bg-ochre/10 px-3 py-2 text-sm" role="status">{t(lang, "templates.offline")}</p>}
+    <p class="small mt-2">{t(lang, "templates.status")}</p>
+
+    <div class="mt-4 space-y-3">
       {
-        templates.map((template) => (
-          <li class="card p-4">
-            <div class="flex items-start justify-between gap-3">
-              <h2 class="font-display text-lg">{template.name}</h2>
-              <span class="chip">DRAFT</span>
-            </div>
-            <ul class="mt-2 space-y-1">
-              {template.inputs.map((input) => (
-                <li class="small">{input.label}: <span class="mono">{input.value}</span></li>
-              ))}
-            </ul>
-            <a href="/projects#s-garage" class="mt-3 inline-block text-sm text-seam underline">Use this template</a>
-          </li>
-        ))
+        items.map((template) => {
+          const zones = [...new Set(template.lines.map((line) => line.zone))];
+          return (
+            <article id={`template-${template.id}`} class="card p-4" aria-labelledby={`template-${template.id}`}>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id={`template-${template.id}`} class="font-display text-lg">{template.name}</h2>
+                  <p class="small mt-1">{template.description}</p>
+                </div>
+                <span class="chip">{template.status === 'draft' ? t(lang, 'templates.draft') : template.status.toUpperCase()}</span>
+              </div>
+
+              <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                {template.inputs.map((input) => (
+                  <div class="flex items-baseline gap-1.5">
+                    <dt class="small">{input.label}</dt>
+                    <dd class="mono text-sm">{input.value} {input.unit}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div class="mt-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold">{t(lang, "templates.completeness")}</p>
+                  <p class="money text-sm">{template.completeness.percent}%</p>
+                </div>
+                <div class="mt-1 h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={t(lang, "templates.ariaScore", { percent: template.completeness.percent })}>
+                  <div class="h-full bg-ok" style={`width:${template.completeness.percent}%`}></div>
+                </div>
+                <p class="small mt-1">
+                  {t(lang, "templates.essentialCount", template.completeness.essential)} ·{' '}
+                  {t(lang, "templates.recommendedCount", template.completeness.recommended)} ·{' '}
+                  {t(lang, "templates.optionalCount", template.completeness.optional)}
+                </p>
+              </div>
+
+              <details class="mt-3">
+                <summary class="min-h-[44px] cursor-pointer py-2 text-sm font-semibold text-seam">
+                  {t(lang, "templates.bill", { count: template.lines.length })}
+                </summary>
+                <div class="mt-1 space-y-3">
+                  {zones.map((zone) => (
+                    <section aria-label={zone}>
+                      <h3 class="text-sm font-semibold">{zone}</h3>
+                      <ul class="mt-1 divide-y divide-line">
+                        {template.lines
+                          .filter((line) => line.zone === zone)
+                          .map((line) => (
+                            <li class="flex items-start justify-between gap-3 py-2">
+                              <div>
+                                <p class="text-sm">{line.productName}</p>
+                                <p class="small">{line.reason}</p>
+                              </div>
+                              <div class="text-right">
+                                <p class="mono whitespace-nowrap text-sm">{line.quantity} {line.unit}</p>
+                                <span class:list={['mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px]', tierClass[line.tier]]}>
+                                  {tierLabel[line.tier]}
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </details>
+            </article>
+          );
+        })
       }
-    </ul>
+    </div>
   </main>
   <EcosystemFooter />
   <ChatBubble cartCount={count} />

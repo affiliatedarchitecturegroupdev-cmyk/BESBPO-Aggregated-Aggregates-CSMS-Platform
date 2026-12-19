@@ -74,7 +74,28 @@ test("catalogue lists 115 products, searches, and returns spec rows", async () =
   const search = await app.request("/v1/catalogue/products?q=tile", {}, env);
   const found = ((await search.json()) as { items: { name: string }[] }).items;
   assert.ok(found.length > 0);
-  assert.ok(found.every((item) => item.name.toLowerCase().includes("tile")));
+  assert.ok(found.some((item) => item.name.toLowerCase().includes("tile")));
+
+  const cases = [
+    ["cement", "Cement 50 kg 42.5N"],
+    ["ceement", "Cement 50 kg 42.5N"],
+    ["ibr", "IBR roof sheet 0.5 mm x 6 m"],
+    ["tiles", "Floor tile 600 x 600"],
+    ["tilez", "Floor tile 600 x 600"],
+  ];
+  for (const [query, expected] of cases) {
+    const response = await app.request(`/v1/catalogue/products?q=${query}`, {}, env);
+    const items = ((await response.json()) as { items: { name: string }[] }).items;
+    assert.ok(
+      items.some((item) => item.name === expected),
+      `${query} should find ${expected}`,
+    );
+  }
+
+  const filtered = await app.request("/v1/catalogue/products?q=tile&dept=decor", {}, env);
+  const filteredItems = ((await filtered.json()) as { items: { department: string }[] }).items;
+  assert.ok(filteredItems.length > 0);
+  assert.ok(filteredItems.every((item) => item.department === "decor"));
 
   const detail = await app.request("/v1/catalogue/products/brick", {}, env);
   assert.equal(detail.status, 200);
@@ -84,6 +105,30 @@ test("catalogue lists 115 products, searches, and returns spec rows", async () =
   assert.ok(product.related.length > 0);
 
   assert.equal((await app.request("/v1/catalogue/products/nope", {}, env)).status, 404);
+});
+
+test("seven completeness templates expose tiers and prototype quantities", async () => {
+  const env = makeEnv();
+  const response = await app.request("/v1/catalogue/templates", {}, env);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as {
+    items: { id: string; status: string; lines: { productId: string; quantity: number; tier: string; productName: string }[] }[];
+  };
+  assert.equal(body.items.length, 7);
+  const roof = body.items.find((item) => item.id === "roof");
+  assert.ok(roof);
+  assert.equal(roof.lines.find((line) => line.productId === "ibr")?.quantity, 40);
+  assert.equal(roof.lines.find((line) => line.productId === "ibr")?.tier, "essential");
+  assert.equal(roof.lines.find((line) => line.productId === "insul")?.tier, "optional");
+  assert.ok(roof.lines.every((line) => line.productName.length > 0));
+
+  const sized = await app.request("/v1/catalogue/templates/roof?n=80", {}, env);
+  assert.equal(sized.status, 200);
+  const sizedBody = (await sized.json()) as { values: { n: number }; lines: { productId: string; quantity: number }[] };
+  assert.equal(sizedBody.values.n, 80);
+  assert.equal(sizedBody.lines.find((line) => line.productId === "ibr")?.quantity, 80);
+
+  assert.equal((await app.request("/v1/catalogue/templates/nope", {}, env)).status, 404);
 });
 
 test("pricing uses the fee engine and rejects unknown products", async () => {

@@ -1,0 +1,218 @@
+{
+  "at": "2026-12-19T08:24:38.235Z",
+  "label": "Increment 8: chat assistant, search polish, completeness tiers, i18n foundation",
+  "commit": "55665e5",
+  "branch": "main",
+  "totals": {
+    "files": 219,
+    "lines": 14815
+  },
+  "byArea": {
+    "API": {
+      "files": 27,
+      "lines": 2791,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 23,
+          "lines": 2721
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 68,
+      "lines": 4427,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".astro": {
+          "files": 37,
+          "lines": 2387
+        },
+        ".ts": {
+          "files": 23,
+          "lines": 1839
+        },
+        ".js": {
+          "files": 1,
+          "lines": 23
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 25,
+      "lines": 1236,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 7,
+          "lines": 177
+        },
+        ".astro": {
+          "files": 11,
+          "lines": 948
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 34,
+      "lines": 2142,
+      "byExt": {
+        ".sql": {
+          "files": 6,
+          "lines": 381
+        },
+        ".json": {
+          "files": 12,
+          "lines": 403
+        },
+        ".ts": {
+          "files": 14,
+          "lines": 1324
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 13,
+      "lines": 952,
+      "byExt": {
+        ".mjs": {
+          "files": 11,
+          "lines": 797
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 8,
+      "lines": 505,
+      "byExt": {
+        ".ts": {
+          "files": 8,
+          "lines": 505
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 271,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 182
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 34,
+      "lines": 2422,
+      "byExt": {
+        ".md": {
+          "files": 29,
+          "lines": 1355
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 310
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 624
+        }
+      }
+    }
+  }
+}

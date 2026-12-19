@@ -4,24 +4,32 @@ import ChatBubble from "../components/ChatBubble.astro";
 import EcosystemFooter from "../components/EcosystemFooter.astro";
 import Header from "../components/Header.astro";
 import ProductCard from "../components/ProductCard.astro";
+import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
 import { cartCount, readCart } from "../lib/cart.ts";
 import { listProducts } from "../lib/catalogue.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const q = Astro.url.searchParams.get("q")?.trim() ?? "";
 const result = q ? await listProducts({ q, limit: 60 }) : { items: [], offline: false };
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
+const title = q ? t(lang, "search.resultsFor", { query: q }) : t(lang, "search.title");
 ---
-<Base title={q ? `Search: ${q}` : 'Search'} noindex>
+<Base title={title} noindex>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">{q ? `Results for “${q}”` : 'Search the catalogue'}</h1>
-    {q && <p class="small mt-1">{result.items.length} products. {result.offline ? 'Sample catalogue (API offline).' : ''}</p>}
-    {!q && <p class="small mt-1">Type a product, a class or a project in the search box above.</p>}
+    <h1 class="mt-5 font-display text-2xl">{q ? t(lang, "search.resultsFor", { query: q }) : t(lang, "search.heading")}</h1>
+    {q && (
+      <p class="small mt-1">
+        {t(lang, "search.count", { count: result.items.length })} {result.offline ? t(lang, "search.sample") : ''}
+      </p>
+    )}
+    {!q && <p class="small mt-1">{t(lang, "search.prompt")}</p>}
     <div class="masonry mt-4">
       {result.items.map((product) => <ProductCard product={product} />)}
     </div>
+    {q && result.items.length === 0 && <p class="mt-6 rounded-lg border border-line bg-white p-4 text-sm">{t(lang, "search.none", { query: q })}</p>}
   </main>
   <EcosystemFooter />
   <ChatBubble cartCount={count} />

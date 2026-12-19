@@ -1,16 +1,22 @@
 ---
 import { formatRand } from "@csms/fee-engine";
+import { getLang, type MessageKey, t } from "../i18n/index.ts";
 import { cardPrice, type MerchRail } from "../lib/catalogue.ts";
 
 interface Props {
   rail: MerchRail;
 }
 const { rail } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const headingId = `rail-${rail.id}`;
+const title =
+  rail.kind === "budget"
+    ? t(lang, "rail.budget", { amount: rail.title.replace(/[^0-9 ]/g, "").trim() })
+    : t(lang, `rail.${rail.kind}` as MessageKey);
 ---
 <section class="mt-8" aria-labelledby={headingId}>
-  <h2 id={headingId} class="font-display text-xl">{rail.title}</h2>
-  <ul class="mt-3 flex snap-x gap-3 overflow-x-auto pb-2" aria-label={rail.title} tabindex="0">
+  <h2 id={headingId} class="font-display text-xl">{title}</h2>
+  <ul class="mt-3 flex snap-x gap-3 overflow-x-auto pb-2" aria-label={title} tabindex="0">
     {
       rail.items.map((product) => {
         const price = cardPrice(product);
@@ -31,10 +37,10 @@ const headingId = `rail-${rail.id}`;
             <a href={`/?p=${product.id}#specs`} class="mt-1 inline-flex min-h-[44px] items-center font-display text-[17px] leading-5 hover:underline">
               {product.name}
             </a>
-            <p class="small mt-1">{product.spec ?? product.className} · per {product.unit}</p>
+            <p class="small mt-1">{product.spec ?? product.className} · {t(lang, "home.per", { unit: product.unit })}</p>
             <p class="mt-2">
               <span class="money text-[16px]">{formatRand(price.totalCents)}</span>
-              <span class="small"> financed · from {formatRand(price.monthlyCents)} / month*</span>
+              <span class="small"> {t(lang, "home.financed", { amount: formatRand(price.monthlyCents) })}</span>
             </p>
           </li>
         );

@@ -1,18 +1,226 @@
 ---
+import { getLang, t } from "../i18n/index.ts";
+
 interface Props {
   cartCount?: number;
 }
 const { cartCount = 0 } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const buttonBottom = cartCount > 0 ? "bottom-[136px] md:bottom-16" : "bottom-[84px] md:bottom-16";
+const panelBottom = cartCount > 0 ? "bottom-[200px] md:bottom-24" : "bottom-[148px] md:bottom-24";
+const copy = {
+  title: t(lang, "chat.title"),
+  subtitle: t(lang, "chat.subtitle"),
+  close: t(lang, "chat.close"),
+  openLabel: t(lang, "chat.openLabel"),
+  greeting: t(lang, "chat.greeting"),
+  placeholder: t(lang, "chat.placeholder"),
+  humanPlaceholder: t(lang, "chat.humanPlaceholder"),
+  send: t(lang, "chat.send"),
+  messageLabel: t(lang, "chat.messageLabel"),
+  human: t(lang, "chat.human"),
+  back: t(lang, "chat.back"),
+  humanMode: t(lang, "chat.humanMode"),
+  handoffNote: t(lang, "chat.handoffNote"),
+  whatsapp: t(lang, "chat.whatsapp"),
+  support: t(lang, "chat.support"),
+  connecting: t(lang, "chat.connecting"),
+  backAssistant: t(lang, "chat.backAssistant"),
+  ack: t(lang, "chat.ack"),
+  replies: {
+    tiling: t(lang, "chat.reply.tiling"),
+    kitchen: t(lang, "chat.reply.kitchen"),
+    garage: t(lang, "chat.reply.garage"),
+    paving: t(lang, "chat.reply.paving"),
+    roof: t(lang, "chat.reply.roof"),
+    wall: t(lang, "chat.reply.wall"),
+    solar: t(lang, "chat.reply.solar"),
+    paint: t(lang, "chat.reply.paint"),
+    fallback: t(lang, "chat.reply.fallback"),
+  },
+};
 ---
-<aside aria-label="Support">
-<a
-  href="/support"
-  class:list={['fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-seam text-limestone shadow-lg', cartCount > 0 ? 'bottom-[136px] md:bottom-16' : 'bottom-[84px] md:bottom-16']}
-  aria-label="Chat with the WhatsApp assistant"
->
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-    <path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.5A9 9 0 1 1 21 12z" />
-    <path d="M8 10h8M8 14h5" />
-  </svg>
-</a>
+<aside aria-label={copy.title} data-chat>
+  <section
+    id="assistant-panel"
+    data-chat-panel
+    hidden
+    style="display:none"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="assistant-title"
+    class:list={[
+      "fixed right-4 z-40 flex max-h-[70vh] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xl",
+      panelBottom,
+    ]}
+  >
+    <header class="flex items-start justify-between gap-2 border-b border-line px-3 py-2.5">
+      <div>
+        <h2 id="assistant-title" class="font-display text-base">{copy.title}</h2>
+        <p class="small" data-chat-mode>{copy.subtitle}</p>
+      </div>
+      <button type="button" data-chat-close class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl text-slate hover:bg-limestone" aria-label={copy.close}>
+        ×
+      </button>
+    </header>
+
+    <div class="flex-1 space-y-2 overflow-y-auto p-3" data-chat-log role="log" aria-live="polite" aria-relevant="additions"></div>
+
+    <div class="hidden border-t border-line bg-limestone/60 px-3 py-2" data-chat-handoff>
+      <p class="small">{copy.handoffNote}</p>
+      <a data-chat-whatsapp href="https://wa.me/27683676276" target="_blank" rel="noopener" class="btn-seam mt-2 w-full text-sm">
+        {copy.whatsapp}
+      </a>
+      <a href="/support" class="mt-1 inline-flex min-h-[44px] items-center text-sm text-seam underline">{copy.support}</a>
+    </div>
+
+    <form data-chat-form class="flex gap-2 border-t border-line p-2.5">
+      <label for="chat-message" class="sr-only">{copy.messageLabel}</label>
+      <input
+        id="chat-message"
+        data-chat-input
+        name="message"
+        type="text"
+        autocomplete="off"
+        placeholder={copy.placeholder}
+        class="min-h-[44px] min-w-0 flex-1 rounded-lg border border-line px-3 text-base"
+      />
+      <button type="submit" class="btn-seam px-3 text-sm">{copy.send}</button>
+    </form>
+
+    <div class="flex items-center justify-between gap-2 border-t border-line px-3 py-1.5">
+      <button type="button" data-chat-human class="inline-flex min-h-[44px] items-center text-sm font-semibold text-seam">{copy.human}</button>
+      <a href="/support" class="inline-flex min-h-[44px] items-center text-sm text-slate underline">{copy.support}</a>
+    </div>
+  </section>
+
+  <button
+    type="button"
+    data-chat-toggle
+    aria-expanded="false"
+    aria-controls="assistant-panel"
+    aria-label={copy.openLabel}
+    class:list={[
+      "fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-seam text-limestone shadow-lg",
+      buttonBottom,
+    ]}
+  >
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M4 20l1.3-4.2A8 8 0 1 1 8.2 18.8z" />
+      <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6" stroke-linecap="round" />
+    </svg>
+  </button>
+  <script type="application/json" data-chat-copy set:html={JSON.stringify(copy)}></script>
 </aside>
+
+<script>
+  interface ChatCopy {
+    greeting: string;
+    placeholder: string;
+    humanPlaceholder: string;
+    human: string;
+    back: string;
+    subtitle: string;
+    messageLabel: string;
+    humanMode: string;
+    connecting: string;
+    backAssistant: string;
+    ack: string;
+    replies: Record<string, string>;
+  }
+
+  const root = document.querySelector("[data-chat]");
+  const copyNode = document.querySelector("[data-chat-copy]");
+  if (root && copyNode) {
+    const copy = JSON.parse(copyNode.textContent ?? "{}") as ChatCopy;
+    const panel = root.querySelector<HTMLElement>("[data-chat-panel]");
+    const toggle = root.querySelector<HTMLButtonElement>("[data-chat-toggle]");
+    const close = root.querySelector<HTMLButtonElement>("[data-chat-close]");
+    const log = root.querySelector<HTMLElement>("[data-chat-log]");
+    const form = root.querySelector<HTMLFormElement>("[data-chat-form]");
+    const input = root.querySelector<HTMLInputElement>("[data-chat-input]");
+    const human = root.querySelector<HTMLButtonElement>("[data-chat-human]");
+    const mode = root.querySelector<HTMLElement>("[data-chat-mode]");
+    const handoff = root.querySelector<HTMLElement>("[data-chat-handoff]");
+    const whatsapp = root.querySelector<HTMLAnchorElement>("[data-chat-whatsapp]");
+    let open = false;
+    let humanMode = false;
+    let greeted = false;
+
+    const say = (text: string, from: "bot" | "user" = "bot") => {
+      if (!log) return;
+      const bubble = document.createElement("p");
+      bubble.className =
+        from === "user"
+          ? "ml-auto max-w-[88%] rounded-lg bg-seam px-3 py-2 text-sm text-limestone"
+          : "max-w-[88%] rounded-lg bg-limestone px-3 py-2 text-sm";
+      bubble.textContent = text;
+      log.append(bubble);
+      log.scrollTop = log.scrollHeight;
+    };
+
+    const setOpen = (next: boolean) => {
+      open = next;
+      if (panel) {
+        panel.hidden = !next;
+        panel.style.display = next ? "flex" : "none";
+      }
+      toggle?.setAttribute("aria-expanded", String(next));
+      if (next) {
+        if (!greeted) {
+          greeted = true;
+          say(copy.greeting);
+        }
+        input?.focus();
+      } else {
+        toggle?.focus();
+      }
+    };
+
+    const setHuman = (next: boolean) => {
+      humanMode = next;
+      if (human) human.textContent = next ? copy.back : copy.human;
+      if (mode) mode.textContent = next ? copy.humanMode : copy.subtitle;
+      if (handoff) handoff.classList.toggle("hidden", !next);
+      if (input) input.placeholder = next ? copy.humanPlaceholder : copy.placeholder;
+      say(next ? copy.connecting : copy.backAssistant);
+      input?.focus();
+    };
+
+    const reply = (text: string): string => {
+      const value = text.toLowerCase();
+      const area = value.match(/(\d+(?:\.\d+)?)\s*(m2|m²|sq)/);
+      if (area && /tile|tiling|floor|bedroom/.test(value)) return copy.replies.tiling.replace("{area}", area[1] ?? "");
+      if (/kitchen/.test(value)) return copy.replies.kitchen;
+      if (/garage/.test(value)) return copy.replies.garage;
+      if (/paver|paving|driveway/.test(value)) return copy.replies.paving;
+      if (/roof|ibr|sheet/.test(value)) return copy.replies.roof;
+      if (/brick|wall/.test(value)) return copy.replies.wall;
+      if (/solar|panel|battery|inverter/.test(value)) return copy.replies.solar;
+      if (/paint/.test(value)) return copy.replies.paint;
+      return copy.replies.fallback;
+    };
+
+    toggle?.addEventListener("click", () => setOpen(!open));
+    close?.addEventListener("click", () => setOpen(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && open) setOpen(false);
+    });
+
+    human?.addEventListener("click", () => setHuman(!humanMode));
+
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input?.value.trim() ?? "";
+      if (!text) return;
+      say(text, "user");
+      if (input) input.value = "";
+      if (humanMode) {
+        say(copy.ack);
+        if (whatsapp) whatsapp.href = `https://wa.me/27683676276?text=${encodeURIComponent(text)}`;
+      } else {
+        say(reply(text));
+      }
+    });
+  }
+</script>

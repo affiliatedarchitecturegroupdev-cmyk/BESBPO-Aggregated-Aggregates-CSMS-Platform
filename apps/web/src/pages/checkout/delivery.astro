@@ -4,11 +4,13 @@ import ChatBubble from "../../components/ChatBubble.astro";
 import CheckoutSteps from "../../components/CheckoutSteps.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
 import { cartCount, readCart } from "../../lib/cart.ts";
 import { readCheckout, writeCheckout } from "../../lib/checkout.ts";
 import { field } from "../../lib/http.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
 if (count === 0) return Astro.redirect("/cart");
@@ -40,60 +42,60 @@ if (Astro.request.method === "POST") {
   return Astro.redirect("/checkout/offers");
 }
 ---
-<Base title="Checkout — delivery">
+<Base title={t(lang, "checkout.deliveryTitle")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Where is the project?</h1>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "checkout.deliveryHeading")}</h1>
     <CheckoutSteps step={2} />
-    <p class="small mt-2">Heavy materials are delivered by truck. Smaller parcels can go to a Pargo pickup point.</p>
+    <p class="small mt-2">{t(lang, "checkout.deliveryIntro")}</p>
 
     {
       error && (
         <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
-          Add a street address, a town and a province.
+          {t(lang, "checkout.errorAddress")}
         </p>
       )
     }
 
     <form method="post" class="card mt-4 space-y-4 p-4">
       <fieldset>
-        <legend class="label">How should we deliver?</legend>
+        <legend class="label">{t(lang, "checkout.howDeliver")}</legend>
         <label class="flex min-h-[44px] items-center gap-2 text-sm">
           <input type="radio" name="deliveryMethod" value="delivery" checked={details.deliveryMethod !== 'collect'} />
-          Deliver to site
+          {t(lang, "checkout.deliverSite")}
         </label>
         <label class="flex min-h-[44px] items-center gap-2 text-sm">
           <input type="radio" name="deliveryMethod" value="collect" checked={details.deliveryMethod === 'collect'} />
-          I will collect from the branch
+          {t(lang, "checkout.collect")}
         </label>
       </fieldset>
       <div>
-        <label class="label" for="line1">Street address</label>
+        <label class="label" for="line1">{t(lang, "checkout.street")}</label>
         <input id="line1" name="line1" class="field" autocomplete="address-line1" required minlength="3" value={details.line1} />
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
         <div>
-          <label class="label" for="suburb">Suburb (optional)</label>
+          <label class="label" for="suburb">{t(lang, "checkout.suburb")}</label>
           <input id="suburb" name="suburb" class="field" autocomplete="address-line2" value={details.suburb} />
         </div>
         <div>
-          <label class="label" for="town">Town or city</label>
+          <label class="label" for="town">{t(lang, "checkout.town")}</label>
           <input id="town" name="town" class="field" autocomplete="address-level2" required value={details.town} />
         </div>
         <div>
-          <label class="label" for="province">Province</label>
+          <label class="label" for="province">{t(lang, "checkout.province")}</label>
           <select id="province" name="province" class="field" required>
-            <option value="">Choose a province</option>
+            <option value="">{t(lang, "checkout.chooseProvince")}</option>
             {provinces.map((province) => <option value={province} selected={details.province === province}>{province}</option>)}
           </select>
         </div>
         <div>
-          <label class="label" for="postalCode">Postal code (optional)</label>
+          <label class="label" for="postalCode">{t(lang, "checkout.postal")}</label>
           <input id="postalCode" name="postalCode" class="field" autocomplete="postal-code" inputmode="numeric" value={details.postalCode} />
         </div>
       </div>
-      <button type="submit" class="btn-cta w-full">See my credit offers</button>
-      <p class="small">Coverage is confirmed before dispatch. Out-of-area orders are quoted by the sales desk.</p>
+      <button type="submit" class="btn-cta w-full">{t(lang, "checkout.seeOffers")}</button>
+      <p class="small">{t(lang, "checkout.coverageNote")}</p>
     </form>
   </main>
   <EcosystemFooter />

@@ -1,11 +1,14 @@
 ---
+import { getLang, t } from "../i18n/index.ts";
+
 interface Props {
   step: number;
 }
 const { step } = Astro.props;
-const steps = ["Contact", "Delivery", "Offers", "Review"];
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const steps = [t(lang, "checkout.contact"), t(lang, "checkout.delivery"), t(lang, "checkout.offers"), t(lang, "checkout.review")];
 ---
-<ol class="mt-3 flex flex-wrap gap-2" aria-label="Checkout progress">
+<ol class="mt-3 flex flex-wrap gap-2" aria-label={t(lang, "checkout.progress")}>
   {
     steps.map((label, index) => {
       const number = index + 1;

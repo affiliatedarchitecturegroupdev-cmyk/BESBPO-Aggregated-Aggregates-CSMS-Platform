@@ -5,6 +5,7 @@ import ChatBubble from "../../components/ChatBubble.astro";
 import CheckoutSteps from "../../components/CheckoutSteps.astro";
 import EcosystemFooter from "../../components/EcosystemFooter.astro";
 import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
 import Base from "../../layouts/Base.astro";
 import { ApiError, ApiOffline, api } from "../../lib/api.ts";
 import { cartCount, readCart } from "../../lib/cart.ts";
@@ -19,6 +20,7 @@ interface OffersResponse {
   note: string;
 }
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
 if (count === 0 && Astro.request.method === "GET") return Astro.redirect("/cart");
@@ -73,7 +75,7 @@ if (Astro.request.method === "POST") {
       if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
       return Astro.redirect(`/checkout/decision/error${query.size ? `?${query.toString()}` : ""}`);
     }
-    error = "The credit service is not reachable. Start the API with pnpm dev:api and try again.";
+    error = t(lang, "checkout.serviceUnreachable");
   }
 } else if (orderRef && token) {
   try {
@@ -96,19 +98,18 @@ if (Astro.request.method === "POST") {
       if (cause instanceof ApiError && cause.reference) query.set("ref", cause.reference);
       return Astro.redirect(`/checkout/decision/error?${query.toString()}`);
     }
-    error = "Could not load offers. The credit service is not reachable.";
+    error = t(lang, "checkout.offersUnreachable");
   }
 }
 const preferred = offersData?.terms.find((term) => term.months === 48) ?? offersData?.terms[0];
 ---
-<Base title="Checkout — Nedbank offers">
+<Base title={t(lang, "checkout.offersTitle")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Your Nedbank offers</h1>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "checkout.offersHeading")}</h1>
     <CheckoutSteps step={3} />
     <p class="small mt-2">
-      CSMS asked Nedbank to check your bank profile. Nedbank makes the credit decision. The offer below is the truth; our cart total must match it to
-      the cent.
+      {t(lang, "checkout.offersIntro")}
     </p>
 
     {
@@ -116,7 +117,7 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
         <div class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
           <p>{error}</p>
           <form method="post" class="mt-2">
-            <button type="submit" class="btn-seam text-sm">Try again</button>
+            <button type="submit" class="btn-seam text-sm">{t(lang, "checkout.tryAgain")}</button>
           </form>
         </div>
       )
@@ -125,11 +126,11 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
     {
       !offersData && !error && (
         <form method="post" class="card mt-4 p-4">
-          <p class="font-display text-lg">Ready when you are</p>
+          <p class="font-display text-lg">{t(lang, "checkout.readyTitle")}</p>
           <p class="small mt-1">
-            This creates the order and the credit intent with the mock lender. No real credit is applied for in this build.
+            {t(lang, "checkout.readyBody")}
           </p>
-          <button type="submit" class="btn-cta mt-3 w-full">Get my offers</button>
+          <button type="submit" class="btn-cta mt-3 w-full">{t(lang, "checkout.getOffers")}</button>
         </form>
       )
     }
@@ -138,7 +139,7 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
       offersData && (
         <>
           <section class="card mt-4 p-4">
-            <p class="small">Amount to finance</p>
+            <p class="small">{t(lang, "checkout.amountFinance")}</p>
             <p class="money text-2xl">{formatRand(offersData.amountCents)}</p>
             <p class="small mt-1">{offersData.note}</p>
           </section>
@@ -148,7 +149,7 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
             {offersData.offers.map((offer) => (
               <fieldset>
                 <legend class="font-display text-lg">{offer.name}</legend>
-                <p class="small">Terms from {offer.minTermMonths} to {offer.maxTermMonths} months.</p>
+                <p class="small">{t(lang, "checkout.termsFrom", { min: offer.minTermMonths, max: offer.maxTermMonths })}</p>
                 <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {offersData.terms
                     .filter((term) => term.months >= offer.minTermMonths && term.months <= offer.maxTermMonths)
@@ -162,7 +163,7 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
                           required
                         />
                         <span>
-                          <span class="mono block text-[12px] text-slate">{term.months} months</span>
+                          <span class="mono block text-[12px] text-slate">{t(lang, "checkout.months", { count: term.months })}</span>
                           <span class="money">{formatRand(term.instalmentCents)}</span>
                         </span>
                       </label>
@@ -171,9 +172,9 @@ const preferred = offersData?.terms.find((term) => term.months === 48) ?? offers
               </fieldset>
             ))}
             <p class="small">
-              Indicative instalments at {offersData.indicativeRatePercent}% per year. Nedbank's offer document sets the final rate, fees and insurance.
+              {t(lang, "checkout.indicative", { rate: offersData.indicativeRatePercent })}
             </p>
-            <button type="submit" class="btn-cta w-full">Review and accept</button>
+            <button type="submit" class="btn-cta w-full">{t(lang, "checkout.reviewAccept")}</button>
           </form>
         </>
       )

@@ -196,6 +196,56 @@ export const merchRailSchema = z.object({
 });
 export type MerchRail = z.infer<typeof merchRailSchema>;
 
+export const templateLineSchema = z.object({
+  productId: z.string(),
+  productName: z.string(),
+  quantity: z.number(),
+  unit: z.string(),
+  tier: z.enum(["essential", "recommended", "optional"]),
+  zone: z.string(),
+  reason: z.string(),
+  basePriceCents: centsSchema,
+});
+export type TemplateLine = z.infer<typeof templateLineSchema>;
+
+export const tierCountSchema = z.object({
+  selected: z.number().int(),
+  total: z.number().int(),
+});
+export type TierCount = z.infer<typeof tierCountSchema>;
+
+export const completenessSchema = z.object({
+  percent: z.number().int(),
+  essential: tierCountSchema,
+  recommended: tierCountSchema,
+  optional: tierCountSchema,
+});
+export type Completeness = z.infer<typeof completenessSchema>;
+
+export const templateInputSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  min: z.number(),
+  max: z.number(),
+  step: z.number(),
+  value: z.number(),
+});
+export type TemplateInput = z.infer<typeof templateInputSchema>;
+
+export const templateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  status: z.string(),
+  validatedRole: z.string().nullable().optional(),
+  validatedAt: z.string().nullable().optional(),
+  inputs: z.array(templateInputSchema),
+  lines: z.array(templateLineSchema),
+  completeness: completenessSchema,
+});
+export type Template = z.infer<typeof templateSchema>;
+
 export const quoteSchema = z.object({
   id: z.string(),
   status: quoteStatusSchema,

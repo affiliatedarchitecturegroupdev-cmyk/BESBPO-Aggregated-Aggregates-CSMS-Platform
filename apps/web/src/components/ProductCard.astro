@@ -1,5 +1,6 @@
 ---
 import { formatRand } from "@csms/fee-engine";
+import { getLang, t } from "../i18n/index.ts";
 import { cardPrice, type Product } from "../lib/catalogue.ts";
 
 interface Props {
@@ -7,28 +8,29 @@ interface Props {
   sponsored?: boolean;
 }
 const { product, sponsored = false } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const price = cardPrice(product);
 ---
 <article class="card overflow-hidden">
-  {sponsored && <p class="border-b border-line px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-slate">Sponsored</p>}
+  {sponsored && <p class="border-b border-line px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-slate">{t(lang, "home.sponsored")}</p>}
   {product.imageUrl && <img src={product.imageUrl} alt={product.name} width="480" height="240" loading="lazy" decoding="async" class="h-[120px] w-full object-cover" />}
   <div class="space-y-2 p-3.5">
     <span class="chip">{product.className.toUpperCase()}</span>
     <h3 class="font-display text-[19px] leading-6">{product.name}</h3>
     <p class="small">
-      {product.spec ?? product.className} · per {product.unit}
+      {product.spec ?? product.className} · {t(lang, "home.per", { unit: product.unit })}
     </p>
     <p>
       <span class="money text-[17px]">{formatRand(price.totalCents)}</span>
-      <span class="small"> financed · from {formatRand(price.monthlyCents)} / month*</span>
+      <span class="small"> {t(lang, "home.financed", { amount: formatRand(price.monthlyCents) })}</span>
     </p>
     <div class="flex gap-2">
-      <a href={`/?p=${product.id}#specs`} class="btn-ghost flex-1 text-sm">Specs and details</a>
+      <a href={`/?p=${product.id}#specs`} class="btn-ghost flex-1 text-sm">{t(lang, "home.specs")}</a>
       <form method="post" action="/api/cart/add" class="flex-1">
         <input type="hidden" name="productId" value={product.id} />
         <input type="hidden" name="quantity" value={Math.max(1, product.step)} />
         <input type="hidden" name="labour" value="1" />
-        <button type="submit" class="btn-seam w-full text-sm" aria-label={`Add ${product.name} to cart`}>Add</button>
+        <button type="submit" class="btn-seam w-full text-sm" aria-label={t(lang, "home.addToCart", { name: product.name })}>{t(lang, "home.add")}</button>
       </form>
     </div>
   </div>

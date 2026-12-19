@@ -1,9 +1,11 @@
+import { planTemplate, type TemplatePlan, templateDefinitions } from "@csms/domain";
 import { errorEnvelope } from "@csms/shared";
 import { Hono } from "hono";
 import { audit, mapProduct, type ProductRow } from "../db.ts";
 import type { AppBindings, Env } from "../env.ts";
 import { loadRails } from "../merchandising.ts";
 import { actor, requireAction, requireManagement } from "../middleware/auth.ts";
+import { rankProducts } from "../search.ts";
 
 interface ProductWithSpecs extends ProductRow {
   specs?: { label: string; value: string }[];
@@ -37,6 +39,45 @@ async function storeImage(env: Env, key: string, bytes: ArrayBuffer, contentType
   return true;
 }
 
+interface TemplateProduct {
+  id: string;
+  name: string;
+  unit: string;
+  base_price_cents: number;
+}
+
+async function enrichPlan(db: D1Database, plan: TemplatePlan) {
+  const ids = [...new Set(plan.lines.map((line) => line.productId))];
+  const rows = await db
+    .prepare(`SELECT id, name, unit, base_price_cents FROM products WHERE id IN (${ids.map(() => "?").join(",")})`)
+    .bind(...ids)
+    .all<TemplateProduct>();
+  const products = new Map(rows.results.map((row) => [row.id, row]));
+  return {
+    ...plan,
+    lines: plan.lines.map((line) => {
+      const product = products.get(line.productId);
+      return {
+        ...line,
+        productName: product?.name ?? line.productId,
+        unit: product?.unit ?? "unit",
+        basePriceCents: product?.base_price_cents ?? 0,
+      };
+    }),
+  };
+}
+
+const templateValues = (id: string, query: Record<string, string>): Record<string, number> => {
+  const definition = templateDefinitions.find((template) => template.id === id);
+  if (!definition) return {};
+  return Object.fromEntries(
+    definition.inputs.flatMap((item) => {
+      const value = Number(query[item.key]);
+      return Number.isFinite(value) ? [[item.key, value]] : [];
+    }),
+  );
+};
+
 export const catalogue = new Hono<AppBindings>()
   .get("/products", async (c) => {
     const dept = c.req.query("dept");
@@ -55,14 +96,15 @@ export const catalogue = new Hono<AppBindings>()
       where.push("c.name=?");
       args.push(cls);
     }
+    const select = `SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id`;
     if (q) {
-      where.push("(p.name LIKE ? OR p.spec LIKE ? OR c.name LIKE ?)");
-      const like = `%${q}%`;
-      args.push(like, like, like);
+      const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY p.department, p.name`)
+        .bind(...args)
+        .all<ProductRow>();
+      const ranked = rankProducts(rows.results, q).slice(offset, offset + limit);
+      return c.json({ items: ranked.map(mapProduct), limit, offset });
     }
-    const sql = `SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id
-      WHERE ${where.join(" AND ")} ORDER BY p.department, p.name LIMIT ? OFFSET ?`;
-    const rows = await c.env.DB.prepare(sql)
+    const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY p.department, p.name LIMIT ? OFFSET ?`)
       .bind(...args, limit, offset)
       .all<ProductRow>();
     return c.json({ items: rows.results.map(mapProduct), limit, offset });
@@ -74,6 +116,55 @@ export const catalogue = new Hono<AppBindings>()
       department: string;
     }>();
     return c.json({ items: rows.results });
+  })
+  .get("/templates", async (c) => {
+    const stored = await c.env.DB.prepare("SELECT id, status, validated_role, validated_at FROM templates").all<{
+      id: string;
+      status: string;
+      validated_role: string | null;
+      validated_at: string | null;
+    }>();
+    const statuses = new Map(stored.results.map((row) => [row.id, row]));
+    const items = await Promise.all(
+      templateDefinitions.map(async (definition) => {
+        const plan = planTemplate(definition.id);
+        if (!plan) return null;
+        const enriched = await enrichPlan(c.env.DB, plan);
+        const state = statuses.get(definition.id);
+        return {
+          id: definition.id,
+          name: definition.name,
+          description: definition.description,
+          status: state?.status ?? "draft",
+          validatedRole: state?.validated_role ?? null,
+          validatedAt: state?.validated_at ?? null,
+          inputs: definition.inputs,
+          lines: enriched.lines,
+          completeness: enriched.completeness,
+        };
+      }),
+    );
+    return c.json({ items: items.filter((item) => item !== null) });
+  })
+  .get("/templates/:id", async (c) => {
+    const id = c.req.param("id");
+    const plan = planTemplate(id, templateValues(id, c.req.query()));
+    if (!plan) return c.json(errorEnvelope("not_found", "template not found", c.get("requestId")), 404);
+    const state = await c.env.DB.prepare("SELECT status, validated_role, validated_at FROM templates WHERE id=?")
+      .bind(id)
+      .first<{ status: string; validated_role: string | null; validated_at: string | null }>();
+    return c.json({
+      id: plan.template.id,
+      name: plan.template.name,
+      description: plan.template.description,
+      status: state?.status ?? "draft",
+      validatedRole: state?.validated_role ?? null,
+      validatedAt: state?.validated_at ?? null,
+      inputs: plan.template.inputs,
+      values: plan.inputs,
+      lines: (await enrichPlan(c.env.DB, plan)).lines,
+      completeness: plan.completeness,
+    });
   })
   .get("/products/:id", async (c) => {
     const id = c.req.param("id");

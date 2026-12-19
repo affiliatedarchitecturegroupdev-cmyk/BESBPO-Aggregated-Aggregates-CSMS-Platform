@@ -3,34 +3,33 @@ import BottomNav from "../components/BottomNav.astro";
 import ChatBubble from "../components/ChatBubble.astro";
 import EcosystemFooter from "../components/EcosystemFooter.astro";
 import Header from "../components/Header.astro";
+import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
 import { cartCount, readCart } from "../lib/cart.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
 ---
-<Base title="Rewards for creators — Aggregated Aggregates Credit">
+<Base title={t(lang, "rewards.title")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">Post a project. Earn when it is built.</h1>
-    <p class="small mt-2">
-      Creators publish project looks to the feed. When a follower buys a financed project through your link, you earn commission under the affiliate
-      agreement. CSMS does not pay for impressions or likes.
-    </p>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "rewards.title")}</h1>
+    <p class="small mt-2">{t(lang, "rewards.intro")}</p>
     <ol class="mt-4 space-y-2">
-      <li class="card p-4"><b>1. Publish</b><p class="small mt-1">Post a look with the products you used. Mark sponsored posts as #ad.</p></li>
-      <li class="card p-4"><b>2. Followers build</b><p class="small mt-1">They add your bundle to a cart and apply for Nedbank credit.</p></li>
-      <li class="card p-4"><b>3. Get paid</b><p class="small mt-1">Commission is calculated on the financed order after funds are received. Rates live in your affiliate agreement and in the console.</p></li>
+      <li class="card p-4"><b>{t(lang, "rewards.step1Title")}</b><p class="small mt-1">{t(lang, "rewards.step1Body")}</p></li>
+      <li class="card p-4"><b>{t(lang, "rewards.step2Title")}</b><p class="small mt-1">{t(lang, "rewards.step2Body")}</p></li>
+      <li class="card p-4"><b>{t(lang, "rewards.step3Title")}</b><p class="small mt-1">{t(lang, "rewards.step3Body")}</p></li>
     </ol>
     <section class="card mt-4 p-4">
-      <h2 class="font-display text-lg">The rules</h2>
+      <h2 class="font-display text-lg">{t(lang, "rewards.rulesTitle")}</h2>
       <ul class="mt-2 space-y-1.5 text-sm">
-        <li>· Disclose every paid partnership. Undisclosed ads are removed.</li>
-        <li>· No promises about approval. Nedbank decides, not CSMS and not the creator.</li>
-        <li>· No fake reviews, no copied projects, no competitor pricing claims.</li>
-        <li>· Payouts need a verified profile and a tax number where the law requires one.</li>
+        <li>· {t(lang, "rewards.rule1")}</li>
+        <li>· {t(lang, "rewards.rule2")}</li>
+        <li>· {t(lang, "rewards.rule3")}</li>
+        <li>· {t(lang, "rewards.rule4")}</li>
       </ul>
-      <a href="/support" class="btn-seam mt-4">Ask about the creator programme</a>
+      <a href="/support" class="btn-seam mt-4">{t(lang, "rewards.ask")}</a>
     </section>
   </main>
   <EcosystemFooter />

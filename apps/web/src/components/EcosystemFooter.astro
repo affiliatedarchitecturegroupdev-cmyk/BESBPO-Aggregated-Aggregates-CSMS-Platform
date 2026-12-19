@@ -1,31 +1,31 @@
 ---
+import { getLang, t } from "../i18n/index.ts";
 import { ecosystemLinks } from "../lib/ecosystem.ts";
 
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const legal = [
-  { href: "/terms-and-conditions", label: "Terms and conditions" },
-  { href: "/privacy-policy", label: "Privacy policy" },
-  { href: "/popia-compliance-notice", label: "POPIA notice" },
-  { href: "/paia-manual", label: "PAIA manual" },
+  { href: "/terms-and-conditions", label: t(lang, "footer.terms") },
+  { href: "/privacy-policy", label: t(lang, "footer.privacy") },
+  { href: "/popia-compliance-notice", label: t(lang, "footer.popia") },
+  { href: "/paia-manual", label: t(lang, "footer.paia") },
 ];
 const year = new Date().getFullYear();
 ---
 <footer class="mt-10 border-t border-line bg-white pb-[150px] md:pb-8">
   <div class="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-3">
     <div>
-      <p class="font-display text-base font-bold">Aggregated Aggregates</p>
-      <p class="small mt-1">Besbpo Group Pty Ltd. Building materials, appliances, energy and services — financed through Nedbank.</p>
-      <p class="small mt-3">
-        Credit is provided by Nedbank. All applications are subject to Nedbank's assessment. CSMS is a credit broker, not a lender.
-      </p>
+      <p class="font-display text-base font-bold">{t(lang, "footer.company")}</p>
+      <p class="small mt-1">{t(lang, "footer.companyBody")}</p>
+      <p class="small mt-3">{t(lang, "footer.creditNote")}</p>
     </div>
     <div>
-      <p class="text-[13px] font-semibold uppercase tracking-wide">The group</p>
+      <p class="text-[13px] font-semibold uppercase tracking-wide">{t(lang, "footer.group")}</p>
       <ul class="mt-2 space-y-1.5">
         {
           ecosystemLinks.map((link) => (
             <li>
               <a href={link.href} target="_blank" rel="noopener" class="text-sm text-seam underline decoration-line underline-offset-2">
-                {link.label}
+                {t(lang, link.labelKey)}
               </a>
             </li>
           ))
@@ -33,7 +33,7 @@ const year = new Date().getFullYear();
       </ul>
     </div>
     <div>
-      <p class="text-[13px] font-semibold uppercase tracking-wide">Legal</p>
+      <p class="text-[13px] font-semibold uppercase tracking-wide">{t(lang, "footer.legal")}</p>
       <ul class="mt-2 space-y-1.5">
         {
           legal.map((link) => (
@@ -45,13 +45,12 @@ const year = new Date().getFullYear();
           ))
         }
       </ul>
-      <p class="small mt-4">Language: English. isiZulu and Afrikaans translations are drafted and await a human translator's review.</p>
+      <p class="small mt-4">{t(lang, "footer.languageNote")}</p>
     </div>
   </div>
   <div class="mx-auto max-w-6xl border-t border-line px-4 py-4">
     <p class="small">
-      © {year} Besbpo Group Pty Ltd. Sample catalogue and demo content. NCR registration number and company registration details are
-      pending owner confirmation. *Monthly amounts are indicative at 14.75% over 48 months; Nedbank's offer is the truth.
+      {t(lang, "footer.rights", { year })} {t(lang, "footer.disclaimer")}
     </p>
   </div>
 </footer>

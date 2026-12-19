@@ -1,5 +1,6 @@
 ---
 import { formatRand } from "@csms/fee-engine";
+import { getLang, t } from "../i18n/index.ts";
 
 interface Props {
   totalCents: number;
@@ -7,14 +8,16 @@ interface Props {
   count: number;
 }
 const { totalCents, monthlyCents, count } = Astro.props;
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const summary = t(lang, count === 1 ? "cartStrip.item" : "cartStrip.items", { count, total: formatRand(totalCents) });
 ---
-<aside aria-label="Cart summary">
-<a
-  href="/cart"
-  class="fixed inset-x-0 bottom-[68px] z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-2 md:bottom-0"
-  aria-label={`Cart: ${count} items, ${formatRand(totalCents)} financed`}
->
-  <span class="small">{count} item{count === 1 ? '' : 's'} · <span class="money text-basalt">{formatRand(totalCents)}</span> financed</span>
-  <span class="text-sm font-semibold text-seam">from {formatRand(monthlyCents)} / month* →</span>
-</a>
+<aside aria-label={t(lang, "cartStrip.label")}>
+  <a
+    href="/cart"
+    class="fixed inset-x-0 bottom-[68px] z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-2 md:bottom-0"
+    aria-label={`${t(lang, "cartStrip.label")}: ${summary}`}
+  >
+    <span class="small">{summary}</span>
+    <span class="text-sm font-semibold text-seam">{t(lang, "cartStrip.from", { amount: formatRand(monthlyCents) })}</span>
+  </a>
 </aside>
