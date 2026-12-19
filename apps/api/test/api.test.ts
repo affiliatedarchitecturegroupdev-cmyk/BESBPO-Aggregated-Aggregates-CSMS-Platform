@@ -1274,3 +1274,67 @@ test("creator profile, referral link and one pending earning on delivery", async
   assert.equal(after.totals.pendingCents, 0);
   assert.ok(after.totals.confirmedCents > 0);
 });
+
+test("portal-link adapter returns a hosted application URL and fails closed without configuration", async () => {
+  const configured = makeEnv({
+    LENDER: "portal",
+    NEDBANK_PORTAL_BASE_URL: "https://sandbox.nedbank.test/apply",
+    NEDBANK_CLIENT_ID: "client-id",
+    NEDBANK_CLIENT_SECRET: "client-secret",
+    PUBLIC_WEB_URL: "https://credit.example.test",
+  });
+  const token = await customerToken();
+  const { order } = await createOrder(configured, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+
+  const response = await app.request(
+    `/v1/loans/${order.orderRef}/portal-link`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    configured,
+  );
+  assert.equal(response.status, 200);
+  const link = (await response.json()) as { portalUrl: string; lenderRef: string; state: string; expiresAt: string };
+  const url = new URL(link.portalUrl);
+  assert.equal(url.origin, "https://sandbox.nedbank.test");
+  assert.equal(url.pathname, "/apply");
+  assert.equal(url.searchParams.get("order_ref"), order.orderRef);
+  assert.equal(url.searchParams.get("amount_cents"), String(order.totalCents));
+  assert.equal(url.searchParams.get("return_url"), `https://credit.example.test/checkout/decision/pending?order=${order.orderRef}`);
+  assert.equal(url.searchParams.get("consent"), "true");
+  assert.equal(link.state, "intent_created");
+  assert.ok(link.expiresAt);
+
+  const row = await configured.DB.prepare("SELECT state, lender_ref, portal_url FROM loans WHERE order_id=?")
+    .bind(order.id)
+    .first<{ state: string; lender_ref: string; portal_url: string }>();
+  assert.equal(row?.state, "intent_created");
+  assert.equal(row?.lender_ref, link.lenderRef);
+  assert.equal(row?.portal_url, link.portalUrl);
+
+  const detail = await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, configured);
+  assert.equal(((await detail.json()) as { order: { state: string } }).order.state, "credit_pending");
+
+  const again = await app.request(
+    `/v1/loans/${order.orderRef}/portal-link`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    configured,
+  );
+  assert.equal(again.status, 200);
+  assert.equal(((await again.json()) as { portalUrl: string }).portalUrl, link.portalUrl);
+
+  const audits = await configured.DB.prepare(
+    "SELECT action FROM audit_log WHERE entity='loan' AND entity_id=(SELECT id FROM loans WHERE order_id=?)",
+  )
+    .bind(order.id)
+    .all<{ action: string }>();
+  assert.ok(audits.results.some((row) => row.action === "loan.portal_link_created"));
+
+  const missing = makeEnv({ LENDER: "portal" });
+  const { order: missingOrder } = await createOrder(missing, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  const failed = await app.request(
+    `/v1/loans/${missingOrder.orderRef}/portal-link`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    missing,
+  );
+  assert.equal(failed.status, 401);
+  assert.equal(((await failed.json()) as { error: { code: string } }).error.code, "lender_unavailable");
+});

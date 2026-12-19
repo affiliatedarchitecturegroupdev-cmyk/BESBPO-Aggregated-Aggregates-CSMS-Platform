@@ -1,4 +1,4 @@
-import type { BankStatus, Call, LenderPort, LoanState, Offer, OfferDetail } from "./index.ts";
+import type { BankStatus, Call, LenderPort, LoanState, Offer, OfferDetail, PortalLinkCall } from "./index.ts";
 import { LenderError } from "./index.ts";
 
 export type MockScenario = "approve" | "no_record" | "blocked" | "decline" | "timeout_after_accept" | "duplicate_accept";
@@ -74,5 +74,13 @@ export class MockLender implements LenderPort {
   }
   async getLoanStatus(c: Call & { lenderRef: string }) {
     return { state: this.loans.get(c.lenderRef) ?? ("offers_ready" as LoanState) };
+  }
+  async createPortalLink(c: PortalLinkCall) {
+    const url = new URL("https://mock.nedbank.test/apply");
+    url.searchParams.set("order_ref", c.orderRef);
+    url.searchParams.set("amount_cents", String(c.amountCents));
+    url.searchParams.set("return_url", c.returnUrl);
+    url.searchParams.set("consent", "true");
+    return { portalUrl: url.toString(), lenderRef: `MOCK-PORTAL-${c.orderRef}`, expiresAt: new Date(Date.now() + 1_800_000).toISOString() };
   }
 }

@@ -5,12 +5,14 @@ export interface Env {
   DB: D1Database;
   ASSETS?: R2Bucket;
   KV?: KVNamespace;
-  LENDER?: "mock" | "nedbank";
+  LENDER?: "mock" | "nedbank" | "portal";
   LENDER_SCENARIO?: MockScenario;
   SESSION_SECRET?: string;
   ENVIRONMENT?: string;
   NEDBANK_CLIENT_ID?: string;
   NEDBANK_CLIENT_SECRET?: string;
+  NEDBANK_PORTAL_BASE_URL?: string;
+  PUBLIC_WEB_URL?: string;
   RESEND_API_KEY?: string;
 }
 

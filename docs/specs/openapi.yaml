@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.7.0
+  version: 0.8.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -565,6 +565,14 @@ components:
           maxItems: 200
           items: { $ref: "#/components/schemas/InvoiceImportLineInput" }
 
+    PortalLink:
+      type: object
+      required: [portalUrl, lenderRef, state]
+      properties:
+        portalUrl: { type: string, format: uri }
+        lenderRef: { type: string }
+        expiresAt: { type: string }
+        state: { $ref: "#/components/schemas/LoanState" }
     CreatorMode:
       type: string
       enum: [voucher, cash]
@@ -1165,6 +1173,19 @@ paths:
       summary: Consent then create lender intent; money guard first
       responses:
         "200": { description: lenderRef }
+  /v1/loans/{orderId}/portal-link:
+    post:
+      summary: Create a hosted Nedbank application link (portal-link adapter)
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: hosted application URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PortalLink" }
+        "409": { description: a portal link is not available from this state }
+        "502": { description: portal-link configuration or lender unavailable }
   /v1/loans/{orderId}/bank-status:
     get:
       responses:
