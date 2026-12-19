@@ -1,6 +1,7 @@
 import { accountAf } from "./account.af.ts";
 import { checkoutAf } from "./checkout.af.ts";
 import type { MessageKey } from "./en.ts";
+import { servicesAf } from "./services.af.ts";
 import { statusAf } from "./status.af.ts";
 
 export const af: Partial<Record<MessageKey, string>> = {
@@ -238,6 +239,7 @@ export const af: Partial<Record<MessageKey, string>> = {
   "checkout.offers": "Aanbiedinge",
   "checkout.review": "Hersien",
   ...accountAf,
+  ...servicesAf,
   ...statusAf,
   ...checkoutAf,
   "legal.notice":

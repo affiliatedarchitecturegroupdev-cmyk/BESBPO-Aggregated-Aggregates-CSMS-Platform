@@ -1,0 +1,101 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import ServicesTabs from "../../components/ServicesTabs.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const session = await readSession(Astro.cookies);
+const token = sessionToken(Astro.cookies);
+
+interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  price_cents: number;
+  period: "month" | "quarter" | "year";
+  subscriptionStatus: "active" | "paused" | "cancelled" | null;
+}
+let plans: Plan[] = [];
+let error = "";
+try {
+  plans = (await api<{ items: Plan[] }>("/v1/maintenance-plans", token ? { token } : {})).items;
+} catch (cause) {
+  error = cause instanceof ApiError ? cause.message : "The maintenance service is not reachable.";
+}
+const period = (value: Plan["period"]): string =>
+  value === "month"
+    ? t(lang, "services.plans.perMonth")
+    : value === "quarter"
+      ? t(lang, "services.plans.perQuarter")
+      : t(lang, "services.plans.perYear");
+const statusLabel = (value: Plan["subscriptionStatus"]): string =>
+  value === "active"
+    ? t(lang, "services.plans.active")
+    : value === "paused"
+      ? t(lang, "services.plans.paused")
+      : value === "cancelled"
+        ? t(lang, "services.plans.cancelled")
+        : "";
+---
+<Base title={t(lang, "services.plans.title")}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "services.plans.title")}</h1>
+    <p class="small mt-1">{t(lang, "services.plans.intro")}</p>
+    <div class="mt-4"><ServicesTabs active="maintenance" /></div>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+    {!session && <p class="mt-3 rounded-lg border border-line bg-limestone px-3 py-2 text-sm">{t(lang, "services.plans.signIn")} <a href="/account?next=/services/maintenance" class="underline">Sign in</a></p>}
+
+    <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label={t(lang, "services.plans.title")}>
+      {plans.map((plan) => (
+        <article class="card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="font-display text-lg">{plan.name}</h2>
+            {plan.subscriptionStatus && <span class="chip bg-seam text-limestone">{statusLabel(plan.subscriptionStatus)}</span>}
+          </div>
+          <p class="small mt-1">{plan.description}</p>
+          <p class="money mt-2 text-lg">{formatRand(plan.price_cents)} <span class="small font-body">{period(plan.period)}</span></p>
+          {session && (
+            <div class="mt-3 flex flex-wrap gap-2">
+              {!plan.subscriptionStatus || plan.subscriptionStatus === "cancelled" ? (
+                <form method="post" action="/api/maintenance/action">
+                  <input type="hidden" name="planId" value={plan.id} />
+                  <input type="hidden" name="action" value="subscribe" />
+                  <button type="submit" class="btn-seam text-sm">{t(lang, "services.plans.subscribe")}</button>
+                </form>
+              ) : (
+                <>
+                  <form method="post" action="/api/maintenance/action">
+                    <input type="hidden" name="planId" value={plan.id} />
+                    <input type="hidden" name="action" value={plan.subscriptionStatus === "paused" ? "active" : "paused"} />
+                    <button type="submit" class="btn-ghost text-sm">
+                      {plan.subscriptionStatus === "paused" ? t(lang, "services.plans.resume") : t(lang, "services.plans.pause")}
+                    </button>
+                  </form>
+                  <form method="post" action="/api/maintenance/action">
+                    <input type="hidden" name="planId" value={plan.id} />
+                    <input type="hidden" name="action" value="cancelled" />
+                    <button type="submit" class="btn-ghost text-sm">{t(lang, "services.plans.cancel")}</button>
+                  </form>
+                </>
+              )}
+            </div>
+          )}
+        </article>
+      ))}
+    </section>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.4.0
+  version: 0.5.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -401,6 +401,83 @@ components:
         totalCents: { $ref: "#/components/schemas/Cents" }
         issuedAt: { type: string, format: date-time }
         dueAt: { type: string, format: date-time }
+    ServiceQuoteRequest:
+      type: object
+      required: [materialsCents]
+      properties:
+        materialsCents: { $ref: "#/components/schemas/Cents" }
+        design: { type: boolean, default: true }
+        approvals: { type: boolean, default: true }
+        contingency: { type: boolean, default: true }
+        labour: { type: boolean, default: true }
+    ServiceQuote:
+      type: object
+      required: [id, materialsCents, lowCents, highCents, status]
+      properties:
+        id: { type: string }
+        materialsCents: { $ref: "#/components/schemas/Cents" }
+        lowCents: { $ref: "#/components/schemas/Cents" }
+        highCents: { $ref: "#/components/schemas/Cents" }
+        status: { type: string, enum: [draft, sent, quotation_read] }
+        quotation_filename: { type: [string, "null"] }
+        parsed_lines_json: { type: [string, "null"] }
+    QuotationLine:
+      type: object
+      required: [productId, description, quantity]
+      properties:
+        productId: { type: string }
+        description: { type: string }
+        quantity: { type: integer, minimum: 1 }
+    ProjectSummary:
+      type: object
+      required: [id, name, ref, phase, is_demo]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        ref: { type: string }
+        phase: { type: integer, minimum: 0, maximum: 4 }
+        is_demo: { type: integer }
+    ProjectCreate:
+      type: object
+      required: [name, ref]
+      properties:
+        name: { type: string, maxLength: 120 }
+        ref: { type: string, maxLength: 40 }
+        orderId: { type: string }
+        budget:
+          type: array
+          items:
+            type: array
+            items: { type: string }
+    SmallWork:
+      type: object
+      required: [id, title, town, budget_cents, state, bids]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        town: { type: string }
+        budget_cents: { $ref: "#/components/schemas/Cents" }
+        state: { type: string, enum: [open, awarded, closed] }
+        canAward: { type: boolean }
+        bids:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              installer: { type: string }
+              amount_cents: { $ref: "#/components/schemas/Cents" }
+              days: { type: integer }
+    MaintenancePlan:
+      type: object
+      required: [id, name, description, price_cents, period]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price_cents: { $ref: "#/components/schemas/Cents" }
+        period: { type: string, enum: [month, quarter, year] }
+        subscriptionStatus: { type: [string, "null"], enum: [active, paused, cancelled] }
 
 paths:
   /health:
@@ -631,6 +708,196 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
+  /v1/services/quotes:
+    post:
+      summary: Build a service quote range from a materials estimate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceQuoteRequest" }
+      responses:
+        "201":
+          description: quote range
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceQuote" }
+  /v1/services/quotes/{id}:
+    get:
+      summary: Read a service quote
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: quote
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceQuote" }
+  /v1/services/quotes/{id}/send:
+    post:
+      summary: Send the quote to the sales team
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: sent }
+  /v1/services/quotes/{id}/quotation:
+    post:
+      summary: Simulate reading a supplier quotation PDF
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename]
+              properties:
+                filename: { type: string, maxLength: 160 }
+      responses:
+        "200":
+          description: parsed lines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lines:
+                    type: array
+                    items: { $ref: "#/components/schemas/QuotationLine" }
+  /v1/projects:
+    get:
+      summary: List projects visible to the caller; the demo project is public
+      responses:
+        "200": { description: projects }
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Manager or management creates a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectCreate" }
+      responses:
+        "201": { description: created }
+  /v1/projects/{id}:
+    get:
+      summary: Project portal detail with tasks, updates, payments, docs and messages
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: detail }
+        "403": { description: not your project }
+  /v1/projects/{id}/advance:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Move a project one phase forward
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: advanced }
+        "409": { description: already at handover }
+  /v1/projects/{id}/updates:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Post a site update
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201": { description: posted }
+  /v1/projects/{id}/payments:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Record a supplier or fee payment against the project budget
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201": { description: recorded }
+  /v1/projects/{id}/tasks/{taskId}:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Mark a project task done or undone
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: updated }
+  /v1/projects/{id}/messages:
+    post:
+      summary: Customer or staff message on a project
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201": { description: sent }
+        "403": { description: demo is read-only or not your project }
+  /v1/works:
+    get:
+      summary: Small works marketplace jobs with bids
+      responses:
+        "200":
+          description: jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SmallWork" }
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Post a small job
+      responses:
+        "201": { description: posted }
+  /v1/works/{id}/bids:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Place a bid on an open job
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201": { description: bid placed }
+        "409": { description: job is not open }
+  /v1/works/{id}/award:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Job owner awards one bid
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: awarded }
+        "403": { description: not your job }
+  /v1/maintenance-plans:
+    get:
+      summary: Maintenance plans and the caller's subscription status
+      responses:
+        "200":
+          description: plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/MaintenancePlan" }
+  /v1/maintenance-plans/{id}/subscribe:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Subscribe to a plan
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: subscribed }
+  /v1/maintenance-plans/{id}/status:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Pause, resume or cancel a subscription
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: changed }
+        "404": { description: subscription not found }
   /v1/quotes/price:
     post:
       summary: Stateless pricing via fee engine

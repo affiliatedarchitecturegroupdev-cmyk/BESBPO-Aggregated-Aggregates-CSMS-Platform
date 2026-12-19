@@ -1,0 +1,210 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import ServicesTabs from "../components/ServicesTabs.astro";
+import { getLang, t } from "../i18n/index.ts";
+import Base from "../layouts/Base.astro";
+import { ApiError, api } from "../lib/api.ts";
+import { cartCount, readCart } from "../lib/cart.ts";
+import { field } from "../lib/http.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const tabParam = Astro.url.searchParams.get("tab");
+const tab = tabParam === "quote" ? "quote" : "turnkey";
+const slide = Math.min(Math.max(Number(Astro.url.searchParams.get("slide") ?? 1) || 1, 1), 7);
+const slides = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  n,
+  title: t(lang, `services.turnkey.s${n}.title` as "services.turnkey.s1.title"),
+  body: t(lang, `services.turnkey.s${n}.body` as "services.turnkey.s1.body"),
+}));
+const current = slides[slide - 1] ?? slides[0];
+const quoteIdParam = Astro.url.searchParams.get("quoteId") ?? "";
+const quoteId = /^sq_[A-Za-z0-9-]{6,40}$/.test(quoteIdParam) ? quoteIdParam : "";
+const sent = Astro.url.searchParams.get("sent") === "1";
+
+interface QuoteRow {
+  id: string;
+  materials_cents: number;
+  design_cents: number;
+  approvals_cents: number;
+  contingency_cents: number;
+  labour_cents: number;
+  low_cents: number;
+  high_cents: number;
+  status: string;
+  quotation_filename: string | null;
+  parsed_lines_json: string | null;
+}
+let quote: QuoteRow | null = null;
+let parsedLines: { productId: string; description: string; quantity: number }[] = [];
+let error = "";
+
+const loadQuote = async (id: string) => {
+  if (!id) return null;
+  try {
+    return await api<QuoteRow>(`/v1/services/quotes/${encodeURIComponent(id)}`);
+  } catch (cause) {
+    error = cause instanceof ApiError ? cause.message : "The quote service is not reachable.";
+    return null;
+  }
+};
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  if (intent === "quote") {
+    const materialsCents = Math.round(Number(form.get("materials") ?? 0) * 100);
+    try {
+      const created = await api<{ id: string }>("/v1/services/quotes", {
+        method: "POST",
+        body: JSON.stringify({
+          materialsCents,
+          design: form.get("design") === "1",
+          approvals: form.get("approvals") === "1",
+          contingency: form.get("contingency") === "1",
+          labour: form.get("labour") === "1",
+        }),
+      });
+      return Astro.redirect(`/services?tab=quote&quoteId=${encodeURIComponent(created.id)}`);
+    } catch (cause) {
+      error = cause instanceof ApiError ? cause.message : "The quote service is not reachable.";
+    }
+  }
+  if (intent === "send" && quoteId) {
+    await api(`/v1/services/quotes/${encodeURIComponent(quoteId)}/send`, { method: "POST" }).catch((cause) => {
+      error = cause instanceof ApiError ? cause.message : "The quote could not be sent.";
+    });
+    if (!error) return Astro.redirect(`/services?tab=quote&quoteId=${encodeURIComponent(quoteId)}&sent=1`);
+  }
+  if (intent === "upload" && quoteId) {
+    const filename = field(form, "filename", 160) || "supplier-quotation.pdf";
+    await api(`/v1/services/quotes/${encodeURIComponent(quoteId)}/quotation`, {
+      method: "POST",
+      body: JSON.stringify({ filename }),
+    }).catch((cause) => {
+      error = cause instanceof ApiError ? cause.message : "The quotation could not be read.";
+    });
+    if (!error) return Astro.redirect(`/services?tab=quote&quoteId=${encodeURIComponent(quoteId)}`);
+  }
+}
+
+if (quoteId) {
+  quote = await loadQuote(quoteId);
+  if (quote?.parsed_lines_json) {
+    try {
+      parsedLines = JSON.parse(quote.parsed_lines_json);
+    } catch {
+      parsedLines = [];
+    }
+  }
+}
+---
+<Base title={t(lang, "services.metaTitle")}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "services.heading")}</h1>
+    <p class="small mt-1">{t(lang, "services.intro")}</p>
+    <div class="mt-4"><ServicesTabs active={tab} /></div>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      tab === "turnkey" ? (
+        <section class="mt-4 space-y-3" aria-label={t(lang, "services.tab.turnkey")}>
+          <p class="eyebrow">{t(lang, "services.turnkey.eyebrow")}</p>
+          <article class="card p-5">
+            <p class="mono text-xs text-slate">{current.n} / 7</p>
+            <h2 class="mt-1 font-display text-xl">{current.title}</h2>
+            <p class="mt-2 text-[15px]">{current.body}</p>
+            <div class="mt-4 flex gap-2">
+              {slide > 1 ? (
+                <a href={`/services?tab=turnkey&slide=${slide - 1}`} class="btn-ghost flex-1">{t(lang, "services.turnkey.back")}</a>
+              ) : (
+                <span class="flex-1" />
+              )}
+              {slide < 7 ? (
+                <a href={`/services?tab=turnkey&slide=${slide + 1}`} class="btn-seam flex-1">{t(lang, "services.turnkey.next")}</a>
+              ) : (
+                <a href="/services?tab=quote" class="btn-seam flex-1">{t(lang, "services.tab.quote")}</a>
+              )}
+            </div>
+          </article>
+          <article class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.turnkey.caseTitle")}</h3>
+            <p class="small mt-1">{t(lang, "services.turnkey.caseBody")}</p>
+          </article>
+        </section>
+      ) : (
+        <section class="mt-4 space-y-3" aria-label={t(lang, "services.tab.quote")}>
+          <article class="card p-4">
+            <h2 class="font-display text-xl">{t(lang, "services.quote.title")}</h2>
+            <p class="small mt-1">{t(lang, "services.quote.intro")}</p>
+            <form method="post" class="mt-3 space-y-3">
+              <input type="hidden" name="intent" value="quote" />
+              <label class="label" for="materials">{t(lang, "services.quote.materials")}
+                <input id="materials" name="materials" type="number" min="1000" step="1000" value="100000" required class="field mt-1" />
+              </label>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label class="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="design" value="1" checked /> {t(lang, "services.quote.design")}</label>
+                <label class="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="approvals" value="1" checked /> {t(lang, "services.quote.approvals")}</label>
+                <label class="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="contingency" value="1" checked /> {t(lang, "services.quote.contingency")}</label>
+                <label class="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="labour" value="1" checked /> {t(lang, "services.quote.labour")}</label>
+              </div>
+              <button type="submit" class="btn-cta w-full">{t(lang, "services.quote.estimate")}</button>
+            </form>
+          </article>
+
+          {quote && (
+            <article class="card p-4" aria-live="polite">
+              <div class="grid grid-cols-2 gap-2">
+                <div><p class="small">{t(lang, "services.quote.low")}</p><p class="money text-xl">{formatRand(quote.low_cents)}</p></div>
+                <div><p class="small">{t(lang, "services.quote.high")}</p><p class="money text-xl">{formatRand(quote.high_cents)}</p></div>
+              </div>
+              <dl class="mt-3 divide-y divide-line border-y border-line text-sm">
+                <div class="flex justify-between py-1.5"><dt>{t(lang, "services.quote.design")}</dt><dd class="money">{formatRand(quote.design_cents)}</dd></div>
+                <div class="flex justify-between py-1.5"><dt>{t(lang, "services.quote.approvals")}</dt><dd class="money">{formatRand(quote.approvals_cents)}</dd></div>
+                <div class="flex justify-between py-1.5"><dt>{t(lang, "services.quote.contingency")}</dt><dd class="money">{formatRand(quote.contingency_cents)}</dd></div>
+                <div class="flex justify-between py-1.5"><dt>{t(lang, "services.quote.labour")}</dt><dd class="money">{formatRand(quote.labour_cents)}</dd></div>
+              </dl>
+              <p class="small mt-2">{t(lang, "services.quote.disclaimer")}</p>
+              {sent && <p class="mt-2 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm">{t(lang, "services.quote.sent")}</p>}
+              <form method="post" class="mt-3">
+                <input type="hidden" name="intent" value="send" />
+                <input type="hidden" name="quoteId" value={quote.id} />
+                <button type="submit" class="btn-seam w-full">{t(lang, "services.quote.send")}</button>
+              </form>
+              <form method="post" class="mt-3 space-y-2">
+                <input type="hidden" name="intent" value="upload" />
+                <input type="hidden" name="quoteId" value={quote.id} />
+                <label class="label" for="filename">{t(lang, "services.quote.upload")}
+                  <input id="filename" name="filename" type="text" value={quote.quotation_filename ?? "supplier-quotation.pdf"} class="field mt-1" />
+                </label>
+                <p class="small">{t(lang, "services.quote.uploadNote")}</p>
+                <button type="submit" class="btn-ghost w-full">{t(lang, "services.quote.uploadCta")}</button>
+              </form>
+              {parsedLines.length > 0 && (
+                <div class="mt-3 rounded-lg border border-line bg-limestone p-3">
+                  <p class="font-display">{t(lang, "services.quote.parsed")}</p>
+                  <ul class="mt-1 space-y-1 text-sm">
+                    {parsedLines.map((line) => <li>{line.quantity} × {line.description}</li>)}
+                  </ul>
+                  <form method="post" action="/api/cart/import" class="mt-2">
+                    <input type="hidden" name="quoteId" value={quote.id} />
+                    <button type="submit" class="btn-seam w-full">{t(lang, "services.quote.addPac")}</button>
+                  </form>
+                </div>
+              )}
+            </article>
+          )}
+        </section>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

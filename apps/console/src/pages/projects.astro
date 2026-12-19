@@ -1,0 +1,210 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const projectId = field(form, "projectId", 80);
+  try {
+    if (intent === "create") {
+      await api("/v1/projects", {
+        method: "POST",
+        token,
+        body: JSON.stringify({ name: field(form, "name", 120), ref: field(form, "ref", 40) }),
+      });
+      notice = "Project created.";
+    } else if (intent === "advance" && projectId) {
+      await api(`/v1/projects/${encodeURIComponent(projectId)}/advance`, { method: "POST", token });
+      notice = "Project advanced one phase.";
+    } else if (intent === "update" && projectId) {
+      await api(`/v1/projects/${encodeURIComponent(projectId)}/updates`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ body: field(form, "body", 500) }),
+      });
+      notice = "Site update posted.";
+    } else if (intent === "payment" && projectId) {
+      await api(`/v1/projects/${encodeURIComponent(projectId)}/payments`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ label: field(form, "label", 160), amountCents: Math.round(Number(form.get("amount") ?? 0) * 100) }),
+      });
+      notice = "Payment recorded.";
+    } else if (intent === "task" && projectId) {
+      await api(`/v1/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(field(form, "taskId", 80))}`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ done: form.get("done") === "1" }),
+      });
+      notice = "Task updated.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+interface Project {
+  id: string;
+  name: string;
+  ref: string;
+  phase: number;
+  is_demo: number;
+}
+let projects: Project[] = [];
+let detail: {
+  project: Project & { budget: [string, number][] };
+  tasks: { id: string; phase: number; label: string; done: number }[];
+  updates: { id: string; at: string; body: string }[];
+  payments: { id: string; label: string; amount_cents: number; paid_at: string }[];
+  messages: { id: string; at: string; author: string; body: string }[];
+} | null = null;
+try {
+  projects = (await api<{ items: Project[] }>("/v1/projects", { token })).items;
+  const wanted = Astro.url.searchParams.get("projectId");
+  const chosen = projects.find((project) => project.id === wanted) ?? projects[0];
+  if (chosen) detail = await api(`/v1/projects/${encodeURIComponent(chosen.id)}`, { token });
+} catch (cause) {
+  if (!error) error = describe(cause);
+}
+const canWrite = staff.role === "manager" || staff.role === "mgmt";
+---
+<Console title="Projects" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <div class="grid gap-4 lg:grid-cols-[280px_1fr]">
+    <aside class="card p-3">
+      <h2 class="font-display text-lg">Projects</h2>
+      <ul class="mt-2 space-y-1">
+        {projects.map((project) => (
+          <li>
+            <a
+              href={`/projects?projectId=${encodeURIComponent(project.id)}`}
+              class:list={["flex min-h-[44px] items-center justify-between rounded-lg px-2 text-sm", detail?.project.id === project.id ? "bg-seam text-limestone" : "hover:bg-line/40"]}
+            >
+              <span>{project.ref} · {project.name}</span>
+              <span class="mono text-xs">{project.phase + 1}/5</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {canWrite && (
+        <form method="post" class="mt-3 space-y-2 border-t border-line pt-3">
+          <input type="hidden" name="intent" value="create" />
+          <label class="label" for="ref">Reference</label>
+          <input id="ref" name="ref" required maxlength="40" class="field" />
+          <label class="label" for="name">Project name</label>
+          <input id="name" name="name" required maxlength="120" class="field" />
+          <button type="submit" class="btn-primary w-full text-sm">Create project</button>
+        </form>
+      )}
+    </aside>
+
+    {
+      detail ? (
+        <div class="space-y-3">
+          <section class="card p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="mono text-xs text-slate">{detail.project.ref}</p>
+                <h2 class="font-display text-xl">{detail.project.name}</h2>
+                <p class="small">Phase {detail.project.phase + 1} of 5 {detail.project.is_demo ? "· demo" : ""}</p>
+              </div>
+              {canWrite && detail.project.phase < 4 && (
+                <form method="post">
+                  <input type="hidden" name="intent" value="advance" />
+                  <input type="hidden" name="projectId" value={detail.project.id} />
+                  <button type="submit" class="btn-primary text-sm">Advance phase</button>
+                </form>
+              )}
+            </div>
+            <dl class="mt-3 grid gap-2 sm:grid-cols-2">
+              {detail.project.budget.map(([label, cents]) => (
+                <div class="flex justify-between rounded-lg border border-line px-3 py-2 text-sm"><dt>{label}</dt><dd class="money">{formatRand(cents)}</dd></div>
+              ))}
+            </dl>
+          </section>
+
+          <div class="grid gap-3 lg:grid-cols-2">
+            <section class="card p-4">
+              <h3 class="font-display text-lg">Tasks</h3>
+              <ul class="mt-2 space-y-1">
+                {detail.tasks.map((task) => (
+                  <li class="flex items-center justify-between gap-2 text-sm">
+                    <span class={task.done ? "text-slate line-through" : ""}>{task.phase + 1}. {task.label}</span>
+                    {canWrite && (
+                      <form method="post">
+                        <input type="hidden" name="intent" value="task" />
+                        <input type="hidden" name="projectId" value={detail.project.id} />
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <input type="hidden" name="done" value={task.done ? "0" : "1"} />
+                        <button type="submit" class="btn-ghost text-xs">{task.done ? "Undo" : "Done"}</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <div class="space-y-3">
+              <section class="card p-4">
+                <h3 class="font-display text-lg">Post a site update</h3>
+                <form method="post" class="mt-2 space-y-2">
+                  <input type="hidden" name="intent" value="update" />
+                  <input type="hidden" name="projectId" value={detail.project.id} />
+                  <textarea name="body" rows="2" required maxlength="500" class="field" placeholder="What changed on site today?"></textarea>
+                  <button type="submit" class="btn-primary w-full text-sm">Post update</button>
+                </form>
+              </section>
+              <section class="card p-4">
+                <h3 class="font-display text-lg">Record a payment</h3>
+                <form method="post" class="mt-2 space-y-2">
+                  <input type="hidden" name="intent" value="payment" />
+                  <input type="hidden" name="projectId" value={detail.project.id} />
+                  <input name="label" required maxlength="160" class="field" placeholder="Supplier or fee" />
+                  <input name="amount" type="number" min="1" step="1" required class="field" placeholder="Amount (R)" />
+                  <button type="submit" class="btn-primary w-full text-sm">Record payment</button>
+                </form>
+              </section>
+            </div>
+          </div>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">Updates and messages</h3>
+            <ul class="mt-2 space-y-2">
+              {detail.updates.map((update) => (
+                <li class="border-l-2 border-seam pl-3"><p class="text-sm">{update.body}</p><p class="small">{new Date(update.at).toLocaleString("en-ZA")}</p></li>
+              ))}
+              {detail.messages.map((message) => (
+                <li class="rounded-lg border border-line px-3 py-2"><p class="small">{message.author}</p><p class="text-sm">{message.body}</p></li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">Payments</h3>
+            <table class="table mt-2">
+              <thead><tr><th>Item</th><th>Amount</th><th>Paid</th></tr></thead>
+              <tbody>
+                {detail.payments.map((payment) => (
+                  <tr><td>{payment.label}</td><td class="money">{formatRand(payment.amount_cents)}</td><td class="small">{new Date(payment.paid_at).toLocaleDateString("en-ZA")}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      ) : (
+        <p class="text-sm">Select a project.</p>
+      )
+    }
+  </div>
+</Console>

@@ -1,0 +1,180 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import ServicesTabs from "../../components/ServicesTabs.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const session = await readSession(Astro.cookies);
+const token = sessionToken(Astro.cookies);
+
+interface ProjectSummary {
+  id: string;
+  name: string;
+  ref: string;
+  phase: number;
+  is_demo: number;
+}
+interface ProjectDetail {
+  project: ProjectSummary & { budget: [string, number][]; order_id: string | null };
+  tasks: { id: string; phase: number; label: string; done: number }[];
+  updates: { id: string; at: string; body: string }[];
+  payments: { id: string; label: string; amount_cents: number; detail: string | null; paid_at: string }[];
+  docs: { id: string; label: string; url: string | null; added_at: string }[];
+  messages: { id: string; at: string; author: string; body: string }[];
+}
+
+let list: ProjectSummary[] = [];
+let detail: ProjectDetail | null = null;
+let error = "";
+try {
+  list = (await api<{ items: ProjectSummary[] }>("/v1/projects", token ? { token } : {})).items;
+  const wanted = Astro.url.searchParams.get("projectId");
+  const chosen = list.find((project) => project.id === wanted) ?? list[0];
+  if (chosen) detail = await api<ProjectDetail>(`/v1/projects/${encodeURIComponent(chosen.id)}`, token ? { token } : {});
+} catch (cause) {
+  error = cause instanceof ApiError ? cause.message : "The project service is not reachable.";
+}
+
+const phases = [0, 1, 2, 3, 4];
+const phaseName = (phase: number): string => `Phase ${phase + 1}`;
+const canMessage = Boolean(session && detail && !detail.project.is_demo);
+---
+<Base title={t(lang, "services.project.title")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "services.project.title")}</h1>
+    <p class="small mt-1">{t(lang, "services.project.intro")}</p>
+    <div class="mt-4"><ServicesTabs active="project" /></div>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+    {
+      list.length > 1 && (
+        <div class="mt-3 flex flex-wrap gap-2">
+          {list.map((project) => (
+            <a href={`/services/project?projectId=${encodeURIComponent(project.id)}`} class="chip">{project.ref}</a>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      detail ? (
+        <div class="mt-4 space-y-3">
+          <section class="card p-4">
+            <p class="mono text-xs text-slate">{detail.project.ref}</p>
+            <h2 class="font-display text-xl">{detail.project.name}</h2>
+            <p class="small mt-1">{t(lang, "services.project.phase")} {detail.project.phase + 1} / 5</p>
+            <ol class="mt-3 grid grid-cols-5 gap-1" aria-label={t(lang, "services.project.phase")}>
+              {phases.map((phase) => (
+                <li class:list={["rounded-md border px-1 py-2 text-center text-[11px]", phase <= detail.project.phase ? "border-seam bg-seam text-limestone" : "border-line text-slate"]}>
+                  <span class="block font-mono">{phase + 1}</span>
+                  <span class="block">{phaseName(phase)}</span>
+                </li>
+              ))}
+            </ol>
+            {detail.project.is_demo ? <p class="mt-2 rounded-lg border border-line bg-limestone px-3 py-2 text-sm">{t(lang, "services.project.readOnly")}</p> : null}
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.budget")}</h3>
+            <dl class="mt-2 divide-y divide-line border-y border-line text-sm">
+              {detail.project.budget.map(([label, cents]) => (
+                <div class="flex justify-between gap-3 py-2"><dt>{label}</dt><dd class="money">{formatRand(cents)}</dd></div>
+              ))}
+            </dl>
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.tasks")}</h3>
+            {phases.map((phase) => {
+              const tasks = detail.tasks.filter((task) => task.phase === phase);
+              return tasks.length > 0 ? (
+                <div class="mt-3">
+                  <p class="eyebrow">{phaseName(phase)}</p>
+                  <ul class="mt-1 space-y-1 text-sm">
+                    {tasks.map((task) => (
+                      <li class="flex items-start gap-2">
+                        <span aria-hidden="true" class={task.done ? "text-seam" : "text-slate"}>{task.done ? "✓" : "○"}</span>
+                        <span class={task.done ? "text-slate line-through" : ""}>{task.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null
+            })}
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.updates")}</h3>
+            <ul class="mt-2 space-y-2">
+              {detail.updates.map((update) => (
+                <li class="border-l-2 border-seam pl-3">
+                  <p class="text-sm">{update.body}</p>
+                  <p class="small">{new Date(update.at).toLocaleDateString("en-ZA")}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.payments")}</h3>
+            <ul class="mt-2 divide-y divide-line border-y border-line">
+              {detail.payments.map((payment) => (
+                <li class="flex justify-between gap-3 py-2">
+                  <div><p class="text-sm">{payment.label}</p><p class="small">{payment.detail}</p></div>
+                  <p class="money">{formatRand(payment.amount_cents)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.docs")}</h3>
+            <ul class="mt-2 space-y-1 text-sm">
+              {detail.docs.map((doc) => (
+                <li>{doc.url ? <a href={doc.url} class="underline">{doc.label}</a> : <span>{doc.label}</span>} <span class="small">· {new Date(doc.added_at).toLocaleDateString("en-ZA")}</span></li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="card p-4">
+            <h3 class="font-display text-lg">{t(lang, "services.project.messages")}</h3>
+            <ul class="mt-2 space-y-2">
+              {detail.messages.map((message) => (
+                <li class="rounded-lg border border-line px-3 py-2">
+                  <p class="small">{message.author} · {new Date(message.at).toLocaleDateString("en-ZA")}</p>
+                  <p class="text-sm">{message.body}</p>
+                </li>
+              ))}
+            </ul>
+            {canMessage ? (
+              <form method="post" action="/api/projects/message" class="mt-3 space-y-2">
+                <input type="hidden" name="projectId" value={detail.project.id} />
+                <label class="label" for="message">{t(lang, "services.project.messageLabel")}
+                  <textarea id="message" name="body" rows="2" maxlength="500" required class="field mt-1"></textarea>
+                </label>
+                <button type="submit" class="btn-seam w-full">{t(lang, "services.project.sendMessage")}</button>
+              </form>
+            ) : (
+              <p class="small mt-2">{session ? "" : t(lang, "services.project.signIn")}</p>
+            )}
+          </section>
+        </div>
+      ) : (
+        <p class="mt-4 text-sm">{t(lang, "services.project.signIn")}</p>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

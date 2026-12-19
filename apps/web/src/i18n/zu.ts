@@ -1,6 +1,7 @@
 import { accountZu } from "./account.zu.ts";
 import { checkoutZu } from "./checkout.zu.ts";
 import type { MessageKey } from "./en.ts";
+import { servicesZu } from "./services.zu.ts";
 import { statusZu } from "./status.zu.ts";
 
 export const zu: Partial<Record<MessageKey, string>> = {
@@ -241,6 +242,7 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "checkout.offers": "Izithembiso",
   "checkout.review": "Buyekeza",
   ...accountZu,
+  ...servicesZu,
   ...statusZu,
   ...checkoutZu,
   "legal.notice":
