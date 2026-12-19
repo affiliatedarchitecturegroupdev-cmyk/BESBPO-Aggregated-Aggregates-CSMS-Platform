@@ -38,6 +38,8 @@ The API reads `SESSION_SECRET` from Cloudflare secrets in production. In develop
 
 The console also reads `STAFF_TOTP_SECRET`. TOTP 2FA is checked on the server and staff sessions without the `totp` method are rejected by both the console middleware and the API. In development the login page prefills a code from the demo secret; in production no code is shown and the build must receive `STAFF_TOTP_SECRET`. Per-person enrolment and Cloudflare Access remain the production step for AUTH-003.
 
+Creator bank account numbers are sealed with AES-GCM under `PAYOUT_SECRET` (falling back to `SESSION_SECRET` outside production). Only the last four digits and a hash are stored in clear text. Rotating the secret makes existing sealed account numbers unreadable, so treat it like the session secret.
+
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).
 
 ## Customer journey (implemented)

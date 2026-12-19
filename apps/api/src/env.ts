@@ -8,6 +8,7 @@ export interface Env {
   LENDER?: "mock" | "nedbank" | "portal";
   LENDER_SCENARIO?: MockScenario;
   SESSION_SECRET?: string;
+  PAYOUT_SECRET?: string;
   ENVIRONMENT?: string;
   NEDBANK_CLIENT_ID?: string;
   NEDBANK_CLIENT_SECRET?: string;

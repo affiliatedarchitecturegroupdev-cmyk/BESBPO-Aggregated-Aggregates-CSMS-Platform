@@ -664,8 +664,77 @@ export const creatorAdminRowSchema = z.object({
   pendingCents: centsSchema,
   confirmedCents: centsSchema,
   paidCents: centsSchema,
+  bankLast4: z.string().optional(),
+  bankVerified: z.boolean().optional(),
+  bankCoolingOffUntil: z.string().optional(),
 });
 export type CreatorAdminRow = z.infer<typeof creatorAdminRowSchema>;
+
+export const creatorBankAccountWriteSchema = z.object({
+  accountHolder: z.string().min(2).max(80),
+  bankName: z.string().min(2).max(80),
+  branchCode: z.string(),
+  accountNumber: z.string(),
+});
+export type CreatorBankAccountWrite = z.infer<typeof creatorBankAccountWriteSchema>;
+
+export const creatorBankAccountSchema = z.object({
+  accountHolder: z.string(),
+  bankName: z.string(),
+  branchCode: z.string(),
+  last4: z.string(),
+  verified: z.boolean(),
+  coolingOffUntil: z.string(),
+  verifiedAt: z.string().optional(),
+});
+export type CreatorBankAccount = z.infer<typeof creatorBankAccountSchema>;
+
+export const creatorStatementSchema = z.object({
+  period: z.string(),
+  confirmedCents: centsSchema,
+  paidCents: centsSchema,
+  awaitingPayoutCents: centsSchema,
+  payoutDueBy: z.string(),
+  payoutStatus: z.string().optional(),
+});
+export type CreatorStatement = z.infer<typeof creatorStatementSchema>;
+
+export const creatorStatementsSchema = z.object({
+  items: z.array(creatorStatementSchema),
+  bank: creatorBankAccountSchema.optional(),
+});
+export type CreatorStatements = z.infer<typeof creatorStatementsSchema>;
+
+export const creatorPayoutSchema = z.object({
+  id: z.string(),
+  creatorId: z.string(),
+  creatorHandle: z.string(),
+  amountCents: centsSchema,
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  status: z.enum(["prepared", "approved", "paid", "cancelled"]),
+  preparedBy: z.string(),
+  approvedBy: z.string().optional(),
+  paidBy: z.string().optional(),
+  paymentReference: z.string().optional(),
+  preparedAt: z.string(),
+  approvedAt: z.string().optional(),
+  paidAt: z.string().optional(),
+  dueBy: z.string(),
+});
+export type CreatorPayout = z.infer<typeof creatorPayoutSchema>;
+
+export const creatorPayoutPrepareSchema = z.object({
+  creatorId: z.string(),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+});
+export type CreatorPayoutPrepare = z.infer<typeof creatorPayoutPrepareSchema>;
+
+export const creatorPayoutPaySchema = z.object({
+  paymentReference: z.string().min(3).max(80),
+});
+export type CreatorPayoutPay = z.infer<typeof creatorPayoutPaySchema>;
 
 export const creatorStatusWriteSchema = z.object({
   status: creatorStatusSchema,
