@@ -1,6 +1,7 @@
 ---
 import "@csms/design-tokens/tokens.css";
 import "../styles/global.css";
+import CookieBanner from "../components/CookieBanner.astro";
 import { getLang, t } from "../i18n/index.ts";
 
 interface Props {
@@ -43,5 +44,6 @@ const alternate = (code: string): string => {
       >{t(lang, "meta.skip")}</a
     >
     <slot />
+    <CookieBanner />
   </body>
 </html>

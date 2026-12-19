@@ -266,3 +266,17 @@ test("notifications page shows an empty state and requires a session", async ({ 
   await expect(page.getByText("Nothing here yet")).toBeVisible();
   await expect(page.getByText("All caught up")).toBeVisible();
 });
+
+test("cookie banner records essential-only consent and stays dismissed", async ({ page, context }) => {
+  await context.clearCookies();
+  await page.goto("/");
+  const banner = page.getByRole("region", { name: "Cookies" });
+  await expect(banner).toBeVisible();
+  await banner.getByRole("button", { name: "Essential only" }).click();
+  await expect(page.getByRole("region", { name: "Cookies" })).toHaveCount(0);
+  const cookie = (await context.cookies()).find((item) => item.name === "csms_consent");
+  expect(cookie).toBeTruthy();
+  expect(decodeURIComponent(cookie?.value ?? "")).toContain('"analytics":false');
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Cookies" })).toHaveCount(0);
+});

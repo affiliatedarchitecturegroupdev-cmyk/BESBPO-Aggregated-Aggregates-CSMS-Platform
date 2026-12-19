@@ -22,6 +22,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0012_creator_payouts.sql"));
   db.exec(read("../migrations/0013_email_outbox.sql"));
   db.exec(read("../migrations/0014_notifications.sql"));
+  db.exec(read("../migrations/0015_consent.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -178,6 +179,34 @@ test("notifications and WhatsApp outbox enforce statuses", () => {
     db
       .prepare(
         "INSERT INTO whatsapp_outbox(id,to_mobile,template,locale,payload_json,status,created_at) VALUES('w2','+2782','order_update','en','{}','bogus','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.close();
+});
+
+test("consent events keep history and reject non-boolean flags", () => {
+  const db = fresh();
+  db.prepare("INSERT INTO users(id,auth_id,email,created_at) VALUES('cust_1','auth_1','c@example.com','2026-12-17T00:00:00Z')").run();
+  db.prepare(
+    "INSERT INTO consent_events(id,user_id,analytics,marketing,source,created_at) VALUES('c1','cust_1',1,0,'banner','2026-12-17T00:00:00Z')",
+  ).run();
+  db.prepare(
+    "INSERT INTO consent_events(id,user_id,analytics,marketing,source,created_at) VALUES('c2','cust_1',0,1,'preferences','2026-12-17T01:00:00Z')",
+  ).run();
+  const rows = db.prepare("SELECT id, marketing FROM consent_events WHERE user_id='cust_1' ORDER BY created_at").all() as {
+    id: string;
+    marketing: number;
+  }[];
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["c1", "c2"],
+  );
+  assert.equal(rows[1]?.marketing, 1);
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO consent_events(id,user_id,analytics,marketing,source,created_at) VALUES('c3','cust_1',2,0,'banner','2026-12-17T02:00:00Z')",
       )
       .run(),
   );
