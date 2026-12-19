@@ -14,6 +14,7 @@ import { loans } from "./routes/loans.ts";
 import { orders } from "./routes/orders.ts";
 import { quotes } from "./routes/quotes.ts";
 import { webhooks } from "./routes/webhooks.ts";
+import { wishlist } from "./routes/wishlist.ts";
 
 const app = new Hono<AppBindings>();
 app.use("*", securityHeaders);
@@ -26,6 +27,7 @@ app.route("/health", health);
 app.route("/v1/catalogue", catalogue);
 app.route("/v1/quotes", quotes);
 app.route("/v1/orders", orders);
+app.route("/v1/wishlist", wishlist);
 app.route("/v1/loans", loans);
 app.route("/v1/webhooks", webhooks);
 app.route("/v1/admin", admin);

@@ -1,0 +1,154 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, priceCart, readCart } from "../../lib/cart.ts";
+import { getProduct } from "../../lib/catalogue.ts";
+import { readSession, sessionToken } from "../../lib/session.ts";
+import { readWishlist, writeWishlist } from "../../lib/wishlist.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const session = await readSession(Astro.cookies);
+const token = sessionToken(Astro.cookies);
+const guestItems = readWishlist(Astro.cookies);
+
+interface WishlistLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  lineCents: number;
+  unitPriceCents: number;
+}
+interface WishlistView {
+  items: WishlistLine[];
+  totalCents: number;
+  monthlyCents: number;
+  withinCreditRange: boolean;
+  disclaimer: string;
+}
+
+let view: WishlistView | null = null;
+let error = "";
+
+const loadGuest = async (): Promise<WishlistView | null> => {
+  if (guestItems.length === 0) return null;
+  const priced = await priceCart(guestItems.map((item) => ({ productId: item.productId, quantity: item.quantity, labourInLoan: true })));
+  const items: WishlistLine[] = [];
+  for (const line of priced.lines) {
+    const product = await getProduct(line.productId);
+    items.push({
+      productId: line.productId,
+      name: product?.product.name ?? line.name,
+      quantity: line.quantity,
+      lineCents: line.lineCents,
+      unitPriceCents: line.unitPriceCents,
+    });
+  }
+  return {
+    items,
+    totalCents: priced.breakdown.totalCents,
+    monthlyCents: priced.monthlyCents,
+    withinCreditRange: priced.breakdown.limit === "ok",
+    disclaimer: t(lang, "wishlist.disclaimer"),
+  };
+};
+
+if (token) {
+  try {
+    if (guestItems.length > 0) {
+      for (const item of guestItems) {
+        await api("/v1/wishlist", { method: "POST", token, body: JSON.stringify(item) }).catch(() => undefined);
+      }
+      writeWishlist(Astro.cookies, []);
+    }
+    if (Astro.request.method === "POST") {
+      await api("/v1/wishlist/check", { method: "POST", token });
+    }
+    const data = await api<{
+      items: WishlistLine[];
+      breakdown: { totalCents: number; limit: string };
+      monthlyCents: number;
+      withinCreditRange: boolean;
+      disclaimer: string;
+    }>("/v1/wishlist", { token });
+    view = {
+      items: data.items,
+      totalCents: data.breakdown.totalCents,
+      monthlyCents: data.monthlyCents,
+      withinCreditRange: data.withinCreditRange,
+      disclaimer: data.disclaimer,
+    };
+  } catch (cause) {
+    error = cause instanceof ApiError ? cause.message : t(lang, "wishlist.offline");
+    view = await loadGuest();
+  }
+} else {
+  view = await loadGuest();
+}
+const rangeMessage = !view
+  ? ""
+  : view.withinCreditRange
+    ? t(lang, "wishlist.within")
+    : view.totalCents < 3_000_000
+      ? t(lang, "wishlist.below")
+      : t(lang, "wishlist.above");
+---
+<Base title={t(lang, "wishlist.metaTitle")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "wishlist.heading")}</h1>
+    <p class="small mt-1">{t(lang, "wishlist.intro")}</p>
+    {!session && <p class="small mt-2 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2">{t(lang, "wishlist.guestNotice")}</p>}
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      view && view.items.length > 0 ? (
+        <>
+          <ul class="mt-4 space-y-2">
+            {view.items.map((item) => (
+              <li class="card p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <a href={`/?p=${item.productId}#specs`} class="font-display text-lg underline">{item.name}</a>
+                    <p class="small">{item.quantity} × {formatRand(item.unitPriceCents)}</p>
+                  </div>
+                  <p class="money">{formatRand(item.lineCents)}</p>
+                </div>
+                <form method="post" action="/api/wishlist/remove" class="mt-2">
+                  <input type="hidden" name="productId" value={item.productId} />
+                  <button type="submit" class="btn-ghost text-sm">{t(lang, "wishlist.remove")}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+
+          <section class="card mt-4 p-4" aria-live="polite">
+            <p class="small">{t(lang, "wishlist.total")}</p>
+            <p class="money text-2xl">{formatRand(view.totalCents)}</p>
+            <p class="small mt-1">{t(lang, "wishlist.monthly")}: <span class="money">{formatRand(view.monthlyCents)}</span></p>
+            <p class="mt-3 rounded-lg border border-line bg-limestone px-3 py-2 text-sm">{rangeMessage}</p>
+            <p class="small mt-2">{view.disclaimer}</p>
+            <form method="post" class="mt-3">
+              <button type="submit" class="btn-seam w-full">{t(lang, "wishlist.check")}</button>
+            </form>
+          </section>
+        </>
+      ) : (
+        <div class="card mt-4 p-4">
+          <p class="font-display text-lg">{t(lang, "wishlist.empty")}</p>
+          <a href="/" class="btn-seam mt-3">{t(lang, "cart.keepShopping")}</a>
+        </div>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -146,3 +146,13 @@ test("customer finances a roofing bundle through to an order", async ({ page }) 
   await expect(page).toHaveURL(/\/orders\/AA-\d+-[A-Z0-9]+/);
   await expect(page.getByText(/AA-\d{8}-[A-Z0-9]+/).first()).toBeVisible();
 });
+
+test("a shopper saves a product and sees the theoretical credit wishlist check", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Save to wishlist" }).first().click();
+  await expect(page).toHaveURL(/\/account\/wishlist/);
+  await expect(page.getByRole("heading", { name: "Credit wishlist" })).toBeVisible();
+  await expect(page.getByText("Wishlist total")).toBeVisible();
+  await expect(page.getByText(/Theoretical check only/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove" }).first()).toBeVisible();
+});

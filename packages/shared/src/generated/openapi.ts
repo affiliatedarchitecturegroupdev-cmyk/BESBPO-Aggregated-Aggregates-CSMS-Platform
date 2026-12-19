@@ -282,3 +282,41 @@ export const orderSummarySchema = z.object({
   updatedAt: z.string(),
 });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
+
+export const wishlistWriteSchema = z.object({
+  productId: z.string().min(1).max(80),
+  quantity: z.number().int().min(1).max(10000),
+});
+export type WishlistWrite = z.infer<typeof wishlistWriteSchema>;
+
+export const wishlistItemSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  quantity: z.number().int(),
+  unitPriceCents: centsSchema,
+  lineCents: centsSchema,
+  labourInLoan: z.boolean(),
+});
+export type WishlistItem = z.infer<typeof wishlistItemSchema>;
+
+export const wishlistCheckSchema = z.object({
+  items: z.array(wishlistItemSchema),
+  breakdown: feeBreakdownSchema,
+  monthlyCents: centsSchema,
+  withinCreditRange: z.boolean(),
+  disclaimer: z.string(),
+});
+export type WishlistCheck = z.infer<typeof wishlistCheckSchema>;
+
+export const cashInvoiceSchema = z.object({
+  id: z.string(),
+  invoiceNumber: z.string(),
+  status: z.enum(["issued", "paid", "void"]),
+  subtotalCents: centsSchema,
+  vatCents: centsSchema,
+  totalCents: centsSchema,
+  issuedAt: z.string(),
+  dueAt: z.string(),
+});
+export type CashInvoice = z.infer<typeof cashInvoiceSchema>;
