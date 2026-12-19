@@ -466,6 +466,77 @@ export const invoiceImportConfirmRequestSchema = z.object({
 });
 export type InvoiceImportConfirmRequest = z.infer<typeof invoiceImportConfirmRequestSchema>;
 
+export const supplierSummarySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  tagline: z.string().optional(),
+  description: z.string().optional(),
+  logoKey: z.string().optional(),
+  productCount: z.number().int(),
+});
+export type SupplierSummary = z.infer<typeof supplierSummarySchema>;
+
+export const supplierContentSchema = z.object({
+  id: z.string(),
+  supplierId: z.string(),
+  supplierName: z.string().optional(),
+  headline: z.string(),
+  body: z.string(),
+  status: z.enum(["pending", "approved", "rejected"]),
+  submittedBy: z.string().optional(),
+  reviewedBy: z.string().optional(),
+  reviewNote: z.string().optional(),
+  createdAt: z.string(),
+  reviewedAt: z.string().optional(),
+});
+export type SupplierContent = z.infer<typeof supplierContentSchema>;
+
+export const supplierPageSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  tagline: z.string().optional(),
+  description: z.string().optional(),
+  logoKey: z.string().optional(),
+  websiteUrl: z.string().optional(),
+  productCount: z.number().int(),
+  products: z.array(productSchema),
+  content: supplierContentSchema.optional(),
+});
+export type SupplierPage = z.infer<typeof supplierPageSchema>;
+
+export const supplierContentInputSchema = z.object({
+  headline: z.string().min(3).max(120),
+  body: z.string().min(10).max(2000),
+});
+export type SupplierContentInput = z.infer<typeof supplierContentInputSchema>;
+
+export const supplierContentReviewSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().max(500).optional(),
+});
+export type SupplierContentReview = z.infer<typeof supplierContentReviewSchema>;
+
+export const supplierPublicationSchema = z.object({
+  status: z.enum(["draft", "published"]),
+});
+export type SupplierPublication = z.infer<typeof supplierPublicationSchema>;
+
+export const supplierAdminSchema = z.object({
+  id: z.string(),
+  legalName: z.string(),
+  status: z.string(),
+  slug: z.string().optional(),
+  publicName: z.string().optional(),
+  publicStatus: z.string(),
+  orderChannel: z.string().optional(),
+  bankVerifiedAt: z.string().optional(),
+  productCount: z.number().int().optional(),
+  pendingContent: z.number().int().optional(),
+});
+export type SupplierAdmin = z.infer<typeof supplierAdminSchema>;
+
 export const portalLinkSchema = z.object({
   portalUrl: z.string(),
   lenderRef: z.string(),

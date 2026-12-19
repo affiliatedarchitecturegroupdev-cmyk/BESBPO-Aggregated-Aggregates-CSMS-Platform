@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.8.0
+  version: 0.9.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -565,6 +565,80 @@ components:
           maxItems: 200
           items: { $ref: "#/components/schemas/InvoiceImportLineInput" }
 
+    SupplierSummary:
+      type: object
+      required: [id, slug, name, productCount]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string }
+        description: { type: string }
+        logoKey: { type: string }
+        productCount: { type: integer }
+    SupplierPage:
+      type: object
+      required: [id, slug, name, productCount, products]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string }
+        description: { type: string }
+        logoKey: { type: string }
+        websiteUrl: { type: string }
+        productCount: { type: integer }
+        products:
+          type: array
+          items: { $ref: "#/components/schemas/Product" }
+        content:
+          $ref: "#/components/schemas/SupplierContent"
+    SupplierContent:
+      type: object
+      required: [id, supplierId, headline, body, status, createdAt]
+      properties:
+        id: { type: string }
+        supplierId: { type: string }
+        supplierName: { type: string }
+        headline: { type: string }
+        body: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        submittedBy: { type: string }
+        reviewedBy: { type: string }
+        reviewNote: { type: string }
+        createdAt: { type: string }
+        reviewedAt: { type: string }
+    SupplierContentInput:
+      type: object
+      required: [headline, body]
+      properties:
+        headline: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 10, maxLength: 2000 }
+    SupplierContentReview:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        note: { type: string, maxLength: 500 }
+    SupplierPublication:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [draft, published] }
+    SupplierAdmin:
+      type: object
+      required: [id, legalName, status, publicStatus]
+      properties:
+        id: { type: string }
+        legalName: { type: string }
+        status: { type: string }
+        slug: { type: string }
+        publicName: { type: string }
+        publicStatus: { type: string }
+        orderChannel: { type: string }
+        bankVerifiedAt: { type: string }
+        productCount: { type: integer }
+        pendingContent: { type: integer }
     PortalLink:
       type: object
       required: [portalUrl, lenderRef, state]
@@ -1503,6 +1577,115 @@ paths:
                 properties:
                   destinationPath: { type: string }
         "404": { description: link not found or inactive }
+  /v1/suppliers:
+    get:
+      summary: Published official supplier profiles
+      responses:
+        "200":
+          description: suppliers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SupplierSummary" }
+  /v1/suppliers/{slug}:
+    get:
+      summary: Official supplier page with products and approved content
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: supplier page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupplierPage" }
+        "404": { description: not published or not found }
+  /v1/admin/suppliers:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Supplier administration rows
+      responses:
+        "200":
+          description: suppliers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SupplierAdmin" }
+  /v1/admin/supplier-content:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Moderated supplier content queue
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
+      responses:
+        "200":
+          description: content rows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SupplierContent" }
+  /v1/admin/suppliers/{id}/content:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Submit supplier content for moderation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupplierContentInput" }
+      responses:
+        "201":
+          description: pending content
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupplierContent" }
+  /v1/admin/supplier-content/{id}/review:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Approve or reject supplier content
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupplierContentReview" }
+      responses:
+        "200":
+          description: reviewed content
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupplierContent" }
+  /v1/admin/suppliers/{id}/publication:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Publish or unpublish an official supplier page
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupplierPublication" }
+      responses:
+        "200":
+          description: publication state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupplierAdmin" }
   /v1/admin/creators:
     get:
       security: [{ staffJwt: [] }]

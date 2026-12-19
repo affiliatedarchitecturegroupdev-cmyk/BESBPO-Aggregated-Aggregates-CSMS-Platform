@@ -260,12 +260,6 @@ export const admin = new Hono<AppBindings>()
       },
     });
   })
-  .get("/suppliers", requireAction("view"), async (c) => {
-    const rows = await c.env.DB.prepare(
-      "SELECT id, legal_name, status, order_channel, bank_verified_at FROM suppliers ORDER BY legal_name",
-    ).all<Record<string, unknown>>();
-    return c.json({ items: rows.results });
-  })
   .get("/templates", requireAction("view"), async (c) => {
     const rows = await c.env.DB.prepare(
       "SELECT id, status, validated_by, validated_role, validated_at, definition_json FROM templates",

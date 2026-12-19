@@ -82,7 +82,7 @@ interface ApiProduct {
   classImageKey?: string | null;
 }
 
-const toProduct = (row: ApiProduct): Product => ({
+export const toProduct = (row: ApiProduct): Product => ({
   id: row.id,
   name: row.name,
   className: row.className ?? "",
@@ -232,5 +232,52 @@ export async function getTowns(): Promise<{ town: string; province: string; lead
     return data.items.map((row) => ({ town: row.town, province: row.province, leadTime: row.lead_time, fulfilment: row.fulfilment }));
   } catch {
     return fixture.towns.map((row) => ({ town: row.n, province: row.z, leadTime: row.d, fulfilment: row.p }));
+  }
+}
+
+export interface SupplierSummary {
+  id: string;
+  slug: string;
+  name: string;
+  tagline?: string;
+  description?: string;
+  logoKey?: string;
+  productCount: number;
+}
+
+export interface SupplierContent {
+  id: string;
+  supplierId: string;
+  headline: string;
+  body: string;
+  status: string;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
+export interface SupplierPage extends SupplierSummary {
+  websiteUrl?: string;
+  products: Product[];
+  content?: SupplierContent;
+}
+
+interface ApiSupplierPage extends Omit<SupplierPage, "products"> {
+  products: ApiProduct[];
+}
+
+export async function listSuppliers(): Promise<SupplierSummary[]> {
+  try {
+    return (await api<{ items: SupplierSummary[] }>("/v1/suppliers")).items;
+  } catch {
+    return [];
+  }
+}
+
+export async function getSupplier(slug: string): Promise<SupplierPage | null> {
+  try {
+    const page = await api<ApiSupplierPage>(`/v1/suppliers/${encodeURIComponent(slug)}`);
+    return { ...page, products: page.products.map(toProduct) };
+  } catch {
+    return null;
   }
 }

@@ -40,10 +40,10 @@ interface Template {
 }
 interface Supplier {
   id: string;
-  legal_name: string;
+  legalName: string;
   status: string;
-  order_channel: string;
-  bank_verified_at: string | null;
+  orderChannel?: string;
+  bankVerifiedAt?: string;
 }
 
 const selectedId = Astro.url.searchParams.get("id") ?? "";
@@ -221,10 +221,10 @@ const qsLocked = detail?.validatedRole === "qs" && role === "mgmt";
       <tbody>
         {suppliers.map((supplier) => (
           <tr>
-            <td>{supplier.legal_name}</td>
+            <td>{supplier.legalName}</td>
             <td><span class="chip">{supplier.status}</span></td>
-            <td>{supplier.order_channel}</td>
-            <td class="mono">{supplier.bank_verified_at ? new Date(supplier.bank_verified_at).toLocaleDateString("en-ZA") : "—"}</td>
+            <td>{supplier.orderChannel ?? "—"}</td>
+            <td class="mono">{supplier.bankVerifiedAt ? new Date(supplier.bankVerifiedAt).toLocaleDateString("en-ZA") : "—"}</td>
           </tr>
         ))}
       </tbody>

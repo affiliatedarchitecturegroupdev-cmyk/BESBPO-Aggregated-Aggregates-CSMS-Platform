@@ -60,10 +60,10 @@ if (Astro.request.method === "POST") {
 }
 
 let detail: Detail | null = null;
-let suppliers: { id: string; legal_name: string; status: string }[] = [];
+let suppliers: { id: string; legalName: string; status: string }[] = [];
 try {
   detail = await api<Detail>(`/v1/admin/orders/${id}`, { token });
-  suppliers = (await api<{ items: { id: string; legal_name: string; status: string }[] }>("/v1/admin/suppliers", { token })).items;
+  suppliers = (await api<{ items: { id: string; legalName: string; status: string }[] }>("/v1/admin/suppliers", { token })).items;
 } catch (cause) {
   if (!error) error = describe(cause);
 }
@@ -132,7 +132,7 @@ const canRecordFunds = staff.role === "manager" || staff.role === "mgmt";
             <label class="label flex-1" for="supplierId">Supplier
               <select id="supplierId" name="supplierId" class="field mt-1" required>
                 {suppliers.map((supplier) => (
-                  <option value={supplier.id} disabled={supplier.status !== 'active'}>{supplier.legal_name} ({supplier.status})</option>
+                  <option value={supplier.id} disabled={supplier.status !== 'active'}>{supplier.legalName} ({supplier.status})</option>
                 ))}
               </select>
             </label>

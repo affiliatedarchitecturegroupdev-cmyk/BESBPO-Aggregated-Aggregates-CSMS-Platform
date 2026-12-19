@@ -1338,3 +1338,69 @@ test("portal-link adapter returns a hosted application URL and fails closed with
   assert.equal(failed.status, 401);
   assert.equal(((await failed.json()) as { error: { code: string } }).error.code, "lender_unavailable");
 });
+
+test("official supplier pages expose only published profiles and approved content", async () => {
+  const env = makeEnv();
+  const list = await app.request("/v1/suppliers", {}, env);
+  assert.equal(list.status, 200);
+  const items = ((await list.json()) as { items: { slug: string; name: string; productCount: number }[] }).items;
+  assert.deepEqual(items.map((item) => item.slug).sort(), ["sample-building-materials", "sample-decor-supply"]);
+  assert.ok(items.every((item) => item.productCount > 0));
+
+  const page = await app.request("/v1/suppliers/sample-building-materials", {}, env);
+  assert.equal(page.status, 200);
+  const body = (await page.json()) as {
+    name: string;
+    productCount: number;
+    products: { supplierId: string }[];
+    content: { headline: string; status: string };
+  };
+  assert.equal(body.name, "Sample Building Materials");
+  assert.ok(body.productCount > 0);
+  assert.ok(body.products.length > 0);
+  assert.ok(body.products.every((product) => product.supplierId === "sup_bm_1"));
+  assert.equal(body.content.status, "approved");
+  assert.equal(body.content.headline, "Winter stock available");
+  assert.equal((await app.request("/v1/suppliers/sample-energy-systems", {}, env)).status, 404);
+});
+
+test("supplier content needs moderation and publication needs an active supplier", async () => {
+  const env = makeEnv();
+  const agent = await staffToken("agent");
+  const manager = await staffToken("manager");
+  const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+
+  const submit = await app.request(
+    "/v1/admin/suppliers/sup_bm_1/content",
+    json({ headline: "New delivery window", body: "Orders placed before 11:00 are delivered the next working day." }, agent),
+    env,
+  );
+  assert.equal(submit.status, 201);
+  const pending = (await submit.json()) as { id: string; status: string };
+  assert.equal(pending.status, "pending");
+
+  const queue = await app.request("/v1/admin/supplier-content?status=pending", { headers: auth(manager) }, env);
+  assert.equal(queue.status, 200);
+  assert.ok(((await queue.json()) as { items: { id: string }[] }).items.some((item) => item.id === pending.id));
+
+  const denied = await app.request(`/v1/admin/supplier-content/${pending.id}/review`, json({ decision: "approve" }, agent), env);
+  assert.equal(denied.status, 403);
+
+  const approved = await app.request(`/v1/admin/supplier-content/${pending.id}/review`, json({ decision: "approve" }, manager), env);
+  assert.equal(approved.status, 200);
+  assert.equal(((await approved.json()) as { status: string }).status, "approved");
+
+  const page = await app.request("/v1/suppliers/sample-building-materials", {}, env);
+  assert.equal(((await page.json()) as { content: { headline: string } }).content.headline, "New delivery window");
+
+  const cannotPublish = await app.request("/v1/admin/suppliers/sup_energy_1/publication", json({ status: "published" }, manager), env);
+  assert.equal(cannotPublish.status, 409);
+
+  const unpublish = await app.request("/v1/admin/suppliers/sup_bm_1/publication", json({ status: "draft" }, manager), env);
+  assert.equal(unpublish.status, 200);
+  assert.equal((await app.request("/v1/suppliers/sample-building-materials", {}, env)).status, 404);
+
+  const republish = await app.request("/v1/admin/suppliers/sup_bm_1/publication", json({ status: "published" }, manager), env);
+  assert.equal(republish.status, 200);
+  assert.equal((await app.request("/v1/suppliers/sample-building-materials", {}, env)).status, 200);
+});
