@@ -55,6 +55,11 @@ const price = cardPrice(product);
       </label>
       <button type="submit" class="btn-cta w-full">{t(lang, "specs.add")}</button>
     </form>
+    <form method="post" action="/api/wishlist/add" class="flex gap-2">
+      <input type="hidden" name="productId" value={product.id} />
+      <input type="hidden" name="quantity" value={Math.max(1, product.step)} />
+      <button type="submit" class="btn-ghost min-h-[44px] w-full text-sm">{t(lang, "wishlist.add")}</button>
+    </form>
 
     <p class="small">
       {product.pargoEligible ? t(lang, "specs.deliveryCourier") : t(lang, "specs.deliveryTruck")}

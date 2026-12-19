@@ -10,8 +10,10 @@ import {
 import { Hono } from "hono";
 import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../db.ts";
 import type { AppBindings } from "../env.ts";
+import { buildCashInvoicePdf } from "../invoice.ts";
 import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
 import { parseBuilderInput, planWithStore, readStored, type StoredTemplate } from "../templates.ts";
+import { invoiceData, invoiceFor, type OrderRow } from "./orders.ts";
 
 export const admin = new Hono<AppBindings>()
   .use("*", requireStaff)
@@ -231,6 +233,32 @@ export const admin = new Hono<AppBindings>()
       detail: { amountCents: payment.amount_cents },
     });
     return c.json({ ok: true, approvedBy: who.id });
+  })
+  .get("/cash-invoices", requireAction("view"), async (c) => {
+    const rows = await c.env.DB.prepare(
+      `SELECT ci.id, ci.invoice_number, ci.status, ci.total_cents, ci.issued_at, ci.due_at, o.id AS order_id, o.order_ref, u.email
+       FROM cash_invoices ci JOIN orders o ON o.id=ci.order_id JOIN users u ON u.id=o.user_id
+       ORDER BY ci.issued_at DESC LIMIT 100`,
+    ).all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/orders/:id/cash-invoice.pdf", requireAction("invoice"), async (c) => {
+    const order = await c.env.DB.prepare(
+      "SELECT id, order_ref, quote_id, user_id, state, total_cents, delivery_address_id, referrer_code, delivery_method, created_at, updated_at FROM orders WHERE id=? OR order_ref=?",
+    )
+      .bind(c.req.param("id"), c.req.param("id"))
+      .first<OrderRow>();
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    const invoice = await invoiceFor(c.env.DB, order.id);
+    if (!invoice) return c.json(errorEnvelope("not_found", "cash invoice not issued", c.get("requestId")), 404);
+    const pdf = buildCashInvoicePdf(await invoiceData(c.env.DB, order, invoice));
+    return new Response(pdf.buffer as ArrayBuffer, {
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${invoice.invoice_number}.pdf"`,
+        "cache-control": "private, no-store",
+      },
+    });
   })
   .get("/suppliers", requireAction("view"), async (c) => {
     const rows = await c.env.DB.prepare(

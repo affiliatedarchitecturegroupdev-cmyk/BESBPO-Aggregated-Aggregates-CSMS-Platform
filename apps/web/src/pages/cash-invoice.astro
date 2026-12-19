@@ -1,0 +1,84 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import { getLang, t } from "../i18n/index.ts";
+import Base from "../layouts/Base.astro";
+import { ApiError, api } from "../lib/api.ts";
+import { cartCount, readCart } from "../lib/cart.ts";
+import { sessionToken } from "../lib/session.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+const rawOrder = Astro.url.searchParams.get("order") ?? "";
+const orderRef = /^[A-Za-z0-9-]{4,40}$/.test(rawOrder) ? rawOrder : "";
+if (!token) return Astro.redirect(`/account?next=${encodeURIComponent(`/cash-invoice?order=${orderRef}`)}`);
+
+interface Invoice {
+  invoiceNumber: string;
+  status: string;
+  subtotalCents: number;
+  vatCents: number;
+  totalCents: number;
+  issuedAt: string;
+  dueAt: string;
+}
+let invoice: Invoice | null = null;
+let error = "";
+if (orderRef) {
+  try {
+    invoice = await api<Invoice>(`/v1/orders/${encodeURIComponent(orderRef)}/cash-invoice`, { token });
+  } catch (cause) {
+    if (!(cause instanceof ApiError) || cause.status !== 404) {
+      error = cause instanceof ApiError ? cause.message : t(lang, "cash.error");
+    }
+  }
+}
+if (Astro.request.method === "POST" && orderRef) {
+  try {
+    invoice = await api<Invoice>(`/v1/orders/${encodeURIComponent(orderRef)}/cash-invoice`, { method: "POST", token });
+  } catch (cause) {
+    error = cause instanceof ApiError ? cause.message : t(lang, "cash.error");
+  }
+}
+---
+<Base title={t(lang, "cash.metaTitle")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "cash.heading")}</h1>
+    <p class="small mt-1">{t(lang, "cash.intro")}</p>
+    {error && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    {
+      invoice ? (
+        <section class="card mt-4 p-4">
+          <p class="mono text-sm">{invoice.invoiceNumber}</p>
+          <p class="small mt-1">{t(lang, "cash.issued", { date: new Date(invoice.issuedAt).toLocaleDateString("en-ZA") })}</p>
+          <dl class="mt-3 divide-y divide-line border-y border-line">
+            <div class="flex justify-between py-2"><dt class="small">{t(lang, "cash.subtotal")}</dt><dd class="money">{formatRand(invoice.subtotalCents)}</dd></div>
+            <div class="flex justify-between py-2"><dt class="small">{t(lang, "cash.vat")}</dt><dd class="money">{formatRand(invoice.vatCents)}</dd></div>
+            <div class="flex justify-between py-2"><dt class="font-semibold">{t(lang, "cash.total")}</dt><dd class="money text-lg">{formatRand(invoice.totalCents)}</dd></div>
+          </dl>
+          <p class="small mt-2">{t(lang, "cash.due", { date: new Date(invoice.dueAt).toLocaleDateString("en-ZA") })}</p>
+          <a href={`/api/cash-invoice.pdf?order=${encodeURIComponent(orderRef)}`} class="btn-cta mt-3 w-full">{t(lang, "cash.download")}</a>
+        </section>
+      ) : (
+        orderRef && (
+          <form method="post" class="card mt-4 p-4">
+            <p class="font-display text-lg">{t(lang, "cash.ready")}</p>
+            <p class="small mt-1">{t(lang, "cash.readyBody")}</p>
+            <button type="submit" class="btn-cta mt-3 w-full">{t(lang, "cash.issue")}</button>
+          </form>
+        )
+      )
+    }
+    <a href={orderRef ? `/orders/${orderRef}` : "/account/orders"} class="btn-ghost mt-4">{t(lang, "cash.back")}</a>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

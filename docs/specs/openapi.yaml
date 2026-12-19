@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.3.0
+  version: 0.4.0
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -361,6 +361,47 @@ components:
         totalCents: { $ref: "#/components/schemas/Cents" }
         createdAt: { type: string }
         updatedAt: { type: string }
+    WishlistWrite:
+      type: object
+      required: [productId]
+      properties:
+        productId: { type: string, minLength: 1, maxLength: 80 }
+        quantity: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+    WishlistItem:
+      type: object
+      required: [productId, name, unit, quantity, unitPriceCents, lineCents, labourInLoan]
+      properties:
+        productId: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        quantity: { type: integer }
+        unitPriceCents: { $ref: "#/components/schemas/Cents" }
+        lineCents: { $ref: "#/components/schemas/Cents" }
+        labourInLoan: { type: boolean }
+    WishlistCheck:
+      type: object
+      required: [items, breakdown, monthlyCents, withinCreditRange, disclaimer]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WishlistItem" }
+        breakdown: { $ref: "#/components/schemas/FeeBreakdown" }
+        monthlyCents: { $ref: "#/components/schemas/Cents" }
+        withinCreditRange: { type: boolean }
+        disclaimer: { type: string }
+    CashInvoice:
+      type: object
+      required: [id, invoiceNumber, status, subtotalCents, vatCents, totalCents, issuedAt, dueAt]
+      properties:
+        id: { type: string }
+        invoiceNumber: { type: string }
+        status: { type: string, enum: [issued, paid, void] }
+        subtotalCents: { $ref: "#/components/schemas/Cents" }
+        vatCents: { $ref: "#/components/schemas/Cents" }
+        totalCents: { $ref: "#/components/schemas/Cents" }
+        issuedAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+
 paths:
   /health:
     get:
@@ -497,6 +538,99 @@ paths:
             image/*:
               schema: { type: string, format: binary }
         "404": { description: not found }
+  /v1/wishlist:
+    get:
+      security: [{ customerJwt: [] }]
+      summary: Saved credit wishlist with a theoretical credit-range check
+      responses:
+        "200":
+          description: wishlist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WishlistCheck" }
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Save or update a wishlist item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WishlistWrite" }
+      responses:
+        "201": { description: saved }
+        "404": { description: product not found }
+  /v1/wishlist/check:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Re-run the preliminary credit-range check
+      responses:
+        "200":
+          description: check
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WishlistCheck" }
+  /v1/wishlist/{productId}:
+    delete:
+      security: [{ customerJwt: [] }]
+      summary: Remove one product from the wishlist
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: removed }
+  /v1/orders/{ref}/cash-invoice:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Issue the cash and EFT invoice after a credit decline
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: issued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CashInvoice" }
+        "409": { description: the order is not declined }
+    get:
+      security: [{ customerJwt: [] }]
+      summary: Read the issued cash invoice
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CashInvoice" }
+  /v1/orders/{ref}/cash-invoice.pdf:
+    get:
+      security: [{ customerJwt: [] }]
+      summary: Download the cash invoice PDF
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /v1/admin/cash-invoices:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Console cash invoice queue
+      responses:
+        "200": { description: invoices }
+  /v1/admin/orders/{id}/cash-invoice.pdf:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Staff download of the same cash invoice PDF
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
   /v1/quotes/price:
     post:
       summary: Stateless pricing via fee engine

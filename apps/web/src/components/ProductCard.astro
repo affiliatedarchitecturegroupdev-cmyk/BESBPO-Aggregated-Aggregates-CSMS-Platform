@@ -33,5 +33,10 @@ const price = cardPrice(product);
         <button type="submit" class="btn-seam w-full text-sm" aria-label={t(lang, "home.addToCart", { name: product.name })}>{t(lang, "home.add")}</button>
       </form>
     </div>
+    <form method="post" action="/api/wishlist/add">
+      <input type="hidden" name="productId" value={product.id} />
+      <input type="hidden" name="quantity" value={Math.max(1, product.step)} />
+      <button type="submit" class="min-h-[44px] w-full text-left text-xs text-slate underline">{t(lang, "wishlist.add")}</button>
+    </form>
   </div>
 </article>

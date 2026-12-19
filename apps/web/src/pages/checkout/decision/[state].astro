@@ -53,6 +53,7 @@ const toneClass =
     <div class="mt-5 flex flex-wrap gap-2">
       {orderRef && state !== "error" && <a href={`/orders/${orderRef}`} class="btn-cta">{t(lang, "decision.viewOrder")}</a>}
       {state === "pending" && orderRef && <a href={`/checkout/offers?order=${orderRef}&check=1`} class="btn-ghost">{t(lang, "decision.checkAgain")}</a>}
+      {state === "declined" && orderRef && <a href={`/cash-invoice?order=${orderRef}`} class="btn-cta">{t(lang, "cash.link")}</a>}
       {state === "declined" && <a href="/projects" class="btn-ghost">{t(lang, "decision.smallerBasket")}</a>}
       {state === "error" && orderRef && <a href={`/checkout/offers?order=${orderRef}`} class="btn-ghost">{t(lang, "decision.retryCredit")}</a>}
       <a href={`/support?ref=${encodeURIComponent(shownReference)}`} class="btn-ghost">{t(lang, "decision.contact")}</a>

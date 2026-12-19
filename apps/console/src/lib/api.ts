@@ -18,7 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-const baseUrl = (): string => import.meta.env.API_URL ?? "http://127.0.0.1:8787";
+export const baseUrl = (): string => import.meta.env.API_URL ?? "http://127.0.0.1:8787";
 
 export async function api<T>(path: string, init: RequestInit & { token?: string } = {}, timeoutMs = 6000): Promise<T> {
   const controller = new AbortController();

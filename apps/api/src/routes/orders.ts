@@ -4,8 +4,9 @@ import { errorEnvelope, orderCreateSchema, parse, transitionSchema, unwindInputS
 import { Hono } from "hono";
 import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
 import type { AppBindings } from "../env.ts";
+import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
 
-interface OrderRow {
+export interface OrderRow {
   id: string;
   order_ref: string;
   quote_id: string;
@@ -24,6 +25,164 @@ const findOrder = async (db: D1Database, idOrRef: string): Promise<OrderRow | nu
 
 const owns = (claims: { sub: string; role: string } | undefined, order: OrderRow): boolean =>
   Boolean(claims && (claims.role !== "customer" || claims.sub === order.user_id));
+
+interface CashInvoiceRow {
+  id: string;
+  invoice_number: string;
+  status: string;
+  subtotal_cents: number;
+  vat_cents: number;
+  total_cents: number;
+  issued_at: string;
+  due_at: string;
+}
+
+const invoiceNumber = (ref: string): string => `CASH-${ref.replace(/^AA-/, "")}`;
+
+export async function invoiceFor(db: D1Database, orderId: string): Promise<CashInvoiceRow | null> {
+  return db
+    .prepare(
+      "SELECT id, invoice_number, status, subtotal_cents, vat_cents, total_cents, issued_at, due_at FROM cash_invoices WHERE order_id=?",
+    )
+    .bind(orderId)
+    .first<CashInvoiceRow>();
+}
+
+async function ensureCashInvoice(db: D1Database, order: OrderRow, actorId: string): Promise<CashInvoiceRow> {
+  const existing = await invoiceFor(db, order.id);
+  if (existing) return existing;
+  const quote = await db
+    .prepare(
+      "SELECT materials_cents, labour_cents, surcharge_cents, consultation_fee_cents, orchestration_fee_cents, total_cents FROM quotes WHERE id=?",
+    )
+    .bind(order.quote_id)
+    .first<{
+      materials_cents: number;
+      labour_cents: number;
+      surcharge_cents: number;
+      consultation_fee_cents: number;
+      orchestration_fee_cents: number;
+      total_cents: number;
+    }>();
+  if (!quote) throw new Error("quote missing for order");
+  const vatCents = Math.round((quote.total_cents * 15) / 115);
+  const id = newId("cashinv");
+  const issuedAt = nowIso();
+  const dueAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
+  const row: CashInvoiceRow = {
+    id,
+    invoice_number: invoiceNumber(order.order_ref),
+    status: "issued",
+    subtotal_cents: quote.total_cents - vatCents,
+    vat_cents: vatCents,
+    total_cents: quote.total_cents,
+    issued_at: issuedAt,
+    due_at: dueAt,
+  };
+  await db
+    .prepare(
+      "INSERT INTO cash_invoices (id, order_id, invoice_number, status, subtotal_cents, vat_cents, total_cents, issued_at, due_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    )
+    .bind(
+      row.id,
+      order.id,
+      row.invoice_number,
+      row.status,
+      row.subtotal_cents,
+      row.vat_cents,
+      row.total_cents,
+      row.issued_at,
+      row.due_at,
+      actorId,
+    )
+    .run();
+  await audit(db, {
+    actorId,
+    actorRole: "customer",
+    action: "cash_invoice.issued",
+    entity: "cash_invoice",
+    entityId: row.id,
+    detail: { orderRef: order.order_ref, totalCents: row.total_cents },
+  });
+  return row;
+}
+
+export async function invoiceData(db: D1Database, order: OrderRow, invoice: CashInvoiceRow) {
+  const [user, quote, lines] = await Promise.all([
+    db.prepare("SELECT full_name, email FROM users WHERE id=?").bind(order.user_id).first<{ full_name: string | null; email: string }>(),
+    db
+      .prepare(
+        "SELECT materials_cents, labour_cents, surcharge_cents, consultation_fee_cents, orchestration_fee_cents FROM quotes WHERE id=?",
+      )
+      .bind(order.quote_id)
+      .first<{
+        materials_cents: number;
+        labour_cents: number;
+        surcharge_cents: number;
+        consultation_fee_cents: number;
+        orchestration_fee_cents: number;
+      }>(),
+    db
+      .prepare("SELECT description, quantity, unit_price_cents, line_cents FROM quote_lines WHERE quote_id=? ORDER BY id")
+      .bind(order.quote_id)
+      .all<{ description: string; quantity: number; unit_price_cents: number; line_cents: number }>(),
+  ]);
+  const invoiceLines: InvoiceLine[] = lines.results.map((line) => ({
+    description: line.description,
+    quantity: line.quantity,
+    unitPriceCents: line.unit_price_cents,
+    lineCents: line.line_cents,
+  }));
+  if (quote?.labour_cents) {
+    invoiceLines.push({
+      description: "Labour estimate (35%)",
+      quantity: 1,
+      unitPriceCents: quote.labour_cents,
+      lineCents: quote.labour_cents,
+    });
+  }
+  if (quote?.surcharge_cents) {
+    invoiceLines.push({
+      description: "Facilitation surcharge",
+      quantity: 1,
+      unitPriceCents: quote.surcharge_cents,
+      lineCents: quote.surcharge_cents,
+    });
+  }
+  if (quote?.consultation_fee_cents) {
+    invoiceLines.push({
+      description: "Consultation fee",
+      quantity: 1,
+      unitPriceCents: quote.consultation_fee_cents,
+      lineCents: quote.consultation_fee_cents,
+    });
+  }
+  if (quote?.orchestration_fee_cents) {
+    invoiceLines.push({
+      description: "Orchestration fee",
+      quantity: 1,
+      unitPriceCents: quote.orchestration_fee_cents,
+      lineCents: quote.orchestration_fee_cents,
+    });
+  }
+  return {
+    invoiceNumber: invoice.invoice_number,
+    orderRef: order.order_ref,
+    issuedAt: invoice.issued_at,
+    dueAt: invoice.due_at,
+    customerName: user?.full_name ?? "Customer",
+    customerEmail: user?.email ?? "",
+    subtotalCents: invoice.subtotal_cents,
+    vatCents: invoice.vat_cents,
+    totalCents: invoice.total_cents,
+    lines: invoiceLines,
+  };
+}
+
+const canSeeOrder = (c: { get: (key: "claims") => { sub: string; role: string } | undefined }, order: OrderRow): boolean => {
+  const claims = c.get("claims");
+  return Boolean(claims && owns(claims, order));
+};
 
 export const orders = new Hono<AppBindings>()
   .post("/", async (c) => {
@@ -143,6 +302,60 @@ export const orders = new Hono<AppBindings>()
         action: t.action,
         detail: t.detail_json ? JSON.parse(t.detail_json) : null,
       })),
+    });
+  })
+  .post("/:ref/cash-invoice", async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (!canSeeOrder(c, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    if (order.state !== "credit_declined") {
+      return c.json(errorEnvelope("conflict", "a cash invoice is available after a credit decline", c.get("requestId")), 409);
+    }
+    const invoice = await ensureCashInvoice(c.env.DB, order, c.get("claims")?.sub ?? "unknown");
+    return c.json(
+      {
+        id: invoice.id,
+        invoiceNumber: invoice.invoice_number,
+        status: invoice.status,
+        subtotalCents: invoice.subtotal_cents,
+        vatCents: invoice.vat_cents,
+        totalCents: invoice.total_cents,
+        issuedAt: invoice.issued_at,
+        dueAt: invoice.due_at,
+      },
+      201,
+    );
+  })
+  .get("/:ref/cash-invoice", async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (!canSeeOrder(c, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    const invoice = await invoiceFor(c.env.DB, order.id);
+    if (!invoice) return c.json(errorEnvelope("not_found", "cash invoice not issued", c.get("requestId")), 404);
+    return c.json({
+      id: invoice.id,
+      invoiceNumber: invoice.invoice_number,
+      status: invoice.status,
+      subtotalCents: invoice.subtotal_cents,
+      vatCents: invoice.vat_cents,
+      totalCents: invoice.total_cents,
+      issuedAt: invoice.issued_at,
+      dueAt: invoice.due_at,
+    });
+  })
+  .get("/:ref/cash-invoice.pdf", async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (!canSeeOrder(c, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    const invoice = await invoiceFor(c.env.DB, order.id);
+    if (!invoice) return c.json(errorEnvelope("not_found", "cash invoice not issued", c.get("requestId")), 404);
+    const pdf = buildCashInvoicePdf(await invoiceData(c.env.DB, order, invoice));
+    return new Response(pdf.buffer as ArrayBuffer, {
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${invoice.invoice_number}.pdf"`,
+        "cache-control": "private, no-store",
+      },
     });
   })
   .post("/:id/transition", async (c) => {

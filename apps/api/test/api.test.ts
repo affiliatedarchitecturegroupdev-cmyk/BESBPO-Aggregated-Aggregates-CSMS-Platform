@@ -779,3 +779,94 @@ test("image upload validates storage, file type and permissions", async () => {
   );
   assert.equal(forbidden.status, 403);
 });
+
+test("wishlist saves, prices and checks the credit range", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+
+  const added = await app.request("/v1/wishlist", json({ productId: "tile", quantity: 200 }, token), env);
+  assert.equal(added.status, 201);
+  assert.equal(((await added.json()) as { quantity: number }).quantity, 200);
+
+  const list = await app.request("/v1/wishlist", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(list.status, 200);
+  const body = (await list.json()) as {
+    items: { productId: string; quantity: number; lineCents: number }[];
+    breakdown: { totalCents: number };
+    monthlyCents: number;
+    withinCreditRange: boolean;
+    disclaimer: string;
+  };
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0]?.productId, "tile");
+  assert.ok((body.breakdown.totalCents ?? 0) > 0);
+  assert.ok(body.monthlyCents > 0);
+  assert.equal(body.withinCreditRange, true);
+  assert.match(body.disclaimer, /Only Nedbank/);
+
+  const check = await app.request("/v1/wishlist/check", { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(check.status, 200);
+  assert.equal(((await check.json()) as { items: unknown[] }).items.length, 1);
+
+  const removed = await app.request("/v1/wishlist/tile", { method: "DELETE", headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(removed.status, 200);
+  const empty = await app.request("/v1/wishlist", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(((await empty.json()) as { items: unknown[] }).items.length, 0);
+});
+
+test("a declined order issues one cash invoice and a downloadable PDF", async () => {
+  const env = makeEnv();
+  env.LENDER_SCENARIO = "decline";
+  const token = await customerToken();
+  const { order } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+
+  await app.request(`/v1/loans/${order.orderRef}/start`, { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  await app.request(`/v1/loans/${order.orderRef}/bank-status`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const declined = await app.request(`/v1/loans/${order.orderRef}/offers`, { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(declined.status, 409);
+
+  const first = await app.request(
+    `/v1/orders/${order.orderRef}/cash-invoice`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(first.status, 201);
+  const invoice = (await first.json()) as { id: string; invoiceNumber: string; totalCents: number };
+  assert.equal(invoice.totalCents, order.totalCents);
+  assert.match(invoice.invoiceNumber, /^CASH-\d{8}-[A-Z0-9]+$/);
+
+  const repeat = await app.request(
+    `/v1/orders/${order.orderRef}/cash-invoice`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(repeat.status, 201);
+  assert.equal(((await repeat.json()) as { id: string }).id, invoice.id);
+
+  const pdf = await app.request(`/v1/orders/${order.orderRef}/cash-invoice.pdf`, { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  const bytes = new Uint8Array(await pdf.arrayBuffer());
+  const text = new TextDecoder().decode(bytes);
+  assert.ok(text.startsWith("%PDF-1.4"));
+  assert.ok(text.includes(invoice.invoiceNumber));
+  assert.ok(text.includes(order.orderRef));
+
+  const other = await signSession({ sub: "cust_2", role: "customer", email: "other@example.com" }, SECRET);
+  assert.equal(
+    (await app.request(`/v1/orders/${order.orderRef}/cash-invoice.pdf`, { headers: { authorization: `Bearer ${other}` } }, env)).status,
+    403,
+  );
+});
+
+test("a cash invoice is refused before a credit decline", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token);
+  const response = await app.request(
+    `/v1/orders/${order.orderRef}/cash-invoice`,
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(response.status, 409);
+});
