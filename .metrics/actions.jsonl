@@ -22,3 +22,6 @@
 {"at":"2026-12-19T08:52:42.293Z","action":"implement","task":"WEB-008","note":"Completed isiZulu and Afrikaans catalogues for checkout, account, orders, status and legal notices; 215 keys at full parity","totals":{"files":228,"lines":15998}}
 {"at":"2026-12-19T08:52:42.663Z","action":"implement","task":"TPL-001","note":"Console template builder, draft hiding, QS/management validation with QS precedence, retire and audit; API and console E2E tests","totals":{"files":228,"lines":15998}}
 {"at":"2026-12-19T08:52:43.030Z","action":"verify","task":"WEB-008,TPL-001","note":"Final gates green: lint, typecheck, 66 unit/integration, 60 E2E, build, schemas, secret scan, dependency audit","totals":{"files":228,"lines":15998}}
+{"at":"2026-12-19T09:11:45.292Z","action":"implement","task":"PAC-005","note":"wishlist and cash invoice PDF","totals":{"files":239,"lines":17187}}
+{"at":"2026-12-19T09:11:45.321Z","action":"test","task":"PAC-005","note":"71 unit/integration, wishlist E2E","totals":{"files":239,"lines":17187}}
+{"at":"2026-12-19T09:11:45.350Z","action":"progress","task":"PAC-005","note":"239 files, 17187 LoC","totals":{"files":239,"lines":17187}}
