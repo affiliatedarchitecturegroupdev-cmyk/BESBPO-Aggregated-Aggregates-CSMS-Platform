@@ -1,0 +1,218 @@
+{
+  "at": "2026-12-20T07:09:18.362Z",
+  "label": "ACC-001 account profile, addresses and POPIA requests",
+  "commit": "89aae93",
+  "branch": "main",
+  "totals": {
+    "files": 314,
+    "lines": 28390
+  },
+  "byArea": {
+    "API": {
+      "files": 48,
+      "lines": 7868,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 44,
+          "lines": 7798
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 111,
+      "lines": 8090,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".astro": {
+          "files": 56,
+          "lines": 4498
+        },
+        ".ts": {
+          "files": 47,
+          "lines": 3391
+        },
+        ".js": {
+          "files": 1,
+          "lines": 23
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 31,
+      "lines": 2344,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 8,
+          "lines": 197
+        },
+        ".astro": {
+          "files": 16,
+          "lines": 2036
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 54,
+      "lines": 3769,
+      "byExt": {
+        ".sql": {
+          "files": 18,
+          "lines": 810
+        },
+        ".json": {
+          "files": 12,
+          "lines": 407
+        },
+        ".ts": {
+          "files": 22,
+          "lines": 2518
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 13,
+      "lines": 952,
+      "byExt": {
+        ".mjs": {
+          "files": 11,
+          "lines": 797
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 8,
+      "lines": 798,
+      "byExt": {
+        ".ts": {
+          "files": 8,
+          "lines": 798
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 279,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 190
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 39,
+      "lines": 4221,
+      "byExt": {
+        ".md": {
+          "files": 34,
+          "lines": 1811
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 310
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 1967
+        }
+      }
+    }
+  }
+}
