@@ -52,6 +52,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 30 | 2026-12-20 | Verified product reviews and moderation | GRW-001 | 331 | 32,956 | +3 | +609 | 54 API + full unit suite + review queue E2E pass | Delivered customers review products on their order. A unique order/product constraint stops duplicates. Managers approve or reject in a console queue. Approved reviews publish an average and list without names. Product detail carries the aggregate, and the order page shows review status. |
 
+| 31 | 2026-12-20 | Self-service returns and exchanges | GRW-004 | 334 | 33,754 | +3 | +798 | 55 API + full unit suite + return queue E2E pass | Customers choose items and quantities on a delivered order, pick return or exchange, a reason and a refund method. The API returns a reference and blocks duplicate open returns. Managers approve, record goods received, then refund to card, EFT or credit note, or mark exchanged. Each step notifies the customer and appears on the order. |
+
 ## How to add a row
 
 1. Finish and verify the task.

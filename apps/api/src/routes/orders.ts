@@ -27,6 +27,13 @@ export interface OrderRow {
   updated_at: string;
 }
 
+const returnRef = (now = new Date()): string => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  const suffix = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  return `RET-${now.getUTCFullYear()}-${suffix}`;
+};
+
 const findOrder = async (db: D1Database, idOrRef: string): Promise<OrderRow | null> =>
   db.prepare("SELECT * FROM orders WHERE id=? OR order_ref=?").bind(idOrRef, idOrRef).first<OrderRow>();
 
@@ -319,7 +326,7 @@ export const orders = new Hono<AppBindings>()
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to see this order", c.get("requestId")), 401);
     if (!owns(claims, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
-    const [lines, loan, timeline, notifications, issues, unwind, reviews] = await Promise.all([
+    const [lines, loan, timeline, notifications, issues, unwind, reviews, returns, returnLines] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id").bind(order.quote_id).all<Record<string, unknown>>(),
       c.env.DB.prepare(
         "SELECT state, lender_ref, loan_ref, amount_cents, term_months, insurance_accepted, updated_at FROM loans WHERE order_id=?",
@@ -356,6 +363,19 @@ export const orders = new Hono<AppBindings>()
       )
         .bind(order.id)
         .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT id, reference, kind, reason, detail, status, refund_method, refund_cents, resolution_note,
+                requested_at, decided_at, received_at, completed_at, updated_at
+         FROM order_returns WHERE order_id=? ORDER BY requested_at DESC`,
+      )
+        .bind(order.id)
+        .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT l.id, l.return_id, l.product_id, l.description, l.quantity, l.unit_price_cents, l.line_cents
+         FROM order_return_lines l JOIN order_returns r ON r.id=l.return_id WHERE r.order_id=? ORDER BY l.id`,
+      )
+        .bind(order.id)
+        .all<Record<string, unknown>>(),
     ]);
     return c.json({
       order: {
@@ -379,8 +399,127 @@ export const orders = new Hono<AppBindings>()
       notifications: notifications.results,
       issues: issues.results,
       reviews: reviews.results,
+      returns: returns.results.map((item) => ({
+        ...item,
+        items: returnLines.results.filter((line) => line.return_id === item.id),
+      })),
       unwind,
     });
+  })
+  .post("/:ref/returns", requireCustomer, async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (order.user_id !== c.get("claims")?.sub) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    if (!["delivered", "closed"].includes(order.state)) {
+      return c.json(errorEnvelope("conflict", "returns open after delivery", c.get("requestId")), 409);
+    }
+    const body = (await c.req.json().catch(() => null)) as {
+      kind?: unknown;
+      reason?: unknown;
+      detail?: unknown;
+      items?: unknown;
+      refundMethod?: unknown;
+    } | null;
+    const kind = body?.kind === "exchange" ? "exchange" : body?.kind === "return" ? "return" : null;
+    const reasons = ["damaged", "wrong", "faulty", "not_needed", "other"];
+    const reason = typeof body?.reason === "string" && reasons.includes(body.reason) ? body.reason : null;
+    const detail = typeof body?.detail === "string" ? body.detail.trim().slice(0, 1000) : "";
+    const refundMethod = body?.refundMethod === "eft" || body?.refundMethod === "credit_note" ? body.refundMethod : "original_card";
+    if (!kind || !reason || (kind === "return" && detail.length < 10 && reason === "other")) {
+      return c.json(
+        errorEnvelope("invalid_request", "choose return or exchange, a reason and describe other reasons", c.get("requestId")),
+        400,
+      );
+    }
+    const requested = new Map<string, number>();
+    for (const item of Array.isArray(body?.items) ? body.items : []) {
+      const productId = typeof (item as { productId?: unknown })?.productId === "string" ? (item as { productId: string }).productId : "";
+      const quantity = Number((item as { quantity?: unknown })?.quantity);
+      if (!productId || !Number.isInteger(quantity) || quantity < 1) {
+        return c.json(errorEnvelope("invalid_request", "each item needs a productId and a positive quantity", c.get("requestId")), 400);
+      }
+      requested.set(productId, (requested.get(productId) ?? 0) + quantity);
+    }
+    if (requested.size === 0) return c.json(errorEnvelope("invalid_request", "choose at least one item", c.get("requestId")), 400);
+    const lines = await c.env.DB.prepare("SELECT product_id, description, quantity, unit_price_cents FROM quote_lines WHERE quote_id=?")
+      .bind(order.quote_id)
+      .all<{ product_id: string | null; description: string; quantity: number; unit_price_cents: number }>();
+    const selected = [];
+    for (const [productId, quantity] of requested) {
+      const line = lines.results.find((item) => item.product_id === productId);
+      if (!line) return c.json(errorEnvelope("forbidden", "an item is not on this order", c.get("requestId")), 403);
+      if (quantity > line.quantity) {
+        return c.json(
+          errorEnvelope("invalid_request", `you can return at most ${line.quantity} of ${line.description}`, c.get("requestId")),
+          400,
+        );
+      }
+      selected.push({ productId, description: line.description, quantity, unitPriceCents: line.unit_price_cents });
+    }
+    const active = await c.env.DB.prepare(
+      `SELECT DISTINCT l.product_id FROM order_return_lines l JOIN order_returns r ON r.id=l.return_id
+       WHERE r.order_id=? AND r.status IN ('requested','approved','received')`,
+    )
+      .bind(order.id)
+      .all<{ product_id: string | null }>();
+    if (active.results.some((item) => item.product_id && requested.has(item.product_id))) {
+      return c.json(errorEnvelope("conflict", "an item is already in an open return", c.get("requestId")), 409);
+    }
+    const id = newId("ret");
+    const reference = returnRef();
+    const at = nowIso();
+    const refundCents = kind === "return" ? selected.reduce((total, item) => total + item.unitPriceCents * item.quantity, 0) : 0;
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO order_returns (id, reference, order_id, user_id, order_ref, kind, reason, detail, status, refund_method, refund_cents, requested_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,'requested',?,?,?,?)`,
+      ).bind(
+        id,
+        reference,
+        order.id,
+        order.user_id,
+        order.order_ref,
+        kind,
+        reason,
+        detail || null,
+        kind === "return" ? refundMethod : null,
+        refundCents,
+        at,
+        at,
+      ),
+      ...selected.map((item) =>
+        c.env.DB.prepare(
+          "INSERT INTO order_return_lines (id, return_id, product_id, description, quantity, unit_price_cents, line_cents) VALUES (?,?,?,?,?,?,?)",
+        ).bind(newId("rln"), id, item.productId, item.description, item.quantity, item.unitPriceCents, item.unitPriceCents * item.quantity),
+      ),
+      c.env.DB.prepare("INSERT INTO order_return_events (id, return_id, at, actor_role, status, note) VALUES (?,?,?,?,?,?)").bind(
+        newId("revt"),
+        id,
+        at,
+        "customer",
+        "requested",
+        null,
+      ),
+    ]);
+    await notify(c.env, {
+      userId: order.user_id,
+      kind: "order",
+      title: `${kind === "exchange" ? "Exchange" : "Return"} requested for ${order.order_ref}`,
+      body: `Reference ${reference}. We will check the request and update this order.`,
+      href: `/orders/${order.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: order.user_id,
+      actorRole: "customer",
+      action: "return.requested",
+      entity: "order_return",
+      entityId: id,
+      detail: { reference, orderRef: order.order_ref, kind, reason, items: selected.length, refundCents },
+    });
+    return c.json(
+      { id, reference, kind, status: "requested", refundMethod: kind === "return" ? refundMethod : null, refundCents, requestedAt: at },
+      201,
+    );
   })
   .post("/:ref/reviews", requireCustomer, async (c) => {
     const order = await findOrder(c.env.DB, c.req.param("ref"));
