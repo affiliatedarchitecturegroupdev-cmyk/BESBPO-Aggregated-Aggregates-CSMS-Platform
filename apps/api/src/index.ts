@@ -9,6 +9,7 @@ import { csrfGuard, rateLimit, requestBodyLimit, securityHeaders } from "./middl
 import { account } from "./routes/account.ts";
 import { admin } from "./routes/admin.ts";
 import { adminCreators } from "./routes/admin-creators.ts";
+import { adminPrivacy } from "./routes/admin-privacy.ts";
 import { adminSuppliers } from "./routes/admin-suppliers.ts";
 import { auth } from "./routes/auth.ts";
 import { catalogue } from "./routes/catalogue.ts";
@@ -53,6 +54,7 @@ app.route("/v1/account", account);
 app.route("/v1/consent", consent);
 app.route("/v1/webhooks", webhooks);
 app.route("/v1/admin/invoice-imports", invoiceImports);
+app.route("/v1/admin", adminPrivacy);
 app.route("/v1/admin", adminSuppliers);
 app.route("/v1/admin", adminCreators);
 app.route("/v1/admin", admin);

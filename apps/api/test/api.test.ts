@@ -1995,6 +1995,95 @@ test("account profile, addresses, sessions, export and delete work", async () =>
   assert.ok(row?.deleted_at);
 });
 
+test("retention runs delete only expired records and the breach register tracks notifications", async () => {
+  const env = makeEnv();
+  const mgmt = await staffToken("mgmt");
+  const agent = await staffToken("agent");
+  const old = "2020-01-01T00:00:00Z";
+  const recent = "2026-12-01T00:00:00Z";
+  await env.DB.prepare(
+    "INSERT INTO users (id, auth_id, email, full_name, language, marketing_consent, created_at, deleted_at, deletion_requested_at) VALUES ('gone','auth_gone','gone@example.com','Gone','en',0,?,?,?)",
+  )
+    .bind(old, old, old)
+    .run();
+  await env.DB.prepare(
+    "INSERT INTO users (id, auth_id, email, full_name, language, marketing_consent, created_at) VALUES ('cust_1','auth_cust_1','customer@example.com','Customer','en',0,?)",
+  )
+    .bind(recent)
+    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO support_tickets (id, channel, state, subject, created_at) VALUES ('t_old','email','open','Old ticket',?)",
+    ).bind(old),
+    env.DB.prepare(
+      "INSERT INTO support_tickets (id, channel, state, subject, created_at) VALUES ('t_new','email','open','New ticket',?)",
+    ).bind(recent),
+    env.DB.prepare("INSERT INTO audit_log (id, at, actor_role, action, entity) VALUES ('a_old',?,'agent','test.old','test')").bind(old),
+    env.DB.prepare("INSERT INTO audit_log (id, at, actor_role, action, entity) VALUES ('a_new',?,'agent','test.new','test')").bind(recent),
+    env.DB.prepare("INSERT INTO consents (id, user_id, kind, version, granted_at) VALUES ('c_old','gone','terms','1',?)").bind(old),
+    env.DB.prepare("INSERT INTO consents (id, user_id, kind, version, granted_at) VALUES ('c_new','cust_1','terms','1',?)").bind(recent),
+    env.DB.prepare(
+      "INSERT INTO consent_events (id, user_id, analytics, marketing, source, created_at) VALUES ('ce_old','gone',0,0,'banner',?)",
+    ).bind(old),
+  ]);
+
+  assert.equal((await app.request("/v1/admin/privacy/retention", { headers: { authorization: `Bearer ${agent}` } }, env)).status, 403);
+
+  const dry = await app.request("/v1/admin/privacy/retention/run", json({ dryRun: true, notes: "Quarterly check" }, mgmt), env);
+  assert.equal(dry.status, 200);
+  const dryBody = (await dry.json()) as { supportTickets: number; auditRows: number; consentRows: number };
+  assert.equal(dryBody.supportTickets, 1);
+  assert.equal(dryBody.auditRows, 1);
+  assert.equal(dryBody.consentRows, 2);
+  const stillThere = await env.DB.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE id='t_old'").first<{ n: number }>();
+  assert.equal(Number(stillThere?.n), 1);
+
+  const run = await app.request("/v1/admin/privacy/retention/run", json({ notes: "Quarterly delete" }, mgmt), env);
+  assert.equal(run.status, 201);
+  const gone = await env.DB.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE id='t_old'").first<{ n: number }>();
+  const kept = await env.DB.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE id='t_new'").first<{ n: number }>();
+  assert.equal(Number(gone?.n), 0);
+  assert.equal(Number(kept?.n), 1);
+  const runs = await app.request("/v1/admin/privacy/retention", { headers: { authorization: `Bearer ${mgmt}` } }, env);
+  assert.equal(((await runs.json()) as { items: unknown[] }).items.length, 1);
+
+  const opened = await app.request(
+    "/v1/admin/privacy/breaches",
+    json(
+      {
+        discoveredAt: "2026-12-20T08:00:00Z",
+        description: "A test key was exposed in a screenshot.",
+        dataCategories: "Test email addresses",
+        affectedCount: 3,
+        riskLevel: "medium",
+        containment: "Key rotated",
+      },
+      mgmt,
+    ),
+    env,
+  );
+  assert.equal(opened.status, 201);
+  const breach = (await opened.json()) as { id: string; reference: string; status: string };
+  assert.match(breach.reference, /^BR-2026-/);
+  assert.equal(breach.status, "open");
+
+  const updated = await app.request(
+    `/v1/admin/privacy/breaches/${breach.id}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: `Bearer ${mgmt}` },
+      body: JSON.stringify({ status: "contained", notifiedRegulatorAt: "2026-12-20T09:00:00Z" }),
+    },
+    env,
+  );
+  assert.equal(updated.status, 200);
+  const list = await app.request("/v1/admin/privacy/breaches", { headers: { authorization: `Bearer ${mgmt}` } }, env);
+  const listBody = (await list.json()) as { items: { reference: string; status: string; notified_regulator_at: string | null }[] };
+  assert.equal(listBody.items[0]?.reference, breach.reference);
+  assert.equal(listBody.items[0]?.status, "contained");
+  assert.ok(listBody.items[0]?.notified_regulator_at);
+});
+
 test("order detail carries the customer notification timeline", async () => {
   const env = makeEnv();
   const token = await customerToken();

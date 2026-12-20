@@ -239,6 +239,29 @@ components:
       properties:
         amountCents: { type: integer, minimum: 1 }
         bankReference: { type: string, minLength: 1, maxLength: 80 }
+    RetentionRunRequest:
+      type: object
+      properties:
+        dryRun: { type: boolean }
+        notes: { type: string, maxLength: 500 }
+    BreachOpen:
+      type: object
+      required: [discoveredAt, description, dataCategories, affectedCount, riskLevel]
+      properties:
+        discoveredAt: { type: string }
+        occurredAt: { type: string }
+        description: { type: string, minLength: 10, maxLength: 2000 }
+        dataCategories: { type: string, minLength: 3, maxLength: 500 }
+        affectedCount: { type: integer, minimum: 0 }
+        riskLevel: { type: string, enum: [low, medium, high] }
+        containment: { type: string, maxLength: 2000 }
+    BreachUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [open, contained, closed] }
+        containment: { type: string, maxLength: 2000 }
+        notifiedRegulatorAt: { type: string }
+        notifiedSubjectsAt: { type: string }
     SupplierOrderPlace:
       type: object
       required: [supplierId, amountCents]
@@ -1594,6 +1617,54 @@ paths:
       responses:
         "200": { description: declined; the customer is notified }
         "409": { description: only a placed supplier order can be declined }
+  /v1/admin/privacy/retention:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Management only; recent retention runs
+      responses:
+        "200": { description: runs, newest first }
+  /v1/admin/privacy/retention/run:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Management only; dry-run or delete expired support, audit and consent records
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RetentionRunRequest" }
+      responses:
+        "200": { description: dry run counts only }
+        "201": { description: records deleted and the run recorded }
+  /v1/admin/privacy/breaches:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Management only; POPIA breach register
+      responses:
+        "200": { description: breaches, newest first }
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Management only; open a breach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BreachOpen" }
+      responses:
+        "201": { description: breach opened with a reference }
+  /v1/admin/privacy/breaches/{id}:
+    patch:
+      security: [{ staffJwt: [] }]
+      summary: Management only; record containment or notification times
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BreachUpdate" }
+      responses:
+        "200": { description: updated }
+        "404": { description: breach not found }
   /v1/admin/supplier-payments:
     post:
       security: [{ staffJwt: [] }]

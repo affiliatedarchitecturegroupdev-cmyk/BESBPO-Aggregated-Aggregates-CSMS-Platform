@@ -20,6 +20,18 @@ test("manager signs in and reviews the order queue", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Roles and audit", exact: true })).toBeVisible();
 });
 
+test("management runs a dry retention and sees the breach register", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("mgmt");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: "POPIA retention" })).toBeVisible();
+  await page.getByRole("button", { name: "Run retention" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Dry run:" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Breach register" })).toBeVisible();
+});
+
 test("a wrong authenticator code is rejected", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
