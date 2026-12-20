@@ -10,7 +10,7 @@ FND-008,done,,2026-12-18,,,,"app_settings table, admin settings API and console 
 CAT-001,done,,2026-12-18,,,,"Products/classes API, department filter, search, specs"
 CAT-002,done,,2026-12-19,,,,"API search ranks name, spec and class with singular/plural and one-edit typo tolerance; department and class filters; web /search page; prototype queries cement, ibr and tiles covered by tests."
 CAT-003,done,,2026-12-18,,,,"Product/class image upload to R2 with type and 2 MB limits, shared class fallback, audit; cards stay text-only until assets exist"
-CAT-004,in_progress,,,,,,product_specs table and API; R2 datasheets pending
+CAT-004,done,2026-12-20,2026-12-20,,315,28907,"The console page /catalogue lists every product with its product_specs rows. Each row is editable, blank rows add new specs and clearing both fields removes one. Managers, agents and management can save. PDF datasheets up to 8 MB upload to R2, are served through /v1/catalogue/products/:id/datasheet, and replace the previous object on upload. The API rejects non-PDF and oversized files."
 CAT-005,done,,2026-12-18,,,,"merchandising_rails data table + engine for best sellers, new arrivals, monthly budget and recently viewed; API tests prove rows drive output"
 WEB-001,done,,2026-12-18,,,,"Feed shell, header, bottom nav, cart strip"
 WEB-002,done,,2026-12-18,,,,Product card with indicative monthly estimate

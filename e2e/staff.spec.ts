@@ -155,3 +155,30 @@ test("supplier content is submitted and then moderated", async ({ page }) => {
   await row.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Supplier action saved" })).toBeVisible();
 });
+
+test("manager edits a product spec and uploads a datasheet", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await expect(page).toHaveURL("http://127.0.0.1:4322/");
+
+  await page.goto("/catalogue?q=brick");
+  await expect(page.getByRole("heading", { name: "Products and specs" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clay stock brick" }).first()).toBeVisible();
+
+  const card = page.locator("section.card", { hasText: "Clay stock brick" }).first();
+  await card.locator('input[name="specLabel"]').first().fill("Format");
+  await card.locator('input[name="specValue"]').first().fill("222 x 106 x 73 mm");
+  await card.getByRole("button", { name: "Save specs" }).click();
+  await expect(page.getByText("Specs saved.")).toBeVisible();
+
+  await card.locator('input[type="file"]').setInputFiles({
+    name: "brick.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 test datasheet"),
+  });
+  await card.getByRole("button", { name: "Upload datasheet" }).click();
+  await expect(page.getByText("Datasheet stored in R2.")).toBeVisible();
+  await expect(card.getByText("Datasheet stored", { exact: true })).toBeVisible();
+});

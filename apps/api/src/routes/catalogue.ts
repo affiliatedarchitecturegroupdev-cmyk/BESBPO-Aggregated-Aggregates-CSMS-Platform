@@ -19,6 +19,7 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/avif": "avif",
 };
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_DATASHEET_BYTES = 8 * 1024 * 1024;
 
 async function readImage(c: Parameters<typeof actor>[0]): Promise<{ bytes: ArrayBuffer; ext: string; contentType: string } | Response> {
   const form = await c.req.parseBody();
@@ -191,7 +192,124 @@ export const catalogue = new Hono<AppBindings>()
         .bind(id)
         .all<ProductRow>(),
     ]);
-    return c.json({ ...mapProduct(row), specs: specs.results, related: related.results.map(mapProduct) });
+    return c.json({
+      ...mapProduct(row),
+      specs: specs.results,
+      related: related.results.map(mapProduct),
+      datasheetUrl: row.datasheet_key ? `/v1/catalogue/products/${id}/datasheet` : null,
+    });
+  })
+  .get("/products/:id/datasheet", async (c) => {
+    const id = c.req.param("id");
+    const row = await c.env.DB.prepare("SELECT datasheet_key FROM products WHERE id=? AND active=1")
+      .bind(id)
+      .first<{ datasheet_key: string | null }>();
+    if (!row?.datasheet_key) return c.json(errorEnvelope("not_found", "datasheet not found", c.get("requestId")), 404);
+    const object = await c.env.ASSETS?.get(row.datasheet_key);
+    if (!object) return c.json(errorEnvelope("not_found", "datasheet not found", c.get("requestId")), 404);
+    return new Response(object.body, {
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": `inline; filename="${id.replace(/[^a-z0-9_-]/gi, "")}.pdf"`,
+        "cache-control": "public, max-age=3600",
+        "content-length": String(object.size),
+      },
+    });
+  })
+  .get("/admin/products", requireAction("image"), async (c) => {
+    const [products, specs] = await Promise.all([
+      c.env.DB.prepare(
+        "SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id ORDER BY p.department, p.name LIMIT 500",
+      ).all<ProductRow>(),
+      c.env.DB.prepare("SELECT product_id, label, value, sort FROM product_specs ORDER BY product_id, sort").all<{
+        product_id: string;
+        label: string;
+        value: string;
+        sort: number;
+      }>(),
+    ]);
+    const byProduct = new Map<string, { label: string; value: string }[]>();
+    for (const spec of specs.results) {
+      const rows = byProduct.get(spec.product_id) ?? [];
+      rows.push({ label: spec.label, value: spec.value });
+      byProduct.set(spec.product_id, rows);
+    }
+    return c.json({
+      items: products.results.map((row) => ({
+        ...mapProduct(row),
+        datasheetKey: row.datasheet_key ?? null,
+        specs: byProduct.get(row.id) ?? [],
+      })),
+    });
+  })
+  .put("/admin/products/:id/specs", requireAction("image"), async (c) => {
+    const id = c.req.param("id");
+    const exists = await c.env.DB.prepare("SELECT id FROM products WHERE id=?").bind(id).first<{ id: string }>();
+    if (!exists) return c.json(errorEnvelope("not_found", "product not found", c.get("requestId")), 404);
+    const body = (await c.req.json().catch(() => null)) as { specs?: { label?: unknown; value?: unknown }[] } | null;
+    if (!Array.isArray(body?.specs) || body.specs.length > 40) {
+      return c.json(errorEnvelope("invalid_request", "specs must be an array of at most 40 rows", c.get("requestId")), 400);
+    }
+    const seen = new Set<string>();
+    const specs = body.specs.flatMap((row) => {
+      const label = typeof row.label === "string" ? row.label.trim().slice(0, 60) : "";
+      const value = typeof row.value === "string" ? row.value.trim().slice(0, 200) : "";
+      if (!label || !value || seen.has(label)) return [];
+      seen.add(label);
+      return [{ label, value }];
+    });
+    const statements = [c.env.DB.prepare("DELETE FROM product_specs WHERE product_id=?").bind(id)];
+    specs.forEach((spec, index) => {
+      statements.push(
+        c.env.DB.prepare("INSERT INTO product_specs (product_id, sort, label, value) VALUES (?,?,?,?)").bind(
+          id,
+          index,
+          spec.label,
+          spec.value,
+        ),
+      );
+    });
+    await c.env.DB.batch(statements);
+    const who = actor(c);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "product.specs_updated",
+      entity: "product",
+      entityId: id,
+      detail: { rows: specs.length },
+    });
+    return c.json({ specs });
+  })
+  .put("/admin/products/:id/datasheet", requireAction("image"), async (c) => {
+    const id = c.req.param("id");
+    const existing = await c.env.DB.prepare("SELECT id, datasheet_key FROM products WHERE id=?")
+      .bind(id)
+      .first<{ id: string; datasheet_key: string | null }>();
+    if (!existing) return c.json(errorEnvelope("not_found", "product not found", c.get("requestId")), 404);
+    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/pdf")) {
+      return c.json(errorEnvelope("invalid_request", "datasheet must be a PDF", c.get("requestId")), 415);
+    }
+    const bytes = await c.req.arrayBuffer();
+    if (bytes.byteLength === 0) return c.json(errorEnvelope("invalid_request", "datasheet is empty", c.get("requestId")), 400);
+    if (bytes.byteLength > MAX_DATASHEET_BYTES) {
+      return c.json(errorEnvelope("invalid_request", "datasheet must be 8 MB or smaller", c.get("requestId")), 413);
+    }
+    if (!c.env.ASSETS) return c.json(errorEnvelope("internal_error", "datasheet storage is not configured", c.get("requestId")), 503);
+    const key = `datasheets/${id}/${crypto.randomUUID()}.pdf`;
+    await c.env.ASSETS.put(key, bytes, { httpMetadata: { contentType: "application/pdf" } });
+    await c.env.DB.prepare("UPDATE products SET datasheet_key=? WHERE id=?").bind(key, id).run();
+    if (existing.datasheet_key) await c.env.ASSETS.delete(existing.datasheet_key);
+    const who = actor(c);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "product.datasheet_updated",
+      entity: "product",
+      entityId: id,
+      detail: { datasheetKey: key, bytes: bytes.byteLength },
+    });
+    return c.json({ datasheetKey: key, datasheetUrl: `/v1/catalogue/products/${id}/datasheet` }, 201);
   })
   .get("/rails", async (c) => {
     const recent = (c.req.query("recent") ?? "")

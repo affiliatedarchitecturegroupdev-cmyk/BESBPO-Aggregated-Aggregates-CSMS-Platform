@@ -5,6 +5,7 @@ import type { AppBindings, Env } from "../env.ts";
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const IMAGE_UPLOAD = /^\/v1\/catalogue\/(?:products|classes)\/[^/]+\/image$/;
+const DATASHEET_UPLOAD = /^\/v1\/catalogue\/admin\/products\/[^/]+\/datasheet$/;
 
 /** Response headers for a JSON API. The storefront and console set their own CSP. */
 export const securityHeaders: MiddlewareHandler<AppBindings> = async (c, next) => {
@@ -42,8 +43,10 @@ export const csrfGuard: MiddlewareHandler<AppBindings> = async (c, next) => {
     }
   }
   const contentType = c.req.header("content-type");
-  const multipartUpload = IMAGE_UPLOAD.test(new URL(c.req.url).pathname) && /^multipart\/form-data\b/i.test(contentType ?? "");
-  if (contentType && !/^application\/(?:[^;]+\+)?json\b/i.test(contentType) && !multipartUpload) {
+  const path = new URL(c.req.url).pathname;
+  const multipartUpload = IMAGE_UPLOAD.test(path) && /^multipart\/form-data\b/i.test(contentType ?? "");
+  const datasheetUpload = DATASHEET_UPLOAD.test(path) && /^application\/pdf\b/i.test(contentType ?? "");
+  if (contentType && !/^application\/(?:[^;]+\+)?json\b/i.test(contentType) && !multipartUpload && !datasheetUpload) {
     return c.json(errorEnvelope("invalid_request", "writes must use application/json", reference), 415);
   }
   return next();
@@ -51,7 +54,8 @@ export const csrfGuard: MiddlewareHandler<AppBindings> = async (c, next) => {
 
 /** Caps request bodies so a hostile payload cannot exhaust isolate memory. Images get a larger, route-scoped cap. */
 export const requestBodyLimit: MiddlewareHandler<AppBindings> = (c, next) => {
-  const maxSize = IMAGE_UPLOAD.test(new URL(c.req.url).pathname) ? 2 * 1024 * 1024 : 64 * 1024;
+  const path = new URL(c.req.url).pathname;
+  const maxSize = DATASHEET_UPLOAD.test(path) ? 8 * 1024 * 1024 : IMAGE_UPLOAD.test(path) ? 2 * 1024 * 1024 : 64 * 1024;
   return bodyLimit({
     maxSize,
     onError: (ctx) => ctx.json(errorEnvelope("invalid_request", "request body too large", ctx.get("requestId")), 413),

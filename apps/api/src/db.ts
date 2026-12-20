@@ -54,6 +54,7 @@ export interface ProductRow {
   pargo_eligible: number;
   department: string;
   image_key: string | null;
+  datasheet_key?: string | null;
 }
 
 export const mapProduct = (row: ProductRow): ProductDto => ({
