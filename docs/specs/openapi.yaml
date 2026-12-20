@@ -208,6 +208,24 @@ components:
         handlingFeePercent: { type: number, minimum: 0, maximum: 100 }
         resaleRecoveryPercent: { type: number, minimum: 0, maximum: 100 }
         cancellationPenaltyCents: { $ref: "#/components/schemas/Cents" }
+    UnwindStart:
+      type: object
+      required:
+        [materialsPaidToSuppliersCents, unspentFundsCents, returnableSharePercent, handlingFeePercent, resaleRecoveryPercent]
+      properties:
+        materialsPaidToSuppliersCents: { $ref: "#/components/schemas/Cents" }
+        unspentFundsCents: { $ref: "#/components/schemas/Cents" }
+        returnableSharePercent: { type: integer, minimum: 0, maximum: 100 }
+        handlingFeePercent: { type: integer, minimum: 0, maximum: 100 }
+        resaleRecoveryPercent: { type: integer, minimum: 0, maximum: 100 }
+        supplierNotes: { type: string, maxLength: 1000 }
+    UnwindComplete:
+      type: object
+      required: [lenderRefundRef]
+      properties:
+        lenderRefundRef: { type: string, minLength: 2, maxLength: 120 }
+        actualSupplierRecoveryCents: { $ref: "#/components/schemas/Cents" }
+        notes: { type: string, maxLength: 1000 }
     OfferAccept:
       type: object
       required: [offerId, termMonths, insuranceAccepted]

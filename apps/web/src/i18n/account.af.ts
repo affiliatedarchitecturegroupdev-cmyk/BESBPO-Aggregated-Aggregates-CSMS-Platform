@@ -180,6 +180,15 @@ export const accountAf = {
   "order.cancelIntro":
     "Kansellasie stop die bestelling. As verskaffers reeds betaal is, geld die terugdraaibeleid. Die beleid is ’n konsep tot regshersiening.",
   "order.cancel": "Kanselleer bestelling",
+  "order.cancelUnavailable": "Hierdie bestelling het selfdiens-kansellasie verbygesteek. AA hanteer die verskaffers en Nedbank vir jou.",
+  "order.contactSupport": "Kontak ondersteuning",
+  "order.unwindTitle": "Kansellasie en terugdraai",
+  "order.unwindCompleted": "Voltooi",
+  "order.unwindInProgress": "Aan die gang",
+  "order.unwindIntro":
+    "AA hanteer die verskaffer-verhaling en die Nedbank-terugbetaling. Jy hoef nie ’n verskaffer of die bank te bel nie.",
+  "order.unwindPending": "Ons sal hierdie bestelling opdateer wanneer die verskaffer-verhaling en Nedbank-terugbetaling bevestig is.",
+  "order.penaltyPolicy": "Kansellasieboete volgens beleid",
   "order.estimateTitle": "Beraam ’n kansellasie",
   "order.returnable": "Terugbetaalbare deel %",
   "order.handling": "Verskafferhanteringsfooi %",

@@ -104,6 +104,21 @@ export interface UnwindEstimate {
   sendToLenderCents: number;
   customerOwesCompanyCents: number;
 }
+export interface UnwindPolicy {
+  penaltyCents: number;
+  handlingMinPercent: number;
+  handlingMaxPercent: number;
+  resaleMaxPercent: number;
+}
+
+/** POLICY DRAFT. Defaults are sample numbers until a South African lawyer approves the policy. */
+export const DEFAULT_UNWIND_POLICY: UnwindPolicy = {
+  penaltyCents: 150_000,
+  handlingMinPercent: 15,
+  handlingMaxPercent: 20,
+  resaleMaxPercent: 50,
+};
+
 /** POLICY DRAFT. Needs lawyer review and Nedbank confirmation before use with real customers. */
 export function estimateUnwind(i: UnwindInput): UnwindEstimate {
   const ret = Math.floor((i.materialsPaidToSuppliersCents * i.returnableSharePercent) / 100);

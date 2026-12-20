@@ -22,6 +22,30 @@ interface Detail {
   timeline: { at: string; actor_role: string; action: string; detail_json: string | null }[];
   payments: { id: string; amount_cents: number; prepared_by: string; approved_by: string | null; due_by: string; legal_name: string }[];
   issues: { id: string; kind: string; description: string; status: string; remedy: string | null; created_at: string }[];
+  unwind: {
+    id: string;
+    status: string;
+    materials_paid_to_suppliers_cents: number;
+    unspent_funds_cents: number;
+    returnable_share_percent: number;
+    handling_fee_percent: number;
+    resale_recovery_percent: number;
+    cancellation_penalty_cents: number;
+    refunded_cents: number;
+    resale_cents: number;
+    recovered_cents: number;
+    lost_cents: number;
+    send_to_lender_cents: number;
+    customer_owes_company_cents: number;
+    actual_supplier_recovery_cents: number | null;
+    actual_send_to_lender_cents: number | null;
+    actual_customer_owes_company_cents: number | null;
+    lender_refund_ref: string | null;
+    supplier_notes: string | null;
+    created_at: string;
+    completed_at: string | null;
+  } | null;
+  unwindPolicy: { penaltyCents: number; handlingMinPercent: number; handlingMaxPercent: number; resaleMaxPercent: number };
 }
 
 const staff = Astro.locals.staff;
@@ -57,6 +81,32 @@ if (Astro.request.method === "POST") {
         body: JSON.stringify({ status: field(form, "status", 20), remedy: field(form, "remedy", 500) || undefined }),
       });
       notice = "Delivery issue updated. The customer sees the remedy on the order.";
+    } else if (intent === "unwind-start") {
+      await api(`/v1/admin/orders/${id}/unwind`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          materialsPaidToSuppliersCents: Math.round(Number(form.get("materialsPaid") ?? 0) * 100),
+          unspentFundsCents: Math.round(Number(form.get("unspentFunds") ?? 0) * 100),
+          returnableSharePercent: Math.round(Number(form.get("returnable") ?? 0)),
+          handlingFeePercent: Math.round(Number(form.get("handling") ?? 0)),
+          resaleRecoveryPercent: Math.round(Number(form.get("resale") ?? 0)),
+          supplierNotes: field(form, "supplierNotes", 1000) || undefined,
+        }),
+      });
+      notice = "Unwind started. Suppliers and Nedbank are now AA's responsibility.";
+    } else if (intent === "unwind-complete") {
+      const actual = form.get("actualRecovery");
+      await api(`/v1/admin/orders/${id}/unwind/complete`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          lenderRefundRef: field(form, "lenderRefundRef", 120),
+          ...(actual ? { actualSupplierRecoveryCents: Math.round(Number(actual) * 100) } : {}),
+          notes: field(form, "notes", 1000) || undefined,
+        }),
+      });
+      notice = "Unwind completed. The order and loan are closed and the customer has the final amounts.";
     } else if (intent === "approve") {
       const paymentId = field(form, "paymentId", 40);
       await api(`/v1/admin/supplier-payments/${paymentId}/approve`, { method: "POST", token, body: JSON.stringify({ paymentId }) });
@@ -177,6 +227,78 @@ const canRecordFunds = staff.role === "manager" || staff.role === "mgmt";
                 ))}
               </tbody>
             </table>
+          )}
+        </section>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">Cancellation and unwind</h2>
+          <p class="small mt-1">AA handles the supplier recovery and the Nedbank repayment. The customer never calls a supplier. Policy is a draft until legal review.</p>
+          {detail.unwind ? (
+            <div class="mt-3 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-display text-base">{detail.unwind.status === 'completed' ? 'Completed' : 'In progress'}</p>
+                <span class="chip">{detail.unwind.status}</span>
+              </div>
+              <dl class="divide-y divide-line border-y border-line">
+                <div class="flex justify-between py-2"><dt class="small">Materials paid to suppliers</dt><dd class="mono">{formatRand(detail.unwind.materials_paid_to_suppliers_cents)}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Unspent funds</dt><dd class="mono">{formatRand(detail.unwind.unspent_funds_cents)}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Supplier recovery (estimate)</dt><dd class="mono">{formatRand(detail.unwind.recovered_cents)}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Cancellation penalty</dt><dd class="mono">{formatRand(detail.unwind.cancellation_penalty_cents)}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">To Nedbank (estimate)</dt><dd class="mono">{formatRand(detail.unwind.send_to_lender_cents)}</dd></div>
+                <div class="flex justify-between py-2"><dt class="small">Customer owes AA (estimate)</dt><dd class="mono">{formatRand(detail.unwind.customer_owes_company_cents)}</dd></div>
+                {detail.unwind.actual_send_to_lender_cents !== null && (
+                  <div class="flex justify-between py-2"><dt class="small">To Nedbank (actual)</dt><dd class="mono">{formatRand(detail.unwind.actual_send_to_lender_cents)}</dd></div>
+                )}
+                {detail.unwind.actual_customer_owes_company_cents !== null && (
+                  <div class="flex justify-between py-2"><dt class="small">Customer owes AA (actual)</dt><dd class="mono">{formatRand(detail.unwind.actual_customer_owes_company_cents)}</dd></div>
+                )}
+                {detail.unwind.lender_refund_ref && (
+                  <div class="flex justify-between py-2"><dt class="small">Nedbank refund reference</dt><dd class="mono">{detail.unwind.lender_refund_ref}</dd></div>
+                )}
+              </dl>
+              {detail.unwind.supplier_notes && <p class="small whitespace-pre-wrap"><b>Notes:</b> {detail.unwind.supplier_notes}</p>}
+              {detail.unwind.status !== 'completed' && (
+                <form method="post" class="grid gap-2 sm:grid-cols-2">
+                  <input type="hidden" name="intent" value="unwind-complete" />
+                  <label class="label">Actual supplier recovery (R)
+                    <input name="actualRecovery" type="number" min="0" step="0.01" class="field mt-1" value={(detail.unwind.recovered_cents / 100).toFixed(2)} />
+                  </label>
+                  <label class="label">Nedbank refund reference
+                    <input name="lenderRefundRef" class="field mt-1" required minlength="2" maxlength="120" />
+                  </label>
+                  <label class="label sm:col-span-2">Completion note
+                    <input name="notes" class="field mt-1" maxlength="1000" placeholder="Supplier credit note received; Nedbank refund sent..." />
+                  </label>
+                  <button type="submit" class="btn-primary sm:col-span-2">Complete unwind and close order</button>
+                </form>
+              )}
+            </div>
+          ) : ['funds_received','suppliers_ordered','in_delivery','delivered'].includes(detail.order.state) ? (
+            <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="intent" value="unwind-start" />
+              <label class="label">Materials paid to suppliers (R)
+                <input name="materialsPaid" type="number" min="0" step="0.01" class="field mt-1" value={(detail.order.total_cents / 100).toFixed(2)} />
+              </label>
+              <label class="label">Unspent funds (R)
+                <input name="unspentFunds" type="number" min="0" step="0.01" class="field mt-1" value="0.00" />
+              </label>
+              <label class="label">Returnable share %
+                <input name="returnable" type="number" min="0" max="100" class="field mt-1" value="100" />
+              </label>
+              <label class="label">Supplier handling % ({detail.unwindPolicy.handlingMinPercent}–{detail.unwindPolicy.handlingMaxPercent})
+                <input name="handling" type="number" min={detail.unwindPolicy.handlingMinPercent} max={detail.unwindPolicy.handlingMaxPercent} class="field mt-1" value={detail.unwindPolicy.handlingMinPercent} />
+              </label>
+              <label class="label">Resale recovery % (max {detail.unwindPolicy.resaleMaxPercent})
+                <input name="resale" type="number" min="0" max={detail.unwindPolicy.resaleMaxPercent} class="field mt-1" value="0" />
+              </label>
+              <label class="label">Supplier note
+                <input name="supplierNotes" class="field mt-1" maxlength="1000" placeholder="Collection booked, credit note requested..." />
+              </label>
+              <p class="small sm:col-span-2">Cancellation penalty from settings: {formatRand(detail.unwindPolicy.penaltyCents)}. Starting an unwind moves the order and loan to unwinding.</p>
+              <button type="submit" class="btn-ghost border-bad/50 text-bad sm:col-span-2">Start unwind</button>
+            </form>
+          ) : (
+            <p class="small mt-2">This order cannot start an unwind from {detail.order.state}.</p>
           )}
         </section>
 

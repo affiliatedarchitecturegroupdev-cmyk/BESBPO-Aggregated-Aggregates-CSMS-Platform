@@ -42,6 +42,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 25 | 2026-12-20 | Console specs editor and R2 datasheets | CAT-004 | 315 | 28,907 | +1 | +356 | 48 API + 75 E2E pass | The console at `/catalogue` lists products and every `product_specs` row. Each row is editable, blank rows add specs and clearing both fields deletes one. The API replaces specs atomically and audits the change. PDF datasheets up to 8 MB upload to R2 under `datasheets/<product>/`, replace the previous object, and are served through the API with `application/pdf`. The CSRF guard and body limit now accept PDF writes only on that route. |
 
+| 26 | 2026-12-20 | Order cancellation and unwind | ORD-003 | 319 | 30,020 | +2 | +655 | 50 API + full unit suite pass | Customers can cancel before funding; staff can start and complete an unwind after funding. The policy estimates refundable value, resale, loss, supplier handling recovery, the amount sent to Nedbank and what the customer still owes AA. The console and customer order pages show the same figures, migration 0018 stores the unwind, and the API test covers a funded unwind through to the lender repayment. |
+
 ## How to add a row
 
 1. Finish and verify the task.

@@ -441,6 +441,129 @@ test("supplier payments need a different approver", async () => {
   assert.equal(approved.status, 200);
 });
 
+test("a manager unwinds a funded order and the customer sees the lender repayment", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const manager = await staffToken("manager");
+  const mgmt = await staffToken("mgmt");
+  const { order } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+
+  await fundOrder(env, token, order.orderRef);
+  const funded = await app.request(
+    `/v1/admin/orders/${order.id}/funds-received`,
+    json({ amountCents: order.totalCents, bankReference: "BANK-UNWIND" }, manager),
+    env,
+  );
+  assert.equal(funded.status, 200);
+
+  const policy = await app.request(
+    "/v1/admin/settings",
+    {
+      method: "PUT",
+      headers: { authorization: `Bearer ${mgmt}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        key: "unwind_policy",
+        value: { penaltyCents: 200_000, handlingMinPercent: 15, handlingMaxPercent: 20, resaleMaxPercent: 50 },
+      }),
+    },
+    env,
+  );
+  assert.equal(policy.status, 200);
+
+  const badHandling = await app.request(
+    `/v1/admin/orders/${order.id}/unwind`,
+    json(
+      {
+        materialsPaidToSuppliersCents: order.totalCents,
+        unspentFundsCents: 0,
+        returnableSharePercent: 100,
+        handlingFeePercent: 30,
+        resaleRecoveryPercent: 0,
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(badHandling.status, 400);
+
+  const started = await app.request(
+    `/v1/admin/orders/${order.id}/unwind`,
+    json(
+      {
+        materialsPaidToSuppliersCents: order.totalCents,
+        unspentFundsCents: 0,
+        returnableSharePercent: 100,
+        handlingFeePercent: 15,
+        resaleRecoveryPercent: 0,
+        supplierNotes: "Collection booked with the supplier.",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(started.status, 201);
+  const startedBody = (await started.json()) as {
+    id: string;
+    estimate: { recoveredCents: number; sendToLenderCents: number; customerOwesCompanyCents: number };
+    policy: { penaltyCents: number };
+  };
+  assert.equal(startedBody.policy.penaltyCents, 200_000);
+  assert.equal(startedBody.estimate.sendToLenderCents, Math.max(0, startedBody.estimate.recoveredCents - 200_000));
+
+  const detail = await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const detailBody = (await detail.json()) as {
+    order: { state: string };
+    loan: { state: string };
+    unwind: { status: string; send_to_lender_cents: number };
+  };
+  assert.equal(detailBody.order.state, "unwinding");
+  assert.equal(detailBody.loan.state, "unwinding");
+  assert.equal(detailBody.unwind.status, "in_progress");
+
+  const actualRecovery = Math.max(0, startedBody.estimate.recoveredCents - 10_000);
+  const completed = await app.request(
+    `/v1/admin/orders/${order.id}/unwind/complete`,
+    json({ lenderRefundRef: "NED-REF-1", actualSupplierRecoveryCents: actualRecovery }, manager),
+    env,
+  );
+  assert.equal(completed.status, 200);
+  const completedBody = (await completed.json()) as {
+    status: string;
+    actualSendToLenderCents: number;
+    actualCustomerOwesCompanyCents: number;
+  };
+  assert.equal(completedBody.status, "completed");
+  assert.equal(completedBody.actualSendToLenderCents, Math.max(0, actualRecovery - 200_000));
+
+  const closed = await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, env);
+  const closedBody = (await closed.json()) as { order: { state: string }; loan: { state: string }; unwind: { status: string } };
+  assert.equal(closedBody.order.state, "closed");
+  assert.equal(closedBody.loan.state, "closed");
+  assert.equal(closedBody.unwind.status, "completed");
+
+  const again = await app.request(`/v1/admin/orders/${order.id}/unwind/complete`, json({ lenderRefundRef: "NED-REF-2" }, manager), env);
+  assert.equal(again.status, 409);
+
+  const agent = await staffToken("agent");
+  const { order: other } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+  await fundOrder(env, token, other.orderRef);
+  const denied = await app.request(
+    `/v1/admin/orders/${other.id}/unwind`,
+    json(
+      {
+        materialsPaidToSuppliersCents: other.totalCents,
+        unspentFundsCents: 0,
+        returnableSharePercent: 100,
+        handlingFeePercent: 15,
+        resaleRecoveryPercent: 0,
+      },
+      agent,
+    ),
+    env,
+  );
+  assert.equal(denied.status, 403);
+});
+
 test("admin routes reject customers and anonymous callers", async () => {
   const env = makeEnv();
   assert.equal((await app.request("/v1/admin/orders", {}, env)).status, 401);
