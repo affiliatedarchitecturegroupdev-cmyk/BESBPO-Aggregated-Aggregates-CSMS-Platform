@@ -564,6 +564,125 @@ test("a manager unwinds a funded order and the customer sees the lender repaymen
   assert.equal(denied.status, 403);
 });
 
+test("a supplier signs the agreement, verifies the bank and only then goes live", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+
+  const invalid = await app.request(
+    "/v1/suppliers/applications",
+    json({
+      legalName: "KZN Roofing Supply",
+      regNumber: "2019/123456/07",
+      contactName: "Thandi Mokoena",
+      contactEmail: "not-an-email",
+      contactMobile: "0820000000",
+      orderChannel: "email",
+    }),
+    env,
+  );
+  assert.equal(invalid.status, 400);
+
+  const created = await app.request(
+    "/v1/suppliers/applications",
+    json({
+      legalName: "KZN Roofing Supply",
+      tradingName: "KZN Roofing",
+      regNumber: "2019/123456/07",
+      vatNumber: "4123456789",
+      contactName: "Thandi Mokoena",
+      contactEmail: "thandi@kznroofing.example",
+      contactMobile: "0820000000",
+      orderChannel: "email",
+      orderContact: "orders@kznroofing.example",
+    }),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const createdBody = (await created.json()) as { id: string; token: string; onboardingUrl: string };
+  assert.ok(createdBody.token.length >= 32);
+  assert.match(createdBody.onboardingUrl, /\/suppliers\/onboarding\//);
+
+  const stored = await env.DB.prepare("SELECT token_hash FROM supplier_applications WHERE id=?").bind(createdBody.id).first<{
+    token_hash: string;
+  }>();
+  assert.notEqual(stored?.token_hash, createdBody.token);
+  assert.equal(stored?.token_hash.length, 64);
+
+  const status = await app.request(`/v1/suppliers/applications/${createdBody.token}`, {}, env);
+  assert.equal(status.status, 200);
+  assert.equal(((await status.json()) as { status: string }).status, "draft");
+
+  const noConsent = await app.request(
+    `/v1/suppliers/applications/${createdBody.token}/agreement`,
+    json({ signatureName: "Thandi Mokoena", agreementVersion: "supplier-agreement-v1", accepted: false }),
+    env,
+  );
+  assert.equal(noConsent.status, 400);
+
+  const signed = await app.request(
+    `/v1/suppliers/applications/${createdBody.token}/agreement`,
+    json({ signatureName: "Thandi Mokoena", agreementVersion: "supplier-agreement-v1", accepted: true }),
+    env,
+  );
+  assert.equal(signed.status, 200);
+  assert.equal(((await signed.json()) as { status: string }).status, "agreement_signed");
+
+  const bank = await app.request(
+    `/v1/suppliers/applications/${createdBody.token}/bank`,
+    json({
+      accountHolder: "KZN Roofing Supply",
+      bankName: "Nedbank",
+      accountNumber: "1234567890",
+      branchCode: "198765",
+      accountType: "cheque",
+      proofReference: "BANK-LETTER-1",
+    }),
+    env,
+  );
+  assert.equal(bank.status, 200);
+  const bankBody = (await bank.json()) as { status: string; bankStatus: string; bankAccountLast4: string };
+  assert.equal(bankBody.status, "bank_submitted");
+  assert.equal(bankBody.bankStatus, "submitted");
+  assert.equal(bankBody.bankAccountLast4, "7890");
+
+  const early = await app.request(`/v1/admin/supplier-applications/${createdBody.id}/review`, json({ decision: "approve" }, manager), env);
+  assert.equal(early.status, 409);
+
+  const verified = await app.request(
+    `/v1/admin/supplier-applications/${createdBody.id}/bank-verification`,
+    json({ decision: "verify", reference: "NED-BANK-CHECK-1" }, manager),
+    env,
+  );
+  assert.equal(verified.status, 200);
+  assert.equal(((await verified.json()) as { bankStatus: string }).bankStatus, "verified");
+
+  const approved = await app.request(
+    `/v1/admin/supplier-applications/${createdBody.id}/review`,
+    json({ decision: "approve" }, manager),
+    env,
+  );
+  assert.equal(approved.status, 200);
+  const approvedBody = (await approved.json()) as { status: string; supplierId: string };
+  assert.equal(approvedBody.status, "approved");
+  assert.ok(approvedBody.supplierId);
+
+  const goLive = await app.request(`/v1/admin/suppliers/${approvedBody.supplierId}/status`, json({ status: "active" }, manager), env);
+  assert.equal(goLive.status, 200);
+  assert.equal(((await goLive.json()) as { status: string }).status, "active");
+
+  const seedSupplier = await app.request("/v1/admin/suppliers/sup_energy_1/status", json({ status: "active" }, manager), env);
+  assert.equal(seedSupplier.status, 409);
+  assert.match(((await seedSupplier.json()) as { error: { message: string } }).error.message, /signed agreement/);
+
+  const customer = await customerToken();
+  const forbidden = await app.request(
+    `/v1/admin/supplier-applications/${createdBody.id}/review`,
+    json({ decision: "approve" }, customer),
+    env,
+  );
+  assert.equal(forbidden.status, 401);
+});
+
 test("admin routes reject customers and anonymous callers", async () => {
   const env = makeEnv();
   assert.equal((await app.request("/v1/admin/orders", {}, env)).status, 401);

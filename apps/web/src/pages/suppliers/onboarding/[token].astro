@@ -1,0 +1,197 @@
+---
+import BottomNav from "../../../components/BottomNav.astro";
+import ChatBubble from "../../../components/ChatBubble.astro";
+import EcosystemFooter from "../../../components/EcosystemFooter.astro";
+import Header from "../../../components/Header.astro";
+import Base from "../../../layouts/Base.astro";
+import { ApiError, api } from "../../../lib/api.ts";
+import { cartCount, readCart } from "../../../lib/cart.ts";
+
+interface Application {
+  id: string;
+  status: string;
+  legalName: string;
+  tradingName: string | null;
+  contactName: string;
+  agreementVersion: string | null;
+  agreementSignedAt: string | null;
+  bankStatus: string;
+  bankName: string | null;
+  bankAccountLast4: string | null;
+  bankVerifiedAt: string | null;
+  supplierId: string | null;
+  createdAt: string;
+}
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const token = Astro.params.token ?? "";
+let application: Application | null = null;
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = String(form.get("intent") ?? "");
+  const value = (name: string, max: number): string =>
+    String(form.get(name) ?? "")
+      .trim()
+      .slice(0, max);
+  try {
+    if (intent === "agreement") {
+      await api(`/v1/suppliers/applications/${encodeURIComponent(token)}/agreement`, {
+        method: "POST",
+        body: JSON.stringify({
+          signatureName: value("signatureName", 120),
+          agreementVersion: "supplier-agreement-v1",
+          accepted: form.get("accepted") === "on",
+        }),
+      });
+      return Astro.redirect(`/suppliers/onboarding/${token}?ok=agreement`);
+    }
+    if (intent === "bank") {
+      await api(`/v1/suppliers/applications/${encodeURIComponent(token)}/bank`, {
+        method: "POST",
+        body: JSON.stringify({
+          accountHolder: value("accountHolder", 120),
+          bankName: value("bankName", 80),
+          accountNumber: value("accountNumber", 11),
+          branchCode: value("branchCode", 6),
+          accountType: value("accountType", 20),
+          proofReference: value("proofReference", 120),
+        }),
+      });
+      return Astro.redirect(`/suppliers/onboarding/${token}?ok=bank`);
+    }
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : "The step could not be saved. Try again.";
+  }
+}
+
+try {
+  application = await api<Application>(`/v1/suppliers/applications/${encodeURIComponent(token)}`, {}, 6000);
+} catch (cause) {
+  error = cause instanceof ApiError && cause.status === 404 ? "This onboarding link is not valid." : "We could not load this application.";
+}
+const ok = Astro.url.searchParams.get("ok");
+---
+
+<Base title="Supplier onboarding — Aggregated Aggregates" description="Sign the supplier agreement and verify your bank account." noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    {application ? (
+      <>
+        <div class="mt-5">
+          <p class="mono text-xs uppercase tracking-wide text-slate">Private supplier link</p>
+          <h1 class="font-display text-2xl">{application.tradingName ?? application.legalName}</h1>
+          <p class="small mt-1">Application {application.id} · started {new Date(application.createdAt).toLocaleDateString("en-ZA")}</p>
+          <span class="chip mt-2">{application.status.replaceAll("_", " ")}</span>
+        </div>
+
+        {ok === "agreement" && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Agreement signed. Next, submit your bank details.</p>}
+        {ok === "bank" && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Bank details submitted. AA will verify them and confirm the outcome.</p>}
+        {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+        {application.status === "approved" ? (
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Approved</h2>
+            <p class="small mt-2">Your supplier record is created. AA will contact {application.contactName} about catalogue loading and the first order. Nothing goes live until AA activates the supplier page.</p>
+          </section>
+        ) : application.status === "rejected" ? (
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">Application closed</h2>
+            <p class="small mt-2">This application was not approved. Contact the supplier desk if you need the reason or want to reapply.</p>
+          </section>
+        ) : (
+          <>
+            <section class="card mt-4 p-4">
+              <h2 class="font-display text-lg">1. Supplier agreement</h2>
+              {application.agreementSignedAt ? (
+                <p class="small mt-2">Signed on {new Date(application.agreementSignedAt).toLocaleString("en-ZA")} ({application.agreementVersion}).</p>
+              ) : (
+                <>
+                  <div class="small mt-2 space-y-2">
+                    <p>AA buys the goods from you and pays you within 24 hours of funds received from Nedbank. AA owns the customer relationship, delivery promise and any cancellation conversation.</p>
+                    <p>You confirm that prices, stock and lead times are accurate. You accept the supplier handling fee on returns, which is between 15% and 20% of the returnable value, and you agree to credit AA for returned stock.</p>
+                    <p>You consent to AA verifying the bank account and company registration before activation. This agreement is version supplier-agreement-v1 and is subject to legal review.</p>
+                  </div>
+                  <form method="post" class="mt-3 grid gap-3">
+                    <input type="hidden" name="intent" value="agreement" />
+                    <label class="label">Type your full name to sign
+                      <input name="signatureName" required minlength="2" maxlength="120" class="field mt-1" autocomplete="name" />
+                    </label>
+                    <label class="flex items-start gap-2 text-sm">
+                      <input type="checkbox" name="accepted" required class="mt-1" />
+                      <span>I accept supplier-agreement-v1 on behalf of {application.legalName}.</span>
+                    </label>
+                    <button type="submit" class="btn-primary w-fit">Sign the agreement</button>
+                  </form>
+                </>
+              )}
+            </section>
+
+            <section class="card mt-4 p-4">
+              <h2 class="font-display text-lg">2. Bank verification</h2>
+              {application.bankStatus === "verified" ? (
+                <p class="small mt-2">Verified on {application.bankVerifiedAt ? new Date(application.bankVerifiedAt).toLocaleString("en-ZA") : "record"}. {application.bankName} account ending {application.bankAccountLast4}.</p>
+              ) : application.bankStatus === "submitted" ? (
+                <p class="small mt-2">Submitted. AA is checking {application.bankName} account ending {application.bankAccountLast4}. We will confirm by email.</p>
+              ) : (
+                <>
+                  {application.bankStatus === "rejected" && <p class="mt-2 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm">The previous bank details could not be verified. Submit corrected details.</p>}
+                  {!application.agreementSignedAt ? (
+                    <p class="small mt-2">Sign the agreement first.</p>
+                  ) : (
+                    <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+                      <input type="hidden" name="intent" value="bank" />
+                      <label class="label">Account holder
+                        <input name="accountHolder" required minlength="2" maxlength="120" class="field mt-1" value={application.legalName} />
+                      </label>
+                      <label class="label">Bank
+                        <input name="bankName" required minlength="2" maxlength="80" class="field mt-1" placeholder="Nedbank" />
+                      </label>
+                      <label class="label">Account number
+                        <input name="accountNumber" required pattern="[0-9]{6,11}" inputmode="numeric" minlength="6" maxlength="11" class="field mt-1" />
+                        <span class="small mt-1 block">Only the last 4 digits are stored.</span>
+                      </label>
+                      <label class="label">Branch code
+                        <input name="branchCode" required pattern="[0-9]{6}" inputmode="numeric" minlength="6" maxlength="6" class="field mt-1" placeholder="198765" />
+                      </label>
+                      <label class="label">Account type
+                        <select name="accountType" required class="field mt-1">
+                          <option value="cheque">Cheque</option>
+                          <option value="savings">Savings</option>
+                          <option value="business">Business</option>
+                        </select>
+                      </label>
+                      <label class="label">Bank confirmation reference
+                        <input name="proofReference" required minlength="2" maxlength="120" class="field mt-1" placeholder="Bank letter or verification reference" />
+                      </label>
+                      <button type="submit" class="btn-primary sm:col-span-2">Submit bank details</button>
+                    </form>
+                  )}
+                </>
+              )}
+            </section>
+
+            <section class="card mt-4 p-4">
+              <h2 class="font-display text-lg">3. AA review</h2>
+              <p class="small mt-2">AA checks the agreement and bank account, then creates the supplier record. The supplier page stays private until AA loads the catalogue and activates it.</p>
+            </section>
+          </>
+        )}
+      </>
+    ) : (
+      <div class="mt-5">
+        <h1 class="font-display text-2xl">Supplier onboarding</h1>
+        {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+        <p class="small mt-2">Check the link in your application email, or <a href="/suppliers/apply" class="underline">start a new application</a>.</p>
+      </div>
+    )}
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

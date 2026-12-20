@@ -13,7 +13,7 @@ export const requestId: MiddlewareHandler<AppBindings> = async (c, next) => {
       level: "info",
       requestId: id,
       method: c.req.method,
-      path: new URL(c.req.url).pathname,
+      path: new URL(c.req.url).pathname.replace(/\/suppliers\/applications\/[^/]+/, "/suppliers/applications/:token"),
       status: c.res.status,
       ms: Date.now() - started,
     }),

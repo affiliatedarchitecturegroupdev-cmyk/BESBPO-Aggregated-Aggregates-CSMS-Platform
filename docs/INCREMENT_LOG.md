@@ -44,6 +44,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 26 | 2026-12-20 | Order cancellation and unwind | ORD-003 | 319 | 30,020 | +2 | +655 | 50 API + full unit suite pass | Customers can cancel before funding; staff can start and complete an unwind after funding. The policy estimates refundable value, resale, loss, supplier handling recovery, the amount sent to Nedbank and what the customer still owes AA. The console and customer order pages show the same figures, migration 0018 stores the unwind, and the API test covers a funded unwind through to the lender repayment. |
 
+| 27 | 2026-12-20 | Supplier onboarding, agreement e-sign and bank verification | SUP-001 | 323 | 31,289 | +4 | +1,269 | 51 API + 76 E2E + full unit suite pass | Public application at `/suppliers/apply` returns a private onboarding link. The supplier signs `supplier-agreement-v1` with a typed name, timestamp, IP and user agent, then submits bank details. Only the last four account digits are stored. A manager verifies the bank, approves the application and creates the supplier in `onboarding`; activation is refused until the agreement and bank are both verified. Console queue, token-hash storage, log redaction, migration 0019 and Playwright coverage included. |
+
 ## How to add a row
 
 1. Finish and verify the task.
