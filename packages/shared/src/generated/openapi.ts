@@ -235,6 +235,15 @@ export const settingsWriteSchema = z.object({
 });
 export type SettingsWrite = z.infer<typeof settingsWriteSchema>;
 
+export const productReviewSchema = z.object({
+  id: z.string(),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().nullable().optional(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+export type ProductReview = z.infer<typeof productReviewSchema>;
+
 export const productSchema = z.object({
   id: z.string(),
   classId: z.string(),
@@ -250,8 +259,25 @@ export const productSchema = z.object({
   department: z.string(),
   imageKey: z.string().nullable().optional(),
   classImageKey: z.string().nullable().optional(),
+  reviews: z.array(productReviewSchema).optional(),
+  ratingAverage: z.number().nullable().optional(),
+  ratingCount: z.number().int().optional(),
 });
 export type Product = z.infer<typeof productSchema>;
+
+export const reviewSubmitSchema = z.object({
+  productId: z.string(),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().max(120).optional(),
+  body: z.string().min(10).max(2000),
+});
+export type ReviewSubmit = z.infer<typeof reviewSubmitSchema>;
+
+export const reviewModerateSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().max(500).optional(),
+});
+export type ReviewModerate = z.infer<typeof reviewModerateSchema>;
 
 export const merchRailSchema = z.object({
   id: z.string(),

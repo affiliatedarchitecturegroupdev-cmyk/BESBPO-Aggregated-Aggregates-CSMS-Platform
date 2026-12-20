@@ -10,6 +10,9 @@ interface Props {
 const { product, related } = Astro.props;
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const price = cardPrice(product);
+const reviews = product.reviews ?? [];
+const ratingCount = product.ratingCount ?? reviews.length;
+const ratingAverage = product.ratingAverage ?? null;
 ---
 <div class="fixed inset-0 z-40 bg-basalt/50" aria-hidden="true"></div>
 <section
@@ -31,6 +34,32 @@ const price = cardPrice(product);
       <span class="small"> {t(lang, "home.financed", { amount: formatRand(price.monthlyCents) })}</span>
     </p>
     <p class="small">{t(lang, "specs.materials", { materials: formatRand(price.totalCents - price.labourCents), labour: formatRand(price.labourCents) })}</p>
+
+    <section aria-labelledby="specs-reviews">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="specs-reviews" class="font-display text-base">{t(lang, "specs.reviews")}</h3>
+        {ratingAverage !== null && (
+          <p class="small">
+            <span class="mono text-ochre">{'★'.repeat(Math.round(ratingAverage))}{'☆'.repeat(5 - Math.round(ratingAverage))}</span>
+            {' '}{t(lang, "specs.rating", { rating: ratingAverage.toFixed(1) })} · {t(lang, "specs.reviewCount", { count: ratingCount })}
+          </p>
+        )}
+      </div>
+      {reviews.length === 0 ? (
+        <p class="small mt-1">{t(lang, "specs.noReviews")}</p>
+      ) : (
+        <ul class="mt-2 space-y-2">
+          {reviews.map((review) => (
+            <li class="rounded-lg border border-line p-2.5">
+              <p class="mono text-[12px] text-ochre">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
+              {review.title && <p class="text-sm font-semibold">{review.title}</p>}
+              <p class="small mt-1">{review.body}</p>
+              <p class="small mt-1">{new Date(review.createdAt).toLocaleDateString('en-ZA')}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
 
     {
       product.specs.length > 0 && (

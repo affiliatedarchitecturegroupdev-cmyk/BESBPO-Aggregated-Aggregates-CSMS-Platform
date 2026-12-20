@@ -319,7 +319,7 @@ export const orders = new Hono<AppBindings>()
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to see this order", c.get("requestId")), 401);
     if (!owns(claims, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
-    const [lines, loan, timeline, notifications, issues, unwind] = await Promise.all([
+    const [lines, loan, timeline, notifications, issues, unwind, reviews] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id").bind(order.quote_id).all<Record<string, unknown>>(),
       c.env.DB.prepare(
         "SELECT state, lender_ref, loan_ref, amount_cents, term_months, insurance_accepted, updated_at FROM loans WHERE order_id=?",
@@ -351,6 +351,11 @@ export const orders = new Hono<AppBindings>()
       )
         .bind(order.id)
         .first<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        "SELECT id, product_id, rating, title, body, status, moderation_note, created_at FROM product_reviews WHERE order_id=? ORDER BY created_at DESC",
+      )
+        .bind(order.id)
+        .all<Record<string, unknown>>(),
     ]);
     return c.json({
       order: {
@@ -373,8 +378,66 @@ export const orders = new Hono<AppBindings>()
       })),
       notifications: notifications.results,
       issues: issues.results,
+      reviews: reviews.results,
       unwind,
     });
+  })
+  .post("/:ref/reviews", requireCustomer, async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (order.user_id !== c.get("claims")?.sub) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    if (!["delivered", "closed"].includes(order.state)) {
+      return c.json(errorEnvelope("conflict", "reviews open after delivery", c.get("requestId")), 409);
+    }
+    const body = (await c.req.json().catch(() => null)) as {
+      productId?: unknown;
+      rating?: unknown;
+      title?: unknown;
+      body?: unknown;
+    } | null;
+    const productId = typeof body?.productId === "string" ? body.productId.trim().slice(0, 60) : "";
+    const rating = Number(body?.rating);
+    const title = typeof body?.title === "string" ? body.title.trim().slice(0, 120) : "";
+    const text = typeof body?.body === "string" ? body.body.trim().slice(0, 2000) : "";
+    if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5 || text.length < 10) {
+      return c.json(
+        errorEnvelope("invalid_request", "productId, a 1-5 rating and at least 10 characters are required", c.get("requestId")),
+        400,
+      );
+    }
+    const line = await c.env.DB.prepare(
+      "SELECT ql.product_id FROM quote_lines ql JOIN orders o ON o.quote_id=ql.quote_id WHERE o.id=? AND ql.product_id=? LIMIT 1",
+    )
+      .bind(order.id, productId)
+      .first<{ product_id: string }>();
+    if (!line) return c.json(errorEnvelope("forbidden", "this product is not on the order", c.get("requestId")), 403);
+    const id = newId("rev");
+    const at = nowIso();
+    try {
+      await c.env.DB.prepare(
+        "INSERT INTO product_reviews (id, product_id, user_id, order_id, order_ref, rating, title, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,'pending',?,?)",
+      )
+        .bind(id, productId, order.user_id, order.id, order.order_ref, rating, title || null, text, at, at)
+        .run();
+    } catch {
+      return c.json(errorEnvelope("conflict", "you have already reviewed this product on this order", c.get("requestId")), 409);
+    }
+    await notify(c.env, {
+      userId: order.user_id,
+      kind: "order",
+      title: `Review received for ${order.order_ref}`,
+      body: "A moderator checks reviews before they appear. We will not publish your name.",
+      href: `/orders/${order.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: order.user_id,
+      actorRole: "customer",
+      action: "review.submitted",
+      entity: "product_review",
+      entityId: id,
+      detail: { orderRef: order.order_ref, productId, rating },
+    });
+    return c.json({ id, productId, rating, status: "pending", createdAt: at }, 201);
   })
   .post("/:ref/issues", requireCustomer, async (c) => {
     const order = await findOrder(c.env.DB, c.req.param("ref"));

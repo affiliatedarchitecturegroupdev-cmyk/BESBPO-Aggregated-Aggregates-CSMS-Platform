@@ -321,6 +321,34 @@ components:
         department: { type: string }
         imageKey: { type: [string, "null"] }
         classImageKey: { type: [string, "null"] }
+        reviews:
+          type: array
+          items: { $ref: "#/components/schemas/ProductReview" }
+        ratingAverage: { type: [number, "null"] }
+        ratingCount: { type: integer }
+    ProductReview:
+      type: object
+      required: [id, rating, body, createdAt]
+      properties:
+        id: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        title: { type: [string, "null"] }
+        body: { type: string }
+        createdAt: { type: string }
+    ReviewSubmit:
+      type: object
+      required: [productId, rating, body]
+      properties:
+        productId: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        title: { type: string, maxLength: 120 }
+        body: { type: string, minLength: 10, maxLength: 2000 }
+    ReviewModerate:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        note: { type: string, maxLength: 500 }
     MerchRail:
       type: object
       required: [id, kind, title, items]
@@ -1144,6 +1172,50 @@ paths:
         - { name: productId, in: path, required: true, schema: { type: string } }
       responses:
         "200": { description: removed }
+  /v1/orders/{ref}/reviews:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Verified buyer submits a review for a product on a delivered order
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewSubmit" }
+      responses:
+        "201": { description: review queued for moderation }
+        "403": { description: product is not on this customer's order }
+        "409": { description: order not delivered or duplicate review }
+  /v1/catalogue/products/{id}/reviews:
+    get:
+      summary: Approved reviews and rating aggregate for a product
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: approved reviews, average and count }
+  /v1/admin/reviews:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Manager and management moderation queue
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, all] } }
+      responses:
+        "200": { description: reviews }
+  /v1/admin/reviews/{id}/moderate:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Approve or reject a pending review
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewModerate" }
+      responses:
+        "200": { description: moderated }
+        "409": { description: already moderated }
   /v1/orders/{ref}/cash-invoice:
     post:
       security: [{ customerJwt: [] }]

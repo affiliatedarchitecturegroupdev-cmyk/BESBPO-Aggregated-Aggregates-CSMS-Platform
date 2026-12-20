@@ -32,6 +32,16 @@ test("management runs a dry retention and sees the breach register", async ({ pa
   await expect(page.getByRole("heading", { name: "Breach register" })).toBeVisible();
 });
 
+test("manager opens the verified review moderation queue", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/reviews");
+  await expect(page.getByRole("heading", { name: "Verified reviews" })).toBeVisible();
+  await expect(page.getByText("Only customers with a delivered or closed order can review a product.")).toBeVisible();
+});
+
 test("a wrong authenticator code is rejected", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
