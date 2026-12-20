@@ -10,6 +10,13 @@ export interface SpecRow {
   label: string;
   value: string;
 }
+export interface ProductReview {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  createdAt: string;
+}
 export interface Product {
   id: string;
   name: string;
@@ -24,6 +31,9 @@ export interface Product {
   specs: SpecRow[];
   related: string[];
   imageUrl: string | null;
+  reviews?: ProductReview[];
+  ratingAverage?: number | null;
+  ratingCount?: number;
 }
 
 interface Fixture {
@@ -80,6 +90,9 @@ interface ApiProduct {
   related?: ApiProduct[];
   imageKey?: string | null;
   classImageKey?: string | null;
+  reviews?: ProductReview[];
+  ratingAverage?: number | null;
+  ratingCount?: number;
 }
 
 export const toProduct = (row: ApiProduct): Product => ({
@@ -96,6 +109,9 @@ export const toProduct = (row: ApiProduct): Product => ({
   specs: row.specs ?? [],
   related: (row.related ?? []).map((item) => item.id),
   imageUrl: assetUrl(row.imageKey ?? row.classImageKey),
+  reviews: row.reviews ?? [],
+  ratingAverage: row.ratingAverage ?? null,
+  ratingCount: row.ratingCount ?? 0,
 });
 
 const filterFixture = (opts: { dept?: string; className?: string; q?: string; limit?: number }): Product[] => {

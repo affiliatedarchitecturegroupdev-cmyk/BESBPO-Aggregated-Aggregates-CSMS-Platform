@@ -71,7 +71,7 @@ QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
 QA-002,in_progress,,,,,,"Playwright: customer approve journey, decline API scenario, staff console, 27 system checks, 11 visual baselines and 17 accessibility checks; cancel and supplier-pay journeys pending"
 QA-003,todo,,,,,,Load test pending
 OPS-001,done,2026-12-19,2026-12-19,14,278,23295,"Four launch runbooks with roles, severity, detection, safe recovery, customer messages, closure criteria and evidence: lender outage, missed funds, supplier failure and POPIA data request/breach. Index links the common evidence and golden rules."
-GRW-001,todo,,,,,,Reviews and ratings pending
+GRW-001,done,2026-12-20,2026-12-20,,6,609,"Verified buyers review products on delivered or closed orders; pending reviews are moderated by a manager; approved reviews show an average rating and review list without customer names"
 GRW-002,todo,,,,,,Compare products pending
 GRW-003,todo,,,,,,Loyalty and vouchers pending
 GRW-004,todo,,,,,,Returns self-service pending

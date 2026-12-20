@@ -180,7 +180,7 @@ export const catalogue = new Hono<AppBindings>()
       .first<ProductWithSpecs>();
     if (!row) return c.json(errorEnvelope("not_found", "product not found", c.get("requestId")), 404);
 
-    const [specs, related] = await Promise.all([
+    const [specs, related, reviews, reviewStats] = await Promise.all([
       c.env.DB.prepare("SELECT label, value FROM product_specs WHERE product_id=? ORDER BY sort")
         .bind(id)
         .all<{ label: string; value: string }>(),
@@ -191,12 +191,51 @@ export const catalogue = new Hono<AppBindings>()
       )
         .bind(id)
         .all<ProductRow>(),
+      c.env.DB.prepare(
+        "SELECT id, rating, title, body, created_at FROM product_reviews WHERE product_id=? AND status='approved' ORDER BY created_at DESC LIMIT 20",
+      )
+        .bind(id)
+        .all<{ id: string; rating: number; title: string | null; body: string; created_at: string }>(),
+      c.env.DB.prepare("SELECT COUNT(*) AS count, AVG(rating) AS average FROM product_reviews WHERE product_id=? AND status='approved'")
+        .bind(id)
+        .first<{ count: number; average: number | null }>(),
     ]);
+    const ratingCount = Number(reviewStats?.count ?? 0);
+    const ratingAverage = reviewStats?.average ?? null;
     return c.json({
       ...mapProduct(row),
       specs: specs.results,
       related: related.results.map(mapProduct),
+      reviews: reviews.results.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        title: review.title,
+        body: review.body,
+        createdAt: review.created_at,
+      })),
+      ratingAverage,
+      ratingCount,
       datasheetUrl: row.datasheet_key ? `/v1/catalogue/products/${id}/datasheet` : null,
+    });
+  })
+  .get("/products/:id/reviews", async (c) => {
+    const id = c.req.param("id");
+    const rows = await c.env.DB.prepare(
+      "SELECT id, rating, title, body, created_at FROM product_reviews WHERE product_id=? AND status='approved' ORDER BY created_at DESC LIMIT 20",
+    )
+      .bind(id)
+      .all<{ id: string; rating: number; title: string | null; body: string; created_at: string }>();
+    const count = rows.results.length;
+    return c.json({
+      items: rows.results.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        title: review.title,
+        body: review.body,
+        createdAt: review.created_at,
+      })),
+      average: count === 0 ? null : rows.results.reduce((total, review) => total + review.rating, 0) / count,
+      count,
     });
   })
   .get("/products/:id/datasheet", async (c) => {

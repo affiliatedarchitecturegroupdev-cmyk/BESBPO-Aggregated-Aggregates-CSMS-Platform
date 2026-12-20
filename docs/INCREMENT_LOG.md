@@ -50,6 +50,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 29 | 2026-12-20 | POPIA retention runs and breach register | LEG-003 | 328 | 32,347 | +4 | +650 | 53 API + full unit suite + privacy E2E pass | Retention jobs delete expired support tickets, audit rows and consent records, with dry-run counts and an evidence table. Management opens and updates breaches with risk, containment and regulator/subject notification times. Customer export and delete stay the same and are documented against the data map. |
 
+| 30 | 2026-12-20 | Verified product reviews and moderation | GRW-001 | 331 | 32,956 | +3 | +609 | 54 API + full unit suite + review queue E2E pass | Delivered customers review products on their order. A unique order/product constraint stops duplicates. Managers approve or reject in a console queue. Approved reviews publish an average and list without names. Product detail carries the aggregate, and the order page shows review status. |
+
 ## How to add a row
 
 1. Finish and verify the task.

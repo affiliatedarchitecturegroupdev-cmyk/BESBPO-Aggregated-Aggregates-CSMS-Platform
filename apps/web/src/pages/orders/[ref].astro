@@ -19,11 +19,21 @@ interface Detail {
     deliveryPartner: string;
     createdAt: string;
   };
-  lines: { description: string; quantity: number; unit_price_cents: number; line_cents: number }[];
+  lines: { product_id: string | null; description: string; quantity: number; unit_price_cents: number; line_cents: number }[];
   loan: { state: string; loan_ref: string | null; term_months: number | null; amount_cents: number } | null;
   timeline: { at: string; actorRole: string; action: string; detail: { to?: string; from?: string } | null }[];
   notifications: { kind: string; title: string; body: string; created_at: string }[];
   issues: { id: string; kind: string; description: string; status: string; remedy: string | null; created_at: string }[];
+  reviews: {
+    id: string;
+    product_id: string;
+    rating: number;
+    title: string | null;
+    body: string;
+    status: string;
+    moderation_note: string | null;
+    created_at: string;
+  }[];
   unwind: {
     status: string;
     cancellation_penalty_cents: number;
@@ -78,6 +88,23 @@ if (Astro.request.method === "POST") {
       error =
         cause instanceof ApiError ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}` : t(lang, "order.cancelError");
     }
+  } else if (intent === "review") {
+    try {
+      await api(`/v1/orders/${ref}/reviews`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          productId: String(form.get("productId") ?? ""),
+          rating: Number(form.get("rating") ?? 0),
+          title: String(form.get("title") ?? ""),
+          body: String(form.get("body") ?? ""),
+        }),
+      });
+      notice = t(lang, "order.reviewThanks");
+      detail = await api<Detail>(`/v1/orders/${ref}`, { token }, 6000);
+    } catch (cause) {
+      error = cause instanceof ApiError ? cause.message : t(lang, "order.serviceError");
+    }
   } else if (intent === "estimate") {
     estimateInputs = {
       returnable: Math.min(Math.max(Number(form.get("returnable") ?? 100), 0), 100),
@@ -108,6 +135,8 @@ if (Astro.request.method === "POST") {
 }
 
 const canCancel = (state: string): boolean => ["quoted", "credit_pending", "credit_approved"].includes(state);
+const canReview = (state: string): boolean => ["delivered", "closed"].includes(state);
+const reviewFor = (productId: string | null) => (productId ? detail?.reviews.find((review) => review.product_id === productId) : undefined);
 
 const stateLabel = (state: string): string => t(lang, `order.state.${state}` as MessageKey);
 const loanLabel = (state: string): string => t(lang, `order.loan.${state}` as MessageKey);
@@ -273,12 +302,41 @@ const stepState = (state: string, index: number): "done" | "current" | "upcoming
           <section class="card mt-4 p-4">
             <h2 class="font-display text-lg">{t(lang, "order.items")}</h2>
             <ul class="mt-2 divide-y divide-line">
-              {detail.lines.map((line) => (
-                <li class="flex justify-between gap-3 py-2">
-                  <span class="text-sm">{line.description} <span class="small">× {line.quantity}</span></span>
-                  <span class="mono">{formatRand(line.line_cents)}</span>
-                </li>
-              ))}
+              {detail.lines.map((line) => {
+                const review = reviewFor(line.product_id);
+                return (
+                  <li class="py-2">
+                    <div class="flex justify-between gap-3">
+                      <span class="text-sm">{line.description} <span class="small">× {line.quantity}</span></span>
+                      <span class="mono">{formatRand(line.line_cents)}</span>
+                    </div>
+                    {review ? (
+                      <p class="small mt-1">{t(lang, "order.reviewsTitle")}: {t(lang, `order.reviewStatus.${review.status}` as MessageKey)} · {review.rating}/5</p>
+                    ) : canReview(detail.order.state) && line.product_id ? (
+                      <form method="post" class="mt-2 rounded-lg border border-line p-2.5">
+                        <input type="hidden" name="intent" value="review" />
+                        <input type="hidden" name="productId" value={line.product_id} />
+                        <p class="small">{t(lang, "order.reviewIntro")}</p>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-[120px_1fr]">
+                          <label class="label">{t(lang, "order.reviewRating")}
+                            <select name="rating" class="field mt-1">
+                              {[5, 4, 3, 2, 1].map((rating) => <option value={rating}>{rating}/5</option>)}
+                            </select>
+                          </label>
+                          <label class="label">{t(lang, "order.reviewTitle")}
+                            <input name="title" class="field mt-1" maxlength="120" />
+                          </label>
+                        </div>
+                        <label class="label mt-2 block">{t(lang, "order.reviewBody")}
+                          <textarea name="body" class="field mt-1" rows="3" required minlength="10" maxlength="2000"></textarea>
+                        </label>
+                        <p class="small mt-1">{t(lang, "order.reviewBodyHint")}</p>
+                        <button type="submit" class="btn-ghost mt-2 text-sm">{t(lang, "order.reviewSubmit")}</button>
+                      </form>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

@@ -2176,6 +2176,87 @@ test("catalogue specs are editable and datasheets are stored in R2", async () =>
   assert.equal(bad.status, 415);
 });
 
+test("only a verified buyer can review and a manager moderates before publication", async () => {
+  const env = makeEnv();
+  const customer = await customerToken();
+  const manager = await staffToken("manager");
+  const agent = await staffToken("agent");
+  const { order } = await createOrder(env, customer);
+  const detail = (await (
+    await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { lines: { product_id: string | null }[]; reviews: unknown[] };
+  const productId = detail.lines.find((line) => line.product_id)?.product_id;
+  assert.ok(productId);
+  assert.deepEqual(detail.reviews, []);
+
+  const early = await app.request(
+    `/v1/orders/${order.orderRef}/reviews`,
+    json({ productId, rating: 5, body: "Strong bricks and a careful delivery team" }, customer),
+    env,
+  );
+  assert.equal(early.status, 409);
+
+  await env.DB.prepare("UPDATE orders SET state='delivered' WHERE id=?").bind(order.id).run();
+  const submitted = await app.request(
+    `/v1/orders/${order.orderRef}/reviews`,
+    json({ productId, rating: 5, title: "Good value", body: "Strong bricks and a careful delivery team" }, customer),
+    env,
+  );
+  assert.equal(submitted.status, 201);
+  const review = (await submitted.json()) as { id: string; status: string };
+  assert.equal(review.status, "pending");
+
+  const duplicate = await app.request(
+    `/v1/orders/${order.orderRef}/reviews`,
+    json({ productId, rating: 4, body: "Trying to review the same product twice" }, customer),
+    env,
+  );
+  assert.equal(duplicate.status, 409);
+
+  const publicBefore = (await (await app.request(`/v1/catalogue/products/${productId}/reviews`, {}, env)).json()) as {
+    items: unknown[];
+    count: number;
+  };
+  assert.equal(publicBefore.count, 0);
+
+  assert.equal((await app.request("/v1/admin/reviews", { headers: { authorization: `Bearer ${agent}` } }, env)).status, 403);
+  const queue = (await (
+    await app.request("/v1/admin/reviews?status=pending", { headers: { authorization: `Bearer ${manager}` } }, env)
+  ).json()) as { items: { id: string; product_name: string; rating: number }[] };
+  assert.equal(queue.items[0]?.id, review.id);
+  assert.equal(queue.items[0]?.rating, 5);
+  assert.ok(queue.items[0]?.product_name);
+
+  const approved = await app.request(`/v1/admin/reviews/${review.id}/moderate`, json({ decision: "approve" }, manager), env);
+  assert.equal(approved.status, 200);
+  assert.equal((await app.request(`/v1/admin/reviews/${review.id}/moderate`, json({ decision: "reject" }, manager), env)).status, 409);
+
+  const publicAfter = (await (await app.request(`/v1/catalogue/products/${productId}/reviews`, {}, env)).json()) as {
+    items: { rating: number; title: string | null; body: string }[];
+    average: number;
+    count: number;
+  };
+  assert.equal(publicAfter.count, 1);
+  assert.equal(publicAfter.average, 5);
+  assert.equal(publicAfter.items[0]?.title, "Good value");
+  assert.equal(publicAfter.items[0]?.body, "Strong bricks and a careful delivery team");
+
+  const product = (await (await app.request(`/v1/catalogue/products/${productId}`, {}, env)).json()) as {
+    ratingAverage: number;
+    ratingCount: number;
+    reviews: { rating: number }[];
+  };
+  assert.equal(product.ratingAverage, 5);
+  assert.equal(product.ratingCount, 1);
+  assert.equal(product.reviews.length, 1);
+
+  const withReview = (await (
+    await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { reviews: { status: string; rating: number }[] };
+  assert.equal(withReview.reviews[0]?.status, "approved");
+  assert.equal(withReview.reviews[0]?.rating, 5);
+});
+
 test("delivery partner follows the basket and customers can report a delivery issue", async () => {
   const env = makeEnv();
   const customer = await customerToken();
