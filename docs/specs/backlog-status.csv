@@ -42,7 +42,7 @@ LND-003,blocked,,,,,,Nedbank sandbox contract and OAuth2 credentials outstanding
 LND-004,done,2026-12-19,2026-12-19,13,273,22870,"Optional createPortalLink on LenderPort plus a NedbankPortalLender selected by LENDER=portal. One call returns a hosted application URL, stores portal_url/expiry, moves the loan to intent_created and the order to credit_pending. Fails closed without NEDBANK_PORTAL_BASE_URL, client id or secret. Query contract and portal status polling await Nedbank confirmation."
 LND-005,done,2026-12-18,2026-12-18,,,,"Every-minute polling with 10s/2m/30m backoff, hourly full reconciliation and order state sync; tests cover a missed accept update"
 ORD-001,done,,2026-12-18,,,,Order creation with ownership and quote checks
-ORD-002,in_progress,,,,,,Order page timeline; email and WhatsApp notifications pending
+ORD-002,done,2026-12-20,2026-12-20,,314,28551,"The order page shows the seven prototype roadmap steps from credit approval to the services portal, marks done, current and next steps from the order state, and shows a stopped notice for cancelled, declined or unwinding orders. A separate Updates timeline lists the customer notifications written for the order, and the audit history remains below it."
 ORD-003,in_progress,,,,,,Cancellation and estimate calculator; policy draft
 ORD-004,in_progress,,,,,,Delivery method and coverage table; partner selection pending
 SUP-001,in_progress,,,,,,Seeded sample suppliers; onboarding flow pending

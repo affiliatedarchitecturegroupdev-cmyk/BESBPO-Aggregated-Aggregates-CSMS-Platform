@@ -295,7 +295,7 @@ export const orders = new Hono<AppBindings>()
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to see this order", c.get("requestId")), 401);
     if (!owns(claims, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
-    const [lines, loan, timeline] = await Promise.all([
+    const [lines, loan, timeline, notifications] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id").bind(order.quote_id).all<Record<string, unknown>>(),
       c.env.DB.prepare(
         "SELECT state, lender_ref, loan_ref, amount_cents, term_months, insurance_accepted, updated_at FROM loans WHERE order_id=?",
@@ -307,6 +307,11 @@ export const orders = new Hono<AppBindings>()
       )
         .bind(order.id)
         .all<{ at: string; actor_role: string; action: string; detail_json: string | null }>(),
+      c.env.DB.prepare(
+        "SELECT kind, title, body, created_at FROM notifications WHERE user_id=? AND href=? ORDER BY created_at ASC LIMIT 40",
+      )
+        .bind(order.user_id, `/orders/${order.order_ref}`)
+        .all<{ kind: string; title: string; body: string; created_at: string }>(),
     ]);
     return c.json({
       order: {
@@ -326,6 +331,7 @@ export const orders = new Hono<AppBindings>()
         action: t.action,
         detail: t.detail_json ? JSON.parse(t.detail_json) : null,
       })),
+      notifications: notifications.results,
     });
   })
   .post("/:ref/cash-invoice", async (c) => {
