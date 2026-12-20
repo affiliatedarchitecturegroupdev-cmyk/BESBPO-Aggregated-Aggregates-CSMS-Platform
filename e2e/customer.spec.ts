@@ -280,3 +280,39 @@ test("cookie banner records essential-only consent and stays dismissed", async (
   await page.reload();
   await expect(page.getByRole("region", { name: "Cookies" })).toHaveCount(0);
 });
+
+test("account profile saves details, exports data and deletes the account", async ({ page }) => {
+  const email = `profile+${Date.now()}@example.com`;
+  await page.goto("/account");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Name (optional)").fill("Profile Tester");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+
+  await page.getByRole("link", { name: "Profile and data" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Profile and data");
+
+  await page.getByLabel("Full name").fill("Nomsa Dlamini");
+  await page.getByLabel("Mobile number").fill("+27821234567");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+
+  await page.getByLabel("Label (for example Home or Site)").fill("Site");
+  await page.getByLabel("Street address").fill("14 Umgeni Road");
+  await page.getByLabel("Town or city").fill("Durban");
+  await page.getByLabel("Province").fill("KZN");
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.getByText("14 Umgeni Road")).toBeVisible();
+  await expect(page.getByText("This device")).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download my data" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^popia-exp-.*\.json$/);
+
+  await page.locator("summary", { hasText: "Delete my account" }).click();
+  await page.getByLabel("I understand and want to delete my account.").check();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByText("Your account was deleted.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+});

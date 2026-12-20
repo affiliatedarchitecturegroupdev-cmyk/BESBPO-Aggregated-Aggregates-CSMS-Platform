@@ -1,0 +1,257 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import { getLang, t } from "../../i18n/index.ts";
+import Base from "../../layouts/Base.astro";
+import { api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { field } from "../../lib/http.ts";
+import { clearSession, readSession, SESSION_ID_COOKIE, sessionToken } from "../../lib/session.ts";
+
+interface Address {
+  id: string;
+  label: string | null;
+  line1: string;
+  suburb: string | null;
+  town: string;
+  province: string;
+  postal_code: string | null;
+}
+
+interface AccountData {
+  profile: {
+    email: string;
+    fullName: string | null;
+    mobile: string | null;
+    language: string;
+    marketing: boolean;
+    emailVerifiedAt: string | null;
+  } | null;
+  addresses: Address[];
+  counts: { orders: number; notifications: number };
+}
+
+interface SessionRow {
+  id: string;
+  method: string;
+  user_agent: string | null;
+  created_at: string;
+  last_seen_at: string;
+  revoked_at: string | null;
+}
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const token = sessionToken(Astro.cookies);
+const session = await readSession(Astro.cookies);
+if (!token || !session) return Astro.redirect("/account");
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = String(form.get("intent") ?? "");
+  try {
+    if (intent === "profile") {
+      await api("/v1/account", {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({
+          fullName: field(form, "fullName", 80),
+          mobile: field(form, "mobile", 30),
+          language: field(form, "language", 2) || "en",
+          marketing: form.get("marketing") === "yes",
+        }),
+      });
+      return Astro.redirect("/account/profile?saved=profile");
+    }
+    if (intent === "address-save") {
+      const body = JSON.stringify({
+        label: field(form, "label", 40),
+        line1: field(form, "line1", 120),
+        suburb: field(form, "suburb", 80),
+        town: field(form, "town", 80),
+        province: field(form, "province", 60),
+        postalCode: field(form, "postalCode", 10),
+      });
+      const id = field(form, "id", 40);
+      await api(id ? `/v1/account/addresses/${encodeURIComponent(id)}` : "/v1/account/addresses", {
+        method: id ? "PATCH" : "POST",
+        token,
+        body,
+      });
+      return Astro.redirect("/account/profile?saved=address");
+    }
+    if (intent === "address-delete") {
+      await api(`/v1/account/addresses/${encodeURIComponent(field(form, "id", 40))}`, { method: "DELETE", token });
+      return Astro.redirect("/account/profile?saved=address");
+    }
+    if (intent === "delete") {
+      if (form.get("confirm") !== "yes") return Astro.redirect("/account/profile?error=confirm");
+      await api("/v1/account/delete", { method: "POST", token }, 8000);
+      clearSession(Astro.cookies);
+      Astro.cookies.delete(SESSION_ID_COOKIE, { path: "/" });
+      return Astro.redirect("/account?deleted=1");
+    }
+  } catch {
+    return Astro.redirect("/account/profile?error=1");
+  }
+}
+
+let data: AccountData | null = null;
+let sessions: SessionRow[] = [];
+try {
+  data = await api<AccountData>("/v1/account", { token }, 5000);
+  sessions = (await api<{ sessions: SessionRow[] }>("/v1/account/sessions", { token }, 5000)).sessions;
+} catch {
+  // The page still renders the signed-in shell when the API is offline.
+}
+
+const profile = data?.profile;
+const addresses = data?.addresses ?? [];
+const editId = Astro.url.searchParams.get("edit");
+const editing = addresses.find((address) => address.id === editId);
+const saved = Astro.url.searchParams.get("saved");
+const error = Astro.url.searchParams.get("error");
+const currentSession = Astro.cookies.get(SESSION_ID_COOKIE)?.value;
+const dateLocale = lang === "zu" ? "zu-ZA" : lang === "af" ? "af-ZA" : "en-ZA";
+---
+<Base title={t(lang, "account.profileMetaTitle")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <div class="mt-5 flex items-center justify-between gap-3">
+      <h1 class="font-display text-2xl">{t(lang, "account.profileHeading")}</h1>
+      <a href="/account" class="text-sm underline">{t(lang, "account.heading")}</a>
+    </div>
+    <p class="small mt-1">{t(lang, "account.profileIntro")}</p>
+
+    {saved && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{saved === "profile" ? t(lang, "account.profileSaved") : t(lang, "account.addressSaved")}</p>}
+    {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error === "confirm" ? t(lang, "account.deleteConfirm") : t(lang, "account.error")}</p>}
+
+    {
+      data ? (
+        <>
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "account.profileLink")}</h2>
+            <p class="small mt-1">{profile?.email} {profile?.emailVerifiedAt ? <span class="chip ml-1">Email verified</span> : null}</p>
+            <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="intent" value="profile" />
+              <label class="label" for="fullName">{t(lang, "account.fullName")}
+                <input id="fullName" name="fullName" value={profile?.fullName ?? ""} maxlength="80" autocomplete="name" class="field mt-1" />
+              </label>
+              <label class="label" for="mobile">{t(lang, "account.mobile")}
+                <input id="mobile" name="mobile" value={profile?.mobile ?? ""} maxlength="30" autocomplete="tel" class="field mt-1" />
+              </label>
+              <label class="label" for="language">{t(lang, "account.language")}
+                <select id="language" name="language" class="field mt-1">
+                  <option value="en" selected={profile?.language === "en"}>English</option>
+                  <option value="zu" selected={profile?.language === "zu"}>isiZulu</option>
+                  <option value="af" selected={profile?.language === "af"}>Afrikaans</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-2 self-end py-2 text-sm">
+                <input type="checkbox" name="marketing" value="yes" checked={profile?.marketing} class="h-5 w-5" />
+                Marketing email
+              </label>
+              <button type="submit" class="btn-seam sm:col-span-2">{t(lang, "account.saveProfile")}</button>
+            </form>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "account.addresses")}</h2>
+            <p class="small mt-1">{t(lang, "account.addressesIntro")}</p>
+            {addresses.length === 0 && <p class="small mt-2">{t(lang, "account.noAddresses")}</p>}
+            <ul class="mt-2 divide-y divide-line">
+              {addresses.map((address) => (
+                <li class="flex items-start justify-between gap-3 py-2">
+                  <div class="text-sm">
+                    <p class="font-semibold">{address.label ?? address.town}</p>
+                    <p>{address.line1}{address.suburb ? `, ${address.suburb}` : ""}</p>
+                    <p class="small">{address.town}, {address.province} {address.postal_code ?? ""}</p>
+                  </div>
+                  <div class="flex gap-2">
+                    <a href={`/account/profile?edit=${address.id}`} class="text-sm underline">{t(lang, "account.edit")}</a>
+                    <form method="post">
+                      <input type="hidden" name="intent" value="address-delete" />
+                      <input type="hidden" name="id" value={address.id} />
+                      <button type="submit" class="text-sm text-bad underline">{t(lang, "account.delete")}</button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="intent" value="address-save" />
+              {editing && <input type="hidden" name="id" value={editing.id} />}
+              <label class="label" for="label">{t(lang, "account.addressLabel")}
+                <input id="label" name="label" value={editing?.label ?? ""} maxlength="40" class="field mt-1" />
+              </label>
+              <label class="label" for="line1">{t(lang, "account.addressLine1")}
+                <input id="line1" name="line1" value={editing?.line1 ?? ""} maxlength="120" required class="field mt-1" />
+              </label>
+              <label class="label" for="suburb">{t(lang, "account.addressSuburb")}
+                <input id="suburb" name="suburb" value={editing?.suburb ?? ""} maxlength="80" class="field mt-1" />
+              </label>
+              <label class="label" for="town">{t(lang, "account.addressTown")}
+                <input id="town" name="town" value={editing?.town ?? ""} maxlength="80" required class="field mt-1" />
+              </label>
+              <label class="label" for="province">{t(lang, "account.addressProvince")}
+                <input id="province" name="province" value={editing?.province ?? ""} maxlength="60" required class="field mt-1" />
+              </label>
+              <label class="label" for="postalCode">{t(lang, "account.addressPostal")}
+                <input id="postalCode" name="postalCode" value={editing?.postal_code ?? ""} maxlength="10" class="field mt-1" />
+              </label>
+              <div class="flex gap-2 sm:col-span-2">
+                <button type="submit" class="btn-seam">{t(lang, "account.saveAddress")}</button>
+                {editing && <a href="/account/profile" class="btn-ghost">{t(lang, "account.cancel")}</a>}
+              </div>
+            </form>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "account.sessions")}</h2>
+            <p class="small mt-1">{t(lang, "account.sessionsIntro")}</p>
+            {sessions.length === 0 ? (
+              <p class="small mt-2">{t(lang, "account.noSessions")}</p>
+            ) : (
+              <ul class="mt-2 divide-y divide-line">
+                {sessions.map((row) => (
+                  <li class="py-2 text-sm">
+                    <p>{row.user_agent ?? row.method} {row.id === currentSession ? <span class="chip ml-1">{t(lang, "account.current")}</span> : null}</p>
+                    <p class="small">{new Date(row.last_seen_at).toLocaleString(dateLocale)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "account.data")}</h2>
+            <p class="small mt-1">{t(lang, "account.dataIntro")}</p>
+            <a href="/api/account/export" download class="btn-seam mt-3 inline-flex">{t(lang, "account.export")}</a>
+            <p class="small mt-1">{t(lang, "account.exportHint")}</p>
+            <a href="/legal/cookies" class="mt-3 inline-block text-sm underline">{t(lang, "account.manageConsent")}</a>
+            <details class="mt-4 border-t border-line pt-3">
+              <summary class="cursor-pointer text-sm font-semibold text-bad">{t(lang, "account.deleteTitle")}</summary>
+              <p class="small mt-2">{t(lang, "account.deleteIntro")}</p>
+              <form method="post" class="mt-3">
+                <input type="hidden" name="intent" value="delete" />
+                <label class="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name="confirm" value="yes" required class="mt-0.5 h-5 w-5" />
+                  {t(lang, "account.deleteConfirm")}
+                </label>
+                <button type="submit" class="btn-ghost mt-3 border-bad/50 text-bad">{t(lang, "account.deleteButton")}</button>
+              </form>
+            </details>
+          </section>
+        </>
+      ) : (
+        <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "account.error")}</p>
+      )
+    }
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

@@ -36,6 +36,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 22 | 2026-12-19 | Cookie consent and preferences | LEG-002 | 310 | 27,540 | +6 | +345 | 102 unit/integration + 73 E2E pass | Consent banner with essential-only and accept-all choices, plus `/legal/cookies` for per-purpose analytics and marketing switches. The choice lives in `csms_consent` for signed-out visitors and in `consent_events` and `users.marketing_consent` for signed-in customers. Nothing non-essential loads before consent. E2E presets consent so visual snapshots stay stable; a dedicated test clears it and exercises the banner. |
 
+| 23 | 2026-12-20 | Account profile, addresses and POPIA requests | ACC-001 | 314 | 28,390 | +4 | +850 | 87 unit/integration + 74 E2E pass | `/account/profile` edits name, mobile, language and marketing choice, manages saved addresses and lists recent sign-ins. Customers download a JSON export and can delete their account. Deletion anonymises the user, clears addresses and notifications and nulls order address links, while orders stay for legal records. Export and delete each create a `POPIA-*` reference in `account_requests` and an audit entry. |
+
 ## How to add a row
 
 1. Finish and verify the task.

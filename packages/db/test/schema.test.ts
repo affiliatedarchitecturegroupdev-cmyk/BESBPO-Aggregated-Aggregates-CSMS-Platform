@@ -23,6 +23,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0013_email_outbox.sql"));
   db.exec(read("../migrations/0014_notifications.sql"));
   db.exec(read("../migrations/0015_consent.sql"));
+  db.exec(read("../migrations/0016_account.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -209,6 +210,38 @@ test("consent events keep history and reject non-boolean flags", () => {
         "INSERT INTO consent_events(id,user_id,analytics,marketing,source,created_at) VALUES('c3','cust_1',2,0,'banner','2026-12-17T02:00:00Z')",
       )
       .run(),
+  );
+  db.close();
+});
+
+test("account requests and sessions are constrained", () => {
+  const db = fresh();
+  db.prepare("INSERT INTO users(id,auth_id,email,created_at) VALUES('cust_1','auth_1','c@example.com','2026-12-17T00:00:00Z')").run();
+  db.prepare(
+    "INSERT INTO account_requests(id,user_id,kind,reference,created_at,completed_at) VALUES('r1','cust_1','export','POPIA-EXP-1','2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
+  ).run();
+  db.prepare(
+    "INSERT INTO auth_sessions(id,user_id,method,created_at,last_seen_at) VALUES('s1','cust_1','email','2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
+  ).run();
+  assert.equal((db.prepare("SELECT status FROM account_requests WHERE id='r1'").get() as { status: string }).status, "completed");
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO account_requests(id,user_id,kind,reference,created_at) VALUES('r2','cust_1','share','POPIA-X-1','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO auth_sessions(id,user_id,method,created_at,last_seen_at) VALUES('s2','cust_1','password','2026-12-17T00:00:00Z','2026-12-17T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare("UPDATE users SET deletion_requested_at='2026-12-17T01:00:00Z' WHERE id='cust_1'").run();
+  assert.ok(
+    (db.prepare("SELECT deletion_requested_at FROM users WHERE id='cust_1'").get() as { deletion_requested_at: string })
+      .deletion_requested_at,
   );
   db.close();
 });

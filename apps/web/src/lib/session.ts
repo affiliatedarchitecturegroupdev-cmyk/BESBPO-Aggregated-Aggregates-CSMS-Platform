@@ -1,7 +1,9 @@
 import { customerIdForEmail, type SessionClaims, signSession, verifySession } from "@csms/shared/auth";
 import type { AstroCookies } from "astro";
+import { api } from "./api.ts";
 
 export const SESSION_COOKIE = "csms_session";
+export const SESSION_ID_COOKIE = "csms_sid";
 
 /** Dev fallback only. Production sets SESSION_SECRET in Cloudflare secrets. */
 export const sessionSecret = (): string => import.meta.env.SESSION_SECRET ?? "dev-only-change-me";
@@ -43,5 +45,22 @@ export async function ensureCustomer(cookies: AstroCookies, email: string, name?
     ...(name ? { name } : existing?.name ? { name: existing.name } : {}),
   };
   await writeSession(cookies, claims);
+  try {
+    const token = cookies.get(SESSION_COOKIE)?.value;
+    const started = await api<{ id: string }>("/v1/account/sessions", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ method: "email" }),
+    });
+    cookies.set(SESSION_ID_COOKIE, started.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: import.meta.env.PROD,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  } catch {
+    // Session history is a convenience; sign-in still succeeds when the API is offline.
+  }
   return claims;
 }

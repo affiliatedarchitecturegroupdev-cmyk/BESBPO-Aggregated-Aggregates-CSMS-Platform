@@ -1619,3 +1619,83 @@ test("consent saves the marketing choice and keeps history", async () => {
   assert.equal(invalid.status, 400);
   assert.equal((await app.request("/v1/consent", {}, env)).status, 401);
 });
+
+test("account profile, addresses, sessions, export and delete work", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token);
+
+  const before = await app.request("/v1/account", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(before.status, 200);
+  const beforeBody = (await before.json()) as { profile: { email: string }; addresses: { id: string }[]; counts: { orders: number } };
+  assert.equal(beforeBody.profile.email, "customer@example.com");
+  assert.equal(beforeBody.addresses.length, 1);
+  assert.equal(beforeBody.counts.orders, 1);
+
+  const profile = await app.request(
+    "/v1/account",
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ fullName: "New Name", mobile: "+27821234567", language: "zu", marketing: true }),
+    },
+    env,
+  );
+  assert.equal(profile.status, 200);
+
+  const add = await app.request(
+    "/v1/account/addresses",
+    json({ label: "Site", line1: "9 Ridge Road", suburb: "Morningside", town: "Durban", province: "KZN", postalCode: "4001" }, token),
+    env,
+  );
+  assert.equal(add.status, 201);
+  const addressId = ((await add.json()) as { id: string }).id;
+  const update = await app.request(
+    `/v1/account/addresses/${addressId}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ label: "Yard", line1: "10 Ridge Road", town: "Durban", province: "KZN" }),
+    },
+    env,
+  );
+  assert.equal(update.status, 200);
+
+  const session = await app.request("/v1/account/sessions", json({ method: "email" }, token), env);
+  assert.equal(session.status, 201);
+  const sessions = await app.request("/v1/account/sessions", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(((await sessions.json()) as { sessions: unknown[] }).sessions.length, 1);
+
+  const exported = await app.request("/v1/account/export", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(exported.status, 200);
+  const exportBody = (await exported.json()) as {
+    reference: string;
+    profile: { full_name: string; language: string };
+    orders: { order_ref: string; lines: { description: string }[] }[];
+    consents: unknown[];
+  };
+  assert.match(exportBody.reference, /^POPIA-EXP-/);
+  assert.equal(exportBody.profile.full_name, "New Name");
+  assert.equal(exportBody.profile.language, "zu");
+  assert.equal(exportBody.orders[0]?.order_ref, order.orderRef);
+  assert.ok((exportBody.orders[0]?.lines.length ?? 0) > 0);
+
+  const removeAddress = await app.request(
+    `/v1/account/addresses/${addressId}`,
+    { method: "DELETE", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(removeAddress.status, 200);
+
+  const deleted = await app.request("/v1/account/delete", { method: "POST", headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(deleted.status, 200);
+  const deletedBody = (await deleted.json()) as { reference: string };
+  assert.match(deletedBody.reference, /^POPIA-DEL-/);
+  assert.equal((await app.request("/v1/account", { headers: { authorization: `Bearer ${token}` } }, env)).status, 401);
+  const row = await env.DB.prepare("SELECT email, deleted_at FROM users WHERE id='cust_1'").first<{
+    email: string;
+    deleted_at: string | null;
+  }>();
+  assert.match(row?.email ?? "", /^deleted\+cust_1@invalid\.local$/);
+  assert.ok(row?.deleted_at);
+});
