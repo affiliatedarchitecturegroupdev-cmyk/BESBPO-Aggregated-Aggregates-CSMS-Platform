@@ -139,6 +139,23 @@ export const unwindInputSchema = z.object({
 });
 export type UnwindInput = z.infer<typeof unwindInputSchema>;
 
+export const unwindStartSchema = z.object({
+  materialsPaidToSuppliersCents: centsSchema,
+  unspentFundsCents: centsSchema,
+  returnableSharePercent: z.number().int().min(0).max(100),
+  handlingFeePercent: z.number().int().min(0).max(100),
+  resaleRecoveryPercent: z.number().int().min(0).max(100),
+  supplierNotes: z.string().max(1000).optional(),
+});
+export type UnwindStart = z.infer<typeof unwindStartSchema>;
+
+export const unwindCompleteSchema = z.object({
+  lenderRefundRef: z.string().min(2).max(120),
+  actualSupplierRecoveryCents: centsSchema.optional(),
+  notes: z.string().max(1000).optional(),
+});
+export type UnwindComplete = z.infer<typeof unwindCompleteSchema>;
+
 export const offerAcceptSchema = z.object({
   offerId: z.string().min(1),
   termMonths: z.number().int().min(6).max(72),

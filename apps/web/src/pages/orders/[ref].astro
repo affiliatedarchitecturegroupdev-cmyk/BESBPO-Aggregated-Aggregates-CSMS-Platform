@@ -1,5 +1,4 @@
 ---
-import { estimateUnwind } from "@csms/domain";
 import { formatRand } from "@csms/fee-engine";
 import BottomNav from "../../components/BottomNav.astro";
 import ChatBubble from "../../components/ChatBubble.astro";
@@ -25,6 +24,16 @@ interface Detail {
   timeline: { at: string; actorRole: string; action: string; detail: { to?: string; from?: string } | null }[];
   notifications: { kind: string; title: string; body: string; created_at: string }[];
   issues: { id: string; kind: string; description: string; status: string; remedy: string | null; created_at: string }[];
+  unwind: {
+    status: string;
+    cancellation_penalty_cents: number;
+    send_to_lender_cents: number;
+    customer_owes_company_cents: number;
+    actual_send_to_lender_cents: number | null;
+    actual_customer_owes_company_cents: number | null;
+    created_at: string;
+    completed_at: string | null;
+  } | null;
 }
 
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
@@ -40,8 +49,23 @@ const canReportIssue = (state: string): boolean => ["in_delivery", "delivered", 
 
 let notice = "";
 let error = "";
-let estimate: ReturnType<typeof estimateUnwind> | null = null;
-let estimateInputs = { returnable: 100, handling: 0, resale: 0, penalty: 0 };
+interface UnwindEstimateView {
+  refundedCents: number;
+  resaleCents: number;
+  lostCents: number;
+  sendToLenderCents: number;
+  customerOwesCompanyCents: number;
+}
+let estimate: UnwindEstimateView | null = null;
+let estimateInputs = { returnable: 100, handling: 15, resale: 0 };
+let policyPenaltyCents: number | null = null;
+
+let detail: Detail | null = null;
+try {
+  detail = await api<Detail>(`/v1/orders/${ref}`, { token }, 6000);
+} catch (cause) {
+  error = cause instanceof ApiError ? (cause.status === 401 ? t(lang, "order.authError") : cause.message) : t(lang, "order.serviceError");
+}
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
@@ -57,30 +81,33 @@ if (Astro.request.method === "POST") {
   } else if (intent === "estimate") {
     estimateInputs = {
       returnable: Math.min(Math.max(Number(form.get("returnable") ?? 100), 0), 100),
-      handling: Math.min(Math.max(Number(form.get("handling") ?? 0), 0), 100),
+      handling: Math.min(Math.max(Number(form.get("handling") ?? 15), 0), 100),
       resale: Math.min(Math.max(Number(form.get("resale") ?? 0), 0), 100),
-      penalty: Math.max(Number(form.get("penalty") ?? 0), 0) * 100,
     };
+    try {
+      const result = await api<{
+        estimate: UnwindEstimateView;
+        policy: { penaltyCents: number };
+      }>(`/v1/orders/${ref}/cancel-estimate`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          materialsPaidToSuppliersCents: detail?.order.totalCents ?? 0,
+          unspentFundsCents: 0,
+          returnableSharePercent: estimateInputs.returnable,
+          handlingFeePercent: estimateInputs.handling,
+          resaleRecoveryPercent: estimateInputs.resale,
+        }),
+      });
+      estimate = result.estimate;
+      policyPenaltyCents = result.policy.penaltyCents;
+    } catch (cause) {
+      error = cause instanceof ApiError ? cause.message : t(lang, "order.cancelError");
+    }
   }
 }
 
-let detail: Detail | null = null;
-try {
-  detail = await api<Detail>(`/v1/orders/${ref}`, { token }, 6000);
-} catch (cause) {
-  error = cause instanceof ApiError ? (cause.status === 401 ? t(lang, "order.authError") : cause.message) : t(lang, "order.serviceError");
-}
-
-if (detail && estimateInputs.penalty > 0) {
-  estimate = estimateUnwind({
-    materialsPaidToSuppliersCents: detail.order.totalCents,
-    unspentFundsCents: 0,
-    returnableSharePercent: estimateInputs.returnable,
-    handlingFeePercent: estimateInputs.handling,
-    resaleRecoveryPercent: estimateInputs.resale,
-    cancellationPenaltyCents: estimateInputs.penalty,
-  });
-}
+const canCancel = (state: string): boolean => ["quoted", "credit_pending", "credit_approved"].includes(state);
 
 const stateLabel = (state: string): string => t(lang, `order.state.${state}` as MessageKey);
 const loanLabel = (state: string): string => t(lang, `order.loan.${state}` as MessageKey);
@@ -272,10 +299,32 @@ const stepState = (state: string, index: number): "done" | "current" | "upcoming
             <p class="small mt-1">
               {t(lang, "order.cancelIntro")}
             </p>
-            <form method="post" class="mt-3">
-              <input type="hidden" name="intent" value="cancel" />
-              <button type="submit" class="btn-ghost border-bad/50 text-bad">{t(lang, "order.cancel")}</button>
-            </form>
+            {canCancel(detail.order.state) ? (
+              <form method="post" class="mt-3">
+                <input type="hidden" name="intent" value="cancel" />
+                <button type="submit" class="btn-ghost border-bad/50 text-bad">{t(lang, "order.cancel")}</button>
+              </form>
+            ) : (
+              <p class="mt-3 rounded-lg border border-ochre/50 bg-ochre/10 px-3 py-2 text-sm">
+                {t(lang, "order.cancelUnavailable")} <a href="/support" class="underline">{t(lang, "order.contactSupport")}</a>
+              </p>
+            )}
+
+            {detail.unwind && (
+              <div class="mt-4 rounded-lg border border-line p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-display text-base">{t(lang, "order.unwindTitle")}</h3>
+                  <span class="chip">{detail.unwind.status === "completed" ? t(lang, "order.unwindCompleted") : t(lang, "order.unwindInProgress")}</span>
+                </div>
+                <p class="small mt-1">{t(lang, "order.unwindIntro")}</p>
+                <dl class="mt-2 divide-y divide-line">
+                  <div class="flex justify-between py-2"><dt class="small">{t(lang, "order.sentLender")}</dt><dd class="mono">{formatRand(detail.unwind.actual_send_to_lender_cents ?? detail.unwind.send_to_lender_cents)}</dd></div>
+                  <div class="flex justify-between py-2"><dt class="small">{t(lang, "order.customerOwes")}</dt><dd class="mono">{formatRand(detail.unwind.actual_customer_owes_company_cents ?? detail.unwind.customer_owes_company_cents)}</dd></div>
+                </dl>
+                {detail.unwind.status !== "completed" && <p class="small mt-2">{t(lang, "order.unwindPending")}</p>}
+              </div>
+            )}
+
             <details class="mt-4">
               <summary class="cursor-pointer text-sm font-semibold">{t(lang, "order.estimateTitle")}</summary>
               <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -289,9 +338,9 @@ const stepState = (state: string, index: number): "done" | "current" | "upcoming
                 <label class="label" for="resale">{t(lang, "order.resale")}
                   <input id="resale" name="resale" type="number" min="0" max="100" value={estimateInputs.resale} class="field mt-1" />
                 </label>
-                <label class="label" for="penalty">{t(lang, "order.penalty")}
-                  <input id="penalty" name="penalty" type="number" min="0" value={estimateInputs.penalty / 100} class="field mt-1" />
-                </label>
+                {policyPenaltyCents !== null && (
+                  <p class="small self-end">{t(lang, "order.penaltyPolicy")}: {formatRand(policyPenaltyCents)}</p>
+                )}
                 <button type="submit" class="btn-seam sm:col-span-2">{t(lang, "order.showEstimate")}</button>
               </form>
             </details>

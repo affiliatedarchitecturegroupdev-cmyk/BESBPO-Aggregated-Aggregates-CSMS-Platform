@@ -1,4 +1,15 @@
-import { canApprovePayment, canMoveOrder, getTemplate, type OrderState, planTemplate, type Role, templateDefinitions } from "@csms/domain";
+import {
+  canApprovePayment,
+  canMoveOrder,
+  estimateUnwind,
+  getTemplate,
+  type OrderState,
+  planTemplate,
+  type Role,
+  templateDefinitions,
+} from "@csms/domain";
+import { formatRand } from "@csms/fee-engine";
+import { canTransition, type LoanState } from "@csms/lender-port";
 import {
   errorEnvelope,
   fundsReceivedSchema,
@@ -6,6 +17,8 @@ import {
   settingsWriteSchema,
   supplierPaymentApproveSchema,
   supplierPaymentPrepareSchema,
+  unwindCompleteSchema,
+  unwindStartSchema,
 } from "@csms/shared";
 import { Hono } from "hono";
 import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../db.ts";
@@ -14,6 +27,7 @@ import { buildCashInvoicePdf } from "../invoice.ts";
 import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
 import { notify } from "../notifications.ts";
 import { parseBuilderInput, planWithStore, readStored, type StoredTemplate } from "../templates.ts";
+import { readUnwindPolicy } from "../unwind.ts";
 import { invoiceData, invoiceFor, type OrderRow } from "./orders.ts";
 
 export const admin = new Hono<AppBindings>()
@@ -57,7 +71,7 @@ export const admin = new Hono<AppBindings>()
       .first<Record<string, unknown>>();
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     const orderId = String(order.id);
-    const [lines, loan, auditRows, payments, issues] = await Promise.all([
+    const [lines, loan, auditRows, payments, issues, unwind] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id")
         .bind(String(order.quote_id))
         .all<Record<string, unknown>>(),
@@ -75,8 +89,18 @@ export const admin = new Hono<AppBindings>()
       c.env.DB.prepare("SELECT * FROM delivery_issues WHERE order_id=? ORDER BY created_at DESC")
         .bind(orderId)
         .all<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT * FROM order_unwinds WHERE order_id=?").bind(orderId).first<Record<string, unknown>>(),
     ]);
-    return c.json({ order, lines: lines.results, loan, timeline: auditRows.results, payments: payments.results, issues: issues.results });
+    return c.json({
+      order,
+      lines: lines.results,
+      loan,
+      timeline: auditRows.results,
+      payments: payments.results,
+      issues: issues.results,
+      unwind,
+      unwindPolicy: await readUnwindPolicy(c.env.DB),
+    });
   })
   .post("/orders/:id/issues/:issueId", requireAction("status"), async (c) => {
     const body = (await c.req.json().catch(() => null)) as { status?: unknown; remedy?: unknown } | null;
@@ -118,6 +142,187 @@ export const admin = new Hono<AppBindings>()
     });
     return c.json({ id: issue.id, status, remedy: remedy || null, updatedAt: at });
   })
+  .post("/orders/:id/unwind", requireAction("status"), async (c) => {
+    const parsed = parse(unwindStartSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const order = await c.env.DB.prepare("SELECT id, order_ref, state, total_cents, user_id FROM orders WHERE id=? OR order_ref=?")
+      .bind(c.req.param("id"), c.req.param("id"))
+      .first<{ id: string; order_ref: string; state: OrderState; total_cents: number; user_id: string }>();
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (!canMoveOrder(order.state, "unwinding")) {
+      return c.json(errorEnvelope("conflict", `order cannot unwind from ${order.state}`, c.get("requestId")), 409);
+    }
+    const existing = await c.env.DB.prepare("SELECT id FROM order_unwinds WHERE order_id=?").bind(order.id).first<{ id: string }>();
+    if (existing) return c.json(errorEnvelope("conflict", "an unwind is already recorded for this order", c.get("requestId")), 409);
+
+    const policy = await readUnwindPolicy(c.env.DB);
+    if (parsed.value.handlingFeePercent < policy.handlingMinPercent || parsed.value.handlingFeePercent > policy.handlingMaxPercent) {
+      return c.json(
+        errorEnvelope(
+          "invalid_request",
+          `handling fee must be between ${policy.handlingMinPercent}% and ${policy.handlingMaxPercent}%`,
+          c.get("requestId"),
+        ),
+        400,
+      );
+    }
+    if (parsed.value.resaleRecoveryPercent > policy.resaleMaxPercent) {
+      return c.json(errorEnvelope("invalid_request", `resale recovery cannot exceed ${policy.resaleMaxPercent}%`, c.get("requestId")), 400);
+    }
+
+    const estimate = estimateUnwind({
+      materialsPaidToSuppliersCents: parsed.value.materialsPaidToSuppliersCents,
+      unspentFundsCents: parsed.value.unspentFundsCents,
+      returnableSharePercent: parsed.value.returnableSharePercent,
+      handlingFeePercent: parsed.value.handlingFeePercent,
+      resaleRecoveryPercent: parsed.value.resaleRecoveryPercent,
+      cancellationPenaltyCents: policy.penaltyCents,
+    });
+    const id = newId("uw");
+    const at = nowIso();
+    const who = actor(c);
+    const statements = [
+      c.env.DB.prepare(
+        `INSERT INTO order_unwinds (
+          id, order_id, status, materials_paid_to_suppliers_cents, unspent_funds_cents,
+          returnable_share_percent, handling_fee_percent, resale_recovery_percent, cancellation_penalty_cents,
+          refunded_cents, resale_cents, recovered_cents, lost_cents, send_to_lender_cents,
+          customer_owes_company_cents, supplier_notes, created_by, created_at, updated_at
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).bind(
+        id,
+        order.id,
+        "in_progress",
+        parsed.value.materialsPaidToSuppliersCents,
+        parsed.value.unspentFundsCents,
+        parsed.value.returnableSharePercent,
+        parsed.value.handlingFeePercent,
+        parsed.value.resaleRecoveryPercent,
+        policy.penaltyCents,
+        estimate.refundedCents,
+        estimate.resaleCents,
+        estimate.recoveredCents,
+        estimate.lostCents,
+        estimate.sendToLenderCents,
+        estimate.customerOwesCompanyCents,
+        parsed.value.supplierNotes ?? null,
+        who.id ?? "unknown",
+        at,
+        at,
+      ),
+      c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind("unwinding", at, order.id),
+    ];
+    const loan = await c.env.DB.prepare("SELECT id, state FROM loans WHERE order_id=?").bind(order.id).first<{
+      id: string;
+      state: LoanState;
+    }>();
+    if (loan && canTransition(loan.state, "unwinding")) {
+      statements.push(c.env.DB.prepare("UPDATE loans SET state=?, updated_at=? WHERE id=?").bind("unwinding", at, loan.id));
+    }
+    await c.env.DB.batch(statements);
+    await notify(c.env, {
+      userId: order.user_id,
+      kind: "order",
+      title: `Cancellation started for ${order.order_ref}`,
+      body: `We are handling the suppliers and Nedbank. You do not need to call them. We will confirm what is returned to Nedbank and anything owing to AA.`,
+      href: `/orders/${order.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "order.unwind_started",
+      entity: "order",
+      entityId: order.id,
+      detail: { unwindId: id, sendToLenderCents: estimate.sendToLenderCents, customerOwesCompanyCents: estimate.customerOwesCompanyCents },
+    });
+    return c.json({ id, status: "in_progress", estimate, policy }, 201);
+  })
+  .post("/orders/:id/unwind/complete", requireAction("status"), async (c) => {
+    const parsed = parse(unwindCompleteSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const row = await c.env.DB.prepare(
+      `SELECT uw.*, o.order_ref, o.user_id FROM order_unwinds uw JOIN orders o ON o.id=uw.order_id
+       WHERE o.id=? OR o.order_ref=?`,
+    )
+      .bind(c.req.param("id"), c.req.param("id"))
+      .first<{
+        id: string;
+        order_id: string;
+        order_ref: string;
+        user_id: string;
+        status: string;
+        recovered_cents: number;
+        unspent_funds_cents: number;
+        cancellation_penalty_cents: number;
+      }>();
+    if (!row) return c.json(errorEnvelope("not_found", "unwind not found", c.get("requestId")), 404);
+    if (row.status === "completed") {
+      return c.json(errorEnvelope("conflict", "this unwind is already complete", c.get("requestId")), 409);
+    }
+    const actualRecovery = parsed.value.actualSupplierRecoveryCents ?? Number(row.recovered_cents);
+    const pool = Number(row.unspent_funds_cents) + actualRecovery - Number(row.cancellation_penalty_cents);
+    const actualSendToLender = Math.max(0, pool);
+    const actualCustomerOwes = Math.max(0, -pool);
+    const at = nowIso();
+    const who = actor(c);
+    const statements = [
+      c.env.DB.prepare(
+        `UPDATE order_unwinds SET status='completed', actual_supplier_recovery_cents=?, actual_send_to_lender_cents=?,
+         actual_customer_owes_company_cents=?, lender_refund_ref=?,
+         supplier_notes=CASE WHEN ? IS NULL THEN supplier_notes WHEN supplier_notes IS NULL THEN ? ELSE supplier_notes || char(10) || ? END,
+         completed_by=?, completed_at=?, updated_at=? WHERE id=?`,
+      ).bind(
+        actualRecovery,
+        actualSendToLender,
+        actualCustomerOwes,
+        parsed.value.lenderRefundRef,
+        parsed.value.notes ?? null,
+        parsed.value.notes ?? null,
+        parsed.value.notes ?? null,
+        who.id ?? "unknown",
+        at,
+        at,
+        row.id,
+      ),
+      c.env.DB.prepare("UPDATE orders SET state='closed', updated_at=? WHERE id=?").bind(at, row.order_id),
+    ];
+    const loan = await c.env.DB.prepare("SELECT id, state FROM loans WHERE order_id=?").bind(row.order_id).first<{
+      id: string;
+      state: LoanState;
+    }>();
+    if (loan && canTransition(loan.state, "closed")) {
+      statements.push(c.env.DB.prepare("UPDATE loans SET state='closed', updated_at=? WHERE id=?").bind(at, loan.id));
+    }
+    await c.env.DB.batch(statements);
+    await notify(c.env, {
+      userId: row.user_id,
+      kind: "order",
+      title: `Cancellation complete for ${row.order_ref}`,
+      body: `${formatRand(actualSendToLender)} was sent to Nedbank. ${actualCustomerOwes > 0 ? `${formatRand(actualCustomerOwes)} remains owing to AA.` : "Nothing is owing to AA."}`,
+      href: `/orders/${row.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "order.unwind_completed",
+      entity: "order",
+      entityId: row.order_id,
+      detail: {
+        unwindId: row.id,
+        actualSupplierRecoveryCents: actualRecovery,
+        actualSendToLenderCents: actualSendToLender,
+        actualCustomerOwesCompanyCents: actualCustomerOwes,
+        lenderRefundRef: parsed.value.lenderRefundRef,
+      },
+    });
+    return c.json({
+      id: row.id,
+      status: "completed",
+      actualSupplierRecoveryCents: actualRecovery,
+      actualSendToLenderCents: actualSendToLender,
+      actualCustomerOwesCompanyCents: actualCustomerOwes,
+    });
+  })
   .post("/orders/:id/funds-received", requireAction("status"), async (c) => {
     const parsed = parse(fundsReceivedSchema, await c.req.json().catch(() => null));
     if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
@@ -143,12 +348,20 @@ export const admin = new Hono<AppBindings>()
     }
     const at = nowIso();
     await upsertUser(c.env.DB, { id: who.id ?? "unknown", ...(claims.email ? { email: claims.email } : {}), role });
-    await c.env.DB.batch([
+    const statements = [
       c.env.DB.prepare(
         "INSERT INTO funds_receipts (id, order_id, amount_cents, recorded_by, bank_reference, received_at) VALUES (?,?,?,?,?,?)",
       ).bind(newId("fund"), order.id, parsed.value.amountCents, who.id, parsed.value.bankReference, at),
       c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind("funds_received", at, order.id),
-    ]);
+    ];
+    const fundedLoan = await c.env.DB.prepare("SELECT id, state FROM loans WHERE order_id=?").bind(order.id).first<{
+      id: string;
+      state: LoanState;
+    }>();
+    if (fundedLoan && canTransition(fundedLoan.state, "funds_received")) {
+      statements.push(c.env.DB.prepare("UPDATE loans SET state='funds_received', updated_at=? WHERE id=?").bind(at, fundedLoan.id));
+    }
+    await c.env.DB.batch(statements);
     await audit(c.env.DB, {
       actorId: who.id,
       actorRole: who.role,

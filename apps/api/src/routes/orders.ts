@@ -1,6 +1,6 @@
 import { can, canMoveOrder, estimateUnwind, type OrderState } from "@csms/domain";
 import { DEFAULT_CONFIG } from "@csms/fee-engine";
-import { errorEnvelope, orderCreateSchema, parse, transitionSchema, unwindInputSchema } from "@csms/shared";
+import { errorEnvelope, orderCreateSchema, parse, transitionSchema, unwindStartSchema } from "@csms/shared";
 import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { createEarningForDeliveredOrder } from "../creators.ts";
@@ -10,6 +10,7 @@ import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
 import { requireCustomer } from "../middleware/auth.ts";
 import { notify, queueWhatsApp } from "../notifications.ts";
+import { readUnwindPolicy } from "../unwind.ts";
 
 export interface OrderRow {
   id: string;
@@ -318,7 +319,7 @@ export const orders = new Hono<AppBindings>()
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to see this order", c.get("requestId")), 401);
     if (!owns(claims, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
-    const [lines, loan, timeline, notifications, issues] = await Promise.all([
+    const [lines, loan, timeline, notifications, issues, unwind] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id").bind(order.quote_id).all<Record<string, unknown>>(),
       c.env.DB.prepare(
         "SELECT state, lender_ref, loan_ref, amount_cents, term_months, insurance_accepted, updated_at FROM loans WHERE order_id=?",
@@ -340,6 +341,16 @@ export const orders = new Hono<AppBindings>()
       )
         .bind(order.id)
         .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT status, materials_paid_to_suppliers_cents, unspent_funds_cents, returnable_share_percent,
+                handling_fee_percent, resale_recovery_percent, cancellation_penalty_cents, refunded_cents,
+                resale_cents, recovered_cents, lost_cents, send_to_lender_cents, customer_owes_company_cents,
+                actual_supplier_recovery_cents, actual_send_to_lender_cents, actual_customer_owes_company_cents,
+                created_at, completed_at
+         FROM order_unwinds WHERE order_id=?`,
+      )
+        .bind(order.id)
+        .first<Record<string, unknown>>(),
     ]);
     return c.json({
       order: {
@@ -362,6 +373,7 @@ export const orders = new Hono<AppBindings>()
       })),
       notifications: notifications.results,
       issues: issues.results,
+      unwind,
     });
   })
   .post("/:ref/issues", requireCustomer, async (c) => {
@@ -554,14 +566,37 @@ export const orders = new Hono<AppBindings>()
     return c.json({ ok: true, state: to, updatedAt: at });
   })
   .post("/:ref/cancel-estimate", async (c) => {
-    const parsed = parse(unwindInputSchema, await c.req.json().catch(() => null));
+    const parsed = parse(unwindStartSchema, await c.req.json().catch(() => null));
     if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
     const order = await findOrder(c.env.DB, c.req.param("ref"));
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    const policy = await readUnwindPolicy(c.env.DB);
+    if (parsed.value.handlingFeePercent < policy.handlingMinPercent || parsed.value.handlingFeePercent > policy.handlingMaxPercent) {
+      return c.json(
+        errorEnvelope(
+          "invalid_request",
+          `handling fee must be between ${policy.handlingMinPercent}% and ${policy.handlingMaxPercent}%`,
+          c.get("requestId"),
+        ),
+        400,
+      );
+    }
+    if (parsed.value.resaleRecoveryPercent > policy.resaleMaxPercent) {
+      return c.json(errorEnvelope("invalid_request", `resale recovery cannot exceed ${policy.resaleMaxPercent}%`, c.get("requestId")), 400);
+    }
+    const estimate = estimateUnwind({
+      materialsPaidToSuppliersCents: parsed.value.materialsPaidToSuppliersCents,
+      unspentFundsCents: parsed.value.unspentFundsCents,
+      returnableSharePercent: parsed.value.returnableSharePercent,
+      handlingFeePercent: parsed.value.handlingFeePercent,
+      resaleRecoveryPercent: parsed.value.resaleRecoveryPercent,
+      cancellationPenaltyCents: policy.penaltyCents,
+    });
     return c.json({
       orderRef: order.order_ref,
-      estimate: estimateUnwind(parsed.value),
-      policy: "DRAFT: legal review",
+      estimate,
+      policy,
       note: "Estimate only. Supplier handling, resale recovery and the cancellation penalty are confirmed at unwind time.",
+      legal: "DRAFT: legal review",
     });
   });
