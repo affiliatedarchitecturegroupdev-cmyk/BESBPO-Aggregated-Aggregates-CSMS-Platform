@@ -349,6 +349,32 @@ components:
       properties:
         decision: { type: string, enum: [approve, reject] }
         note: { type: string, maxLength: 500 }
+    ReturnItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1 }
+    ReturnRequest:
+      type: object
+      required: [kind, reason, items]
+      properties:
+        kind: { type: string, enum: [return, exchange] }
+        reason: { type: string, enum: [damaged, wrong, faulty, not_needed, other] }
+        detail: { type: string, maxLength: 1000 }
+        refundMethod: { type: string, enum: [original_card, eft, credit_note] }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ReturnItemRequest" }
+    ReturnTransition:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [approved, rejected, received, cancelled, refunded, exchanged] }
+        note: { type: string, maxLength: 1000 }
+        refundMethod: { type: string, enum: [original_card, eft, credit_note] }
+        refundCents: { type: integer, minimum: 0 }
     MerchRail:
       type: object
       required: [id, kind, title, items]
@@ -1172,6 +1198,43 @@ paths:
         - { name: productId, in: path, required: true, schema: { type: string } }
       responses:
         "200": { description: removed }
+  /v1/orders/{ref}/returns:
+    post:
+      security: [{ customerJwt: [] }]
+      summary: Request a return or exchange after delivery
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReturnRequest" }
+      responses:
+        "201": { description: return reference and refund method }
+        "403": { description: item is not on this customer's order }
+        "409": { description: order not delivered or item already in an open return }
+  /v1/admin/returns:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Manager return and exchange queue
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: returns }
+  /v1/admin/returns/{id}/transition:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Approve, receive, reject, cancel, refund or exchange a return
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReturnTransition" }
+      responses:
+        "200": { description: updated }
+        "409": { description: transition not allowed from the current status }
   /v1/orders/{ref}/reviews:
     post:
       security: [{ customerJwt: [] }]

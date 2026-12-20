@@ -279,6 +279,29 @@ export const reviewModerateSchema = z.object({
 });
 export type ReviewModerate = z.infer<typeof reviewModerateSchema>;
 
+export const returnItemRequestSchema = z.object({
+  productId: z.string(),
+  quantity: z.number().int().min(1),
+});
+export type ReturnItemRequest = z.infer<typeof returnItemRequestSchema>;
+
+export const returnRequestSchema = z.object({
+  kind: z.enum(["return", "exchange"]),
+  reason: z.enum(["damaged", "wrong", "faulty", "not_needed", "other"]),
+  detail: z.string().max(1000).optional(),
+  refundMethod: z.enum(["original_card", "eft", "credit_note"]).optional(),
+  items: z.array(returnItemRequestSchema).min(1),
+});
+export type ReturnRequest = z.infer<typeof returnRequestSchema>;
+
+export const returnTransitionSchema = z.object({
+  status: z.enum(["approved", "rejected", "received", "cancelled", "refunded", "exchanged"]),
+  note: z.string().max(1000).optional(),
+  refundMethod: z.enum(["original_card", "eft", "credit_note"]).optional(),
+  refundCents: z.number().int().min(0).optional(),
+});
+export type ReturnTransition = z.infer<typeof returnTransitionSchema>;
+
 export const merchRailSchema = z.object({
   id: z.string(),
   kind: z.enum(["best_sellers", "new_arrivals", "budget", "recently_viewed"]),

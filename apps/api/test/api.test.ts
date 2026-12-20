@@ -2257,6 +2257,107 @@ test("only a verified buyer can review and a manager moderates before publicatio
   assert.equal(withReview.reviews[0]?.rating, 5);
 });
 
+test("a delivered customer requests a return and a manager moves it to refund", async () => {
+  const env = makeEnv();
+  const customer = await customerToken();
+  const manager = await staffToken("manager");
+  const agent = await staffToken("agent");
+  const { order } = await createOrder(env, customer);
+  const detail = (await (
+    await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { lines: { product_id: string | null; quantity: number; unit_price_cents: number }[]; returns: unknown[] };
+  const line = detail.lines.find((item) => item.product_id);
+  assert.ok(line?.product_id);
+  assert.deepEqual(detail.returns, []);
+
+  const early = await app.request(
+    `/v1/orders/${order.orderRef}/returns`,
+    json({ kind: "return", reason: "damaged", items: [{ productId: line.product_id, quantity: 1 }] }, customer),
+    env,
+  );
+  assert.equal(early.status, 409);
+
+  await env.DB.prepare("UPDATE orders SET state='delivered' WHERE id=?").bind(order.id).run();
+  const tooMany = await app.request(
+    `/v1/orders/${order.orderRef}/returns`,
+    json({ kind: "return", reason: "damaged", items: [{ productId: line.product_id, quantity: line.quantity + 1 }] }, customer),
+    env,
+  );
+  assert.equal(tooMany.status, 400);
+
+  const requested = await app.request(
+    `/v1/orders/${order.orderRef}/returns`,
+    json(
+      {
+        kind: "return",
+        reason: "damaged",
+        detail: "Two bags were torn in transit",
+        items: [{ productId: line.product_id, quantity: 1 }],
+      },
+      customer,
+    ),
+    env,
+  );
+  assert.equal(requested.status, 201);
+  const request = (await requested.json()) as { id: string; reference: string; status: string; refundMethod: string; refundCents: number };
+  assert.match(request.reference, /^RET-2026-/);
+  assert.equal(request.status, "requested");
+  assert.equal(request.refundMethod, "original_card");
+  assert.equal(request.refundCents, line.unit_price_cents);
+
+  const duplicate = await app.request(
+    `/v1/orders/${order.orderRef}/returns`,
+    json({ kind: "return", reason: "damaged", items: [{ productId: line.product_id, quantity: 1 }] }, customer),
+    env,
+  );
+  assert.equal(duplicate.status, 409);
+
+  const withReturn = (await (
+    await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { returns: { reference: string; status: string; items: { product_id: string }[] }[] };
+  assert.equal(withReturn.returns[0]?.reference, request.reference);
+  assert.equal(withReturn.returns[0]?.items[0]?.product_id, line.product_id);
+
+  assert.equal((await app.request("/v1/admin/returns", { headers: { authorization: `Bearer ${agent}` } }, env)).status, 403);
+  const queue = (await (
+    await app.request("/v1/admin/returns?status=requested", { headers: { authorization: `Bearer ${manager}` } }, env)
+  ).json()) as { items: { id: string; reference: string; item_count: number }[] };
+  assert.equal(queue.items[0]?.id, request.id);
+  assert.equal(queue.items[0]?.item_count, 1);
+
+  const approved = await app.request(
+    `/v1/admin/returns/${request.id}/transition`,
+    json({ status: "approved", note: "Collection booked" }, manager),
+    env,
+  );
+  assert.equal(approved.status, 200);
+  const tooSoon = await app.request(
+    `/v1/admin/returns/${request.id}/transition`,
+    json({ status: "refunded", refundMethod: "eft" }, manager),
+    env,
+  );
+  assert.equal(tooSoon.status, 409);
+  const received = await app.request(`/v1/admin/returns/${request.id}/transition`, json({ status: "received" }, manager), env);
+  assert.equal(received.status, 200);
+  const refunded = await app.request(
+    `/v1/admin/returns/${request.id}/transition`,
+    json({ status: "refunded", refundMethod: "eft", refundCents: line.unit_price_cents }, manager),
+    env,
+  );
+  assert.equal(refunded.status, 200);
+  const after = (await (
+    await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as {
+    returns: { status: string; refund_method: string; refund_cents: number; resolution_note: string | null }[];
+    notifications: { title: string }[];
+  };
+  assert.equal(after.returns[0]?.status, "refunded");
+  assert.equal(after.returns[0]?.refund_method, "eft");
+  assert.equal(after.returns[0]?.refund_cents, line.unit_price_cents);
+  assert.ok(after.notifications.some((entry) => entry.title.includes("refunded")));
+  assert.equal((await app.request(`/v1/admin/returns/${request.id}/transition`, json({ status: "cancelled" }, manager), env)).status, 409);
+});
+
 test("delivery partner follows the basket and customers can report a delivery issue", async () => {
   const env = makeEnv();
   const customer = await customerToken();

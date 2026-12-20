@@ -1,0 +1,127 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface ReturnRow {
+  id: string;
+  reference: string;
+  order_ref: string;
+  kind: string;
+  reason: string;
+  detail: string | null;
+  status: string;
+  refund_method: string | null;
+  refund_cents: number;
+  resolution_note: string | null;
+  item_count: number;
+  requested_at: string;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const status = Astro.url.searchParams.get("status") ?? "requested";
+const transitions: Record<string, string[]> = {
+  requested: ["approved", "rejected"],
+  approved: ["received", "cancelled"],
+  received: ["refunded", "exchanged"],
+};
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const refund = field(form, "refundCents", 20);
+  try {
+    await api(`/v1/admin/returns/${field(form, "returnId", 60)}/transition`, {
+      method: "POST",
+      token,
+      body: JSON.stringify({
+        status: field(form, "status", 12),
+        note: field(form, "note", 1000) || undefined,
+        refundMethod: field(form, "refundMethod", 20) || undefined,
+        refundCents: refund ? Number(refund) : undefined,
+      }),
+    });
+    notice = "Return updated.";
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let items: ReturnRow[] = [];
+try {
+  items = (await api<{ items: ReturnRow[] }>(`/v1/admin/returns?status=${encodeURIComponent(status)}`, { token })).items;
+} catch (cause) {
+  error = error || describe(cause);
+}
+const tabs = ["requested", "approved", "received", "refunded", "exchanged", "all"];
+const rands = (cents: number) => `R ${(cents / 100).toFixed(2)}`;
+---
+<Console title="Returns and exchanges" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Self-service returns</h2>
+    <p class="small mt-1">
+      Customers request a return or exchange after delivery. Approve the request, record the goods received, then refund to the original card, by EFT
+      or as a credit note. Every step notifies the customer.
+    </p>
+    <nav class="mt-3 flex flex-wrap gap-2" aria-label="Return status">
+      {tabs.map((tab) => (
+        <a href={`/returns?status=${tab}`} class:list={["chip", status === tab ? "border-basalt bg-basalt text-limestone" : ""]}>{tab}</a>
+      ))}
+    </nav>
+  </section>
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Requested</th><th>Reference</th><th>Order</th><th>Type</th><th>Reason</th><th>Items</th><th>Refund</th><th>Status</th><th>Handle</th></tr></thead>
+      <tbody>
+        {items.map((item) => (
+          <tr>
+            <td class="mono">{new Date(item.requested_at).toLocaleString('en-ZA')}</td>
+            <td class="mono">{item.reference}</td>
+            <td class="mono">{item.order_ref}</td>
+            <td>{item.kind}</td>
+            <td class="max-w-[220px]">
+              <p class="text-sm">{item.reason.replaceAll('_', ' ')}</p>
+              {item.detail && <p class="small">{item.detail}</p>}
+            </td>
+            <td class="mono">{item.item_count ?? 0}</td>
+            <td class="mono">
+              {item.kind === 'return' ? rands(item.refund_cents) : '—'}
+              {item.refund_method && <span class="small block">{item.refund_method.replaceAll('_', ' ')}</span>}
+            </td>
+            <td><span class="chip">{item.status}</span></td>
+            <td>
+              {(transitions[item.status] ?? []).length > 0 ? (
+                <form method="post" class="space-y-1">
+                  <input type="hidden" name="returnId" value={item.id} />
+                  <select name="status" class="field">
+                    {(transitions[item.status] ?? []).map((next) => <option value={next}>{next}</option>)}
+                  </select>
+                  <input name="note" class="field" maxlength="1000" placeholder="Note to customer" />
+                  {item.status === 'received' && (
+                    <div class="grid gap-1">
+                      <select name="refundMethod" class="field">
+                        <option value="original_card">Original card</option>
+                        <option value="eft">EFT</option>
+                        <option value="credit_note">Credit note</option>
+                      </select>
+                      <input name="refundCents" type="number" min="0" step="1" class="field" value={item.refund_cents} aria-label="Refund cents" />
+                    </div>
+                  )}
+                  <button type="submit" class="btn-primary px-2 text-xs">Update</button>
+                </form>
+              ) : (
+                <span class="small">—</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {items.length === 0 && <p class="p-4 text-sm">No {status === "all" ? "" : status} returns.</p>}
+  </div>
+</Console>

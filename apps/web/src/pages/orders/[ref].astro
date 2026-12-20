@@ -34,6 +34,19 @@ interface Detail {
     moderation_note: string | null;
     created_at: string;
   }[];
+  returns: {
+    id: string;
+    reference: string;
+    kind: string;
+    reason: string;
+    detail: string | null;
+    status: string;
+    refund_method: string | null;
+    refund_cents: number;
+    resolution_note: string | null;
+    requested_at: string;
+    items: { product_id: string | null; description: string; quantity: number; line_cents: number }[];
+  }[];
   unwind: {
     status: string;
     cancellation_penalty_cents: number;
@@ -88,6 +101,28 @@ if (Astro.request.method === "POST") {
       error =
         cause instanceof ApiError ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}` : t(lang, "order.cancelError");
     }
+  } else if (intent === "return") {
+    const productIds = form.getAll("productId").map(String);
+    const items = productIds
+      .map((productId) => ({ productId, quantity: Number(form.get(`quantity_${productId}`) ?? 1) }))
+      .filter((item) => Number.isInteger(item.quantity) && item.quantity > 0);
+    try {
+      await api(`/v1/orders/${ref}/returns`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          kind: String(form.get("kind") ?? "return"),
+          reason: String(form.get("reason") ?? ""),
+          detail: String(form.get("detail") ?? ""),
+          refundMethod: String(form.get("refundMethod") ?? "original_card"),
+          items,
+        }),
+      });
+      notice = t(lang, "order.returnThanks");
+      detail = await api<Detail>(`/v1/orders/${ref}`, { token }, 6000);
+    } catch (cause) {
+      error = cause instanceof ApiError ? cause.message : t(lang, "order.serviceError");
+    }
   } else if (intent === "review") {
     try {
       await api(`/v1/orders/${ref}/reviews`, {
@@ -136,6 +171,13 @@ if (Astro.request.method === "POST") {
 
 const canCancel = (state: string): boolean => ["quoted", "credit_pending", "credit_approved"].includes(state);
 const canReview = (state: string): boolean => ["delivered", "closed"].includes(state);
+const canReturn = (state: string): boolean => ["delivered", "closed"].includes(state);
+const activeReturnFor = (productId: string | null) =>
+  productId
+    ? detail?.returns.find(
+        (item) => ["requested", "approved", "received"].includes(item.status) && item.items.some((line) => line.product_id === productId),
+      )
+    : undefined;
 const reviewFor = (productId: string | null) => (productId ? detail?.reviews.find((review) => review.product_id === productId) : undefined);
 
 const stateLabel = (state: string): string => t(lang, `order.state.${state}` as MessageKey);
@@ -338,6 +380,75 @@ const stepState = (state: string, index: number): "done" | "current" | "upcoming
                 );
               })}
             </ul>
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "order.returnsTitle")}</h2>
+            <p class="small mt-1">{t(lang, "order.returnsIntro")}</p>
+            {detail.returns.length > 0 && (
+              <ul class="mt-3 space-y-2">
+                {detail.returns.map((item) => (
+                  <li class="rounded-lg border border-line p-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p class="mono text-sm">{item.reference}</p>
+                      <span class="chip">{t(lang, `order.returnStatus.${item.status}` as MessageKey)}</span>
+                    </div>
+                    <p class="small mt-1">
+                      {item.kind === 'exchange' ? t(lang, 'order.return.kind.exchange') : t(lang, 'order.return.kind.return')} · {t(lang, `order.return.reason.${item.reason}` as MessageKey)}
+                      {item.kind === 'return' && ` · ${formatRand(item.refund_cents)}`}
+                    </p>
+                    <p class="small">{item.items.map((line) => `${line.description} × ${line.quantity}`).join(', ')}</p>
+                    {item.resolution_note && <p class="small mt-1">{item.resolution_note}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {detail.returns.length === 0 && <p class="small mt-2">{t(lang, "order.returnsNone")}</p>}
+            {canReturn(detail.order.state) && detail.lines.some((line) => line.product_id && !activeReturnFor(line.product_id)) && (
+              <form method="post" class="mt-3 rounded-lg border border-line p-3">
+                <input type="hidden" name="intent" value="return" />
+                <div class="grid gap-2 sm:grid-cols-2">
+                  <label class="label">{t(lang, "order.returnKind")}
+                    <select name="kind" class="field mt-1">
+                      <option value="return">{t(lang, "order.return.kind.return")}</option>
+                      <option value="exchange">{t(lang, "order.return.kind.exchange")}</option>
+                    </select>
+                  </label>
+                  <label class="label">{t(lang, "order.returnReason")}
+                    <select name="reason" class="field mt-1">
+                      {['damaged', 'wrong', 'faulty', 'not_needed', 'other'].map((reason) => (
+                        <option value={reason}>{t(lang, `order.return.reason.${reason}` as MessageKey)}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <fieldset class="mt-2">
+                  <legend class="small">{t(lang, "order.returnItems")}</legend>
+                  {detail.lines.filter((line) => line.product_id && !activeReturnFor(line.product_id)).map((line) => (
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                      <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="productId" value={line.product_id} />
+                        {line.description}
+                      </label>
+                      <label class="label flex items-center gap-1">{t(lang, "order.returnQuantity")}
+                        <input name={`quantity_${line.product_id}`} type="number" min="1" max={line.quantity} value="1" class="field w-20" />
+                      </label>
+                    </div>
+                  ))}
+                </fieldset>
+                <label class="label mt-2 block">{t(lang, "order.returnDetail")}
+                  <textarea name="detail" class="field mt-1" rows="2" maxlength="1000"></textarea>
+                </label>
+                <label class="label mt-2 block">{t(lang, "order.returnRefundMethod")}
+                  <select name="refundMethod" class="field mt-1">
+                    <option value="original_card">{t(lang, "order.return.refund.original_card")}</option>
+                    <option value="eft">{t(lang, "order.return.refund.eft")}</option>
+                    <option value="credit_note">{t(lang, "order.return.refund.credit_note")}</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn-ghost mt-2 text-sm">{t(lang, "order.returnSubmit")}</button>
+              </form>
+            )}
           </section>
 
           <section class="card mt-4 p-4">

@@ -74,7 +74,7 @@ OPS-001,done,2026-12-19,2026-12-19,14,278,23295,"Four launch runbooks with roles
 GRW-001,done,2026-12-20,2026-12-20,,6,609,"Verified buyers review products on delivered or closed orders; pending reviews are moderated by a manager; approved reviews show an average rating and review list without customer names"
 GRW-002,todo,,,,,,Compare products pending
 GRW-003,todo,,,,,,Loyalty and vouchers pending
-GRW-004,todo,,,,,,Returns self-service pending
+GRW-004,done,2026-12-20,2026-12-20,,6,798,"Delivered customers request a return or exchange with a reference, reason and refund method; managers approve, receive and refund or exchange with a state machine; every step notifies the customer and the console tracks the queue"
 GRW-005,todo,,,,,,Sponsored cards moderation pending
 GRW-006,in_progress,,,,,,Order lookup page; guest access needs API support
 GRW-007,todo,,,,,,Case studies pending consent
