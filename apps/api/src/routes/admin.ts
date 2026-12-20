@@ -1,4 +1,5 @@
 import {
+  addBusinessHours,
   canApprovePayment,
   canMoveOrder,
   estimateUnwind,
@@ -22,10 +23,11 @@ import {
 } from "@csms/shared";
 import { Hono } from "hono";
 import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../db.ts";
+import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf } from "../invoice.ts";
 import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
-import { notify } from "../notifications.ts";
+import { notify, queueWhatsApp } from "../notifications.ts";
 import { parseBuilderInput, planWithStore, readStored, type StoredTemplate } from "../templates.ts";
 import { readUnwindPolicy } from "../unwind.ts";
 import { invoiceData, invoiceFor, type OrderRow } from "./orders.ts";
@@ -71,7 +73,7 @@ export const admin = new Hono<AppBindings>()
       .first<Record<string, unknown>>();
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     const orderId = String(order.id);
-    const [lines, loan, auditRows, payments, issues, unwind] = await Promise.all([
+    const [lines, loan, auditRows, payments, supplierOrders, issues, unwind] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id")
         .bind(String(order.quote_id))
         .all<Record<string, unknown>>(),
@@ -86,6 +88,14 @@ export const admin = new Hono<AppBindings>()
       )
         .bind(orderId)
         .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT so.id, so.supplier_id, so.state, so.amount_cents, so.channel, so.sent_at, so.confirm_due_at,
+                so.confirmed_at, so.decline_reason, s.legal_name
+         FROM supplier_orders so JOIN suppliers s ON s.id=so.supplier_id
+         WHERE so.order_id=? ORDER BY so.confirm_due_at ASC`,
+      )
+        .bind(orderId)
+        .all<Record<string, unknown>>(),
       c.env.DB.prepare("SELECT * FROM delivery_issues WHERE order_id=? ORDER BY created_at DESC")
         .bind(orderId)
         .all<Record<string, unknown>>(),
@@ -97,6 +107,7 @@ export const admin = new Hono<AppBindings>()
       loan,
       timeline: auditRows.results,
       payments: payments.results,
+      supplierOrders: supplierOrders.results,
       issues: issues.results,
       unwind,
       unwindPolicy: await readUnwindPolicy(c.env.DB),
@@ -377,6 +388,7 @@ export const admin = new Hono<AppBindings>()
     if (!body?.supplierId || !Number.isInteger(body.amountCents) || (body.amountCents ?? 0) <= 0) {
       return c.json(errorEnvelope("invalid_request", "supplierId and a positive amountCents are required", c.get("requestId")), 400);
     }
+    const amountCents = body.amountCents as number;
     const order = await c.env.DB.prepare("SELECT id, order_ref, state FROM orders WHERE id=? OR order_ref=?")
       .bind(c.req.param("id"), c.req.param("id"))
       .first<{ id: string; order_ref: string; state: OrderState }>();
@@ -387,15 +399,42 @@ export const admin = new Hono<AppBindings>()
         409,
       );
     }
-    const supplier = await c.env.DB.prepare("SELECT id, status FROM suppliers WHERE id=?")
+    const supplier = await c.env.DB.prepare("SELECT id, status, legal_name, order_channel, order_contact FROM suppliers WHERE id=?")
       .bind(body.supplierId)
-      .first<{ id: string; status: string }>();
+      .first<{ id: string; status: string; legal_name: string; order_channel: string | null; order_contact: string | null }>();
     if (!supplier) return c.json(errorEnvelope("not_found", "supplier not found", c.get("requestId")), 404);
     if (supplier.status !== "active") return c.json(errorEnvelope("conflict", "supplier is not active", c.get("requestId")), 409);
     const id = newId("so");
     const who = actor(c);
-    await c.env.DB.prepare("INSERT INTO supplier_orders (id, order_id, supplier_id, state, amount_cents) VALUES (?,?,?,?,?)")
-      .bind(id, order.id, supplier.id, "placed", body.amountCents)
+    const at = nowIso();
+    const channel = supplier.order_channel === "email" || supplier.order_channel === "whatsapp" ? supplier.order_channel : "portal";
+    const dueAt = new Date(addBusinessHours(Date.now(), 4)).toISOString();
+    const dueLabel = new Intl.DateTimeFormat("en-ZA", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Africa/Johannesburg",
+    }).format(new Date(dueAt));
+    let sentAt: string | null = null;
+    if (channel === "email" && supplier.order_contact) {
+      await queueEmail(c.env, {
+        to: supplier.order_contact,
+        template: "supplier_order_request",
+        data: { name: supplier.legal_name, supplier: supplier.legal_name, orderRef: order.order_ref, amountCents, dueAt: dueLabel },
+      });
+      sentAt = at;
+    } else if (channel === "whatsapp" && supplier.order_contact) {
+      await queueWhatsApp(c.env, {
+        to: supplier.order_contact,
+        template: "supplier_order_request",
+        locale: "en",
+        parameters: [supplier.legal_name, order.order_ref, formatRand(amountCents), dueLabel],
+      });
+      sentAt = at;
+    }
+    await c.env.DB.prepare(
+      "INSERT INTO supplier_orders (id, order_id, supplier_id, state, amount_cents, channel, contact, sent_at, confirm_due_at) VALUES (?,?,?,?,?,?,?,?,?)",
+    )
+      .bind(id, order.id, supplier.id, "placed", amountCents, channel, supplier.order_contact, sentAt, dueAt)
       .run();
     if (order.state === "funds_received" && canMoveOrder(order.state, "suppliers_ordered")) {
       await c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind("suppliers_ordered", nowIso(), order.id).run();
@@ -414,9 +453,75 @@ export const admin = new Hono<AppBindings>()
       action: "supplier_order.placed",
       entity: "supplier_order",
       entityId: id,
-      detail: { orderRef: order.order_ref, supplierId: supplier.id, amountCents: body.amountCents },
+      detail: { orderRef: order.order_ref, supplierId: supplier.id, amountCents, channel, confirmDueAt: dueAt },
     });
-    return c.json({ id, state: "placed", amountCents: body.amountCents }, 201);
+    return c.json({ id, state: "placed", amountCents, channel, sentAt, confirmDueAt: dueAt }, 201);
+  })
+  .post("/supplier-orders/:id/confirm", requireAction("status"), async (c) => {
+    const row = await c.env.DB.prepare(
+      `SELECT so.id, so.state, so.order_id, o.order_ref, o.user_id, s.legal_name
+       FROM supplier_orders so JOIN orders o ON o.id=so.order_id JOIN suppliers s ON s.id=so.supplier_id
+       WHERE so.id=?`,
+    )
+      .bind(c.req.param("id"))
+      .first<{ id: string; state: string; order_id: string; order_ref: string; user_id: string; legal_name: string }>();
+    if (!row) return c.json(errorEnvelope("not_found", "supplier order not found", c.get("requestId")), 404);
+    if (row.state !== "placed")
+      return c.json(errorEnvelope("conflict", "only a placed supplier order can be confirmed", c.get("requestId")), 409);
+    const at = nowIso();
+    const who = actor(c);
+    await c.env.DB.prepare("UPDATE supplier_orders SET state='confirmed', confirmed_at=? WHERE id=?").bind(at, row.id).run();
+    await notify(c.env, {
+      userId: row.user_id,
+      kind: "order",
+      title: `Supplier confirmed order ${row.order_ref}`,
+      body: `${row.legal_name} confirmed stock. We will update you when the delivery is on its way.`,
+      href: `/orders/${row.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "supplier_order.confirmed",
+      entity: "supplier_order",
+      entityId: row.id,
+      detail: { orderRef: row.order_ref, supplier: row.legal_name },
+    });
+    return c.json({ id: row.id, state: "confirmed", confirmedAt: at });
+  })
+  .post("/supplier-orders/:id/decline", requireAction("status"), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { reason?: unknown } | null;
+    const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+    if (reason.length < 5)
+      return c.json(errorEnvelope("invalid_request", "a reason of at least 5 characters is required", c.get("requestId")), 400);
+    const row = await c.env.DB.prepare(
+      `SELECT so.id, so.state, so.order_id, o.order_ref, o.user_id, s.legal_name
+       FROM supplier_orders so JOIN orders o ON o.id=so.order_id JOIN suppliers s ON s.id=so.supplier_id
+       WHERE so.id=?`,
+    )
+      .bind(c.req.param("id"))
+      .first<{ id: string; state: string; order_id: string; order_ref: string; user_id: string; legal_name: string }>();
+    if (!row) return c.json(errorEnvelope("not_found", "supplier order not found", c.get("requestId")), 404);
+    if (row.state !== "placed")
+      return c.json(errorEnvelope("conflict", "only a placed supplier order can be declined", c.get("requestId")), 409);
+    const at = nowIso();
+    const who = actor(c);
+    await c.env.DB.prepare("UPDATE supplier_orders SET state='failed', decline_reason=? WHERE id=?").bind(reason, row.id).run();
+    await notify(c.env, {
+      userId: row.user_id,
+      kind: "order",
+      title: `Supplier could not confirm order ${row.order_ref}`,
+      body: "We are finding an alternative supplier. You do not need to call the supplier.",
+      href: `/orders/${row.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "supplier_order.declined",
+      entity: "supplier_order",
+      entityId: row.id,
+      detail: { orderRef: row.order_ref, supplier: row.legal_name, reason },
+    });
+    return c.json({ id: row.id, state: "failed", declinedAt: at });
   })
   .get("/supplier-payments", requireAction("view"), async (c) => {
     const rows = await c.env.DB.prepare(

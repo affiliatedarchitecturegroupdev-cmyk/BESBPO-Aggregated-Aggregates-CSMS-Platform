@@ -169,6 +169,29 @@ export const fundsReceivedSchema = z.object({
 });
 export type FundsReceived = z.infer<typeof fundsReceivedSchema>;
 
+export const supplierOrderPlaceSchema = z.object({
+  supplierId: z.string().min(1),
+  amountCents: z.number().int().min(1),
+});
+export type SupplierOrderPlace = z.infer<typeof supplierOrderPlaceSchema>;
+
+export const supplierOrderDeclineSchema = z.object({
+  reason: z.string().min(5).max(500),
+});
+export type SupplierOrderDecline = z.infer<typeof supplierOrderDeclineSchema>;
+
+export const supplierOrderSchema = z.object({
+  id: z.string(),
+  state: z.enum(["placed", "confirmed", "dispatched", "delivered", "failed", "remedied", "cancelled"]),
+  amountCents: z.number().int().min(0),
+  channel: z.enum(["email", "portal", "whatsapp"]),
+  sentAt: z.string().nullable().optional(),
+  confirmDueAt: z.string(),
+  confirmedAt: z.string().nullable().optional(),
+  declineReason: z.string().nullable().optional(),
+});
+export type SupplierOrder = z.infer<typeof supplierOrderSchema>;
+
 export const supplierPaymentPrepareSchema = z.object({
   supplierOrderId: z.string().min(1),
   amountCents: z.number().int().min(1),

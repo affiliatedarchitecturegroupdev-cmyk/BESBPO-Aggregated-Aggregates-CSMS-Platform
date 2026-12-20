@@ -46,6 +46,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 27 | 2026-12-20 | Supplier onboarding, agreement e-sign and bank verification | SUP-001 | 323 | 31,289 | +4 | +1,269 | 51 API + 76 E2E + full unit suite pass | Public application at `/suppliers/apply` returns a private onboarding link. The supplier signs `supplier-agreement-v1` with a typed name, timestamp, IP and user agent, then submits bank details. Only the last four account digits are stored. A manager verifies the bank, approves the application and creates the supplier in `onboarding`; activation is refused until the agreement and bank are both verified. Console queue, token-hash storage, log redaction, migration 0019 and Playwright coverage included. |
 
+| 28 | 2026-12-20 | Supplier order dispatch and four-business-hour SLA | SUP-002 | 324 | 31,697 | +1 | +408 | 52 API + 12 domain + full unit suite pass | Supplier orders now dispatch on the supplier channel: email, WhatsApp or portal. The API records sent time, contact, channel and a confirmation deadline four business hours out, skipping weekends. Managers confirm or decline in the console; the customer gets an in-app notification either way. Overdue orders show a red badge and the console order view lists the clock, sent time and decline reason. |
+
 ## How to add a row
 
 1. Finish and verify the task.

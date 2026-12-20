@@ -1,4 +1,4 @@
-/** Transactional email copy and layout. All 16 templates render in English, isiZulu and Afrikaans. */
+/** Transactional email copy and layout. All 17 templates render in English, isiZulu and Afrikaans. */
 export type EmailLocale = "en" | "zu" | "af";
 
 export type EmailTemplateKey =
@@ -17,7 +17,8 @@ export type EmailTemplateKey =
   | "creator_approved"
   | "creator_earning_confirmed"
   | "creator_payout_paid"
-  | "supplier_content_review";
+  | "supplier_content_review"
+  | "supplier_order_request";
 
 export const EMAIL_TEMPLATE_KEYS: readonly EmailTemplateKey[] = [
   "verify_email",
@@ -36,6 +37,7 @@ export const EMAIL_TEMPLATE_KEYS: readonly EmailTemplateKey[] = [
   "creator_earning_confirmed",
   "creator_payout_paid",
   "supplier_content_review",
+  "supplier_order_request",
 ];
 
 type Trio = Record<EmailLocale, string>;
@@ -257,6 +259,27 @@ const COPY: Record<EmailTemplateKey, Copy> = {
       ),
     ],
     cta: t("View statement", "Buka isitatimende", "Bekyk staat"),
+  },
+  supplier_order_request: {
+    subject: t(
+      "Supplier order {{orderRef}} needs confirmation",
+      "I-oda yomhlinzeki {{orderRef}} idinga ukuqinisekiswa",
+      "Verskafferbestelling {{orderRef}} moet bevestig word",
+    ),
+    heading: t("Confirm this order", "Qinisekisa le oda", "Bevestig hierdie bestelling"),
+    paragraphs: (input) => [
+      t(
+        `Hi ${data(input, "name", data(input, "supplier", "there"))}, Aggregated Aggregates placed order ${data(input, "orderRef")} for ${money(input, "amountCents")}. Please confirm stock and delivery within four business hours, by ${data(input, "dueAt")}.`,
+        `Sawubona ${data(input, "name", data(input, "supplier", "muntu"))}, i-Aggregated Aggregates ifake i-oda ${data(input, "orderRef")} ngo-${money(input, "amountCents")}. Sicela uqinisekise isitokwe nokulethwa phakathi namahora amane okusebenza, ngo-${data(input, "dueAt")}.`,
+        `Hallo ${data(input, "name", data(input, "supplier", "daar"))}, Aggregated Aggregates het bestelling ${data(input, "orderRef")} vir ${money(input, "amountCents")} geplaas. Bevestig asseblief voorraad en aflewering binne vier werksure, teen ${data(input, "dueAt")}.`,
+      ),
+      t(
+        "If you cannot supply, reply with the reason so we can find an alternative and keep the customer informed.",
+        "Uma ungakwazi ukuhlinzeka, phendula ngesizathu ukuze sithole enye indlela futhi sigcine ikhasimende laziswa.",
+        "As jy nie kan lewer nie, antwoord met die rede sodat ons 'n alternatief kan vind en die kliënt ingelig kan hou.",
+      ),
+    ],
+    cta: t("Open supplier portal", "Vula iphothali yomhlinzeki", "Open verskaffer-portaal"),
   },
   supplier_content_review: {
     subject: t(

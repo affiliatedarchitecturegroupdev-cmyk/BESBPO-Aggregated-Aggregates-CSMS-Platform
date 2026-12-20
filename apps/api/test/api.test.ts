@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { addBusinessHours } from "@csms/domain";
 import { applyUplift, computeFees, DEFAULT_CONFIG } from "@csms/fee-engine";
 import { signSession } from "@csms/shared/auth";
 import type { Env } from "../src/env.ts";
@@ -439,6 +440,58 @@ test("supplier payments need a different approver", async () => {
 
   const approved = await app.request(`/v1/admin/supplier-payments/${payment.id}/approve`, json({ paymentId: payment.id }, manager), env);
   assert.equal(approved.status, 200);
+});
+
+test("a supplier order gets four business hours to confirm and the console sees the clock", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const manager = await staffToken("manager");
+  const { order } = await createOrder(env, token, [{ productId: "tile", quantity: 200, labourInLoan: true }]);
+
+  await fundOrder(env, token, order.orderRef);
+  const funded = await app.request(
+    `/v1/admin/orders/${order.id}/funds-received`,
+    json({ amountCents: order.totalCents, bankReference: "BANK-SLA" }, manager),
+    env,
+  );
+  assert.equal(funded.status, 200);
+
+  const before = Date.now();
+  const placed = await app.request(
+    `/v1/admin/orders/${order.id}/supplier-orders`,
+    json({ supplierId: "sup_bm_1", amountCents: order.totalCents }, manager),
+    env,
+  );
+  assert.equal(placed.status, 201);
+  const supplierOrder = (await placed.json()) as { id: string; channel: string; sentAt: string | null; confirmDueAt: string };
+  assert.equal(supplierOrder.channel, "email");
+  assert.ok(supplierOrder.sentAt);
+  const due = new Date(supplierOrder.confirmDueAt).getTime();
+  assert.ok(Math.abs(due - addBusinessHours(before, 4)) < 5_000, "due clock is four business hours");
+
+  const outbox = await env.DB.prepare("SELECT template, to_email FROM email_outbox WHERE template='supplier_order_request'").all<{
+    template: string;
+    to_email: string;
+  }>();
+  assert.equal(outbox.results.length, 1);
+  assert.equal(outbox.results[0]?.to_email, "orders@example.invalid");
+
+  const detail = await app.request(`/v1/admin/orders/${order.id}`, { headers: { authorization: `Bearer ${manager}` } }, env);
+  const detailBody = (await detail.json()) as { supplierOrders: { id: string; confirm_due_at: string; state: string }[] };
+  assert.equal(detailBody.supplierOrders[0]?.id, supplierOrder.id);
+  assert.equal(detailBody.supplierOrders[0]?.state, "placed");
+  assert.equal(detailBody.supplierOrders[0]?.confirm_due_at, supplierOrder.confirmDueAt);
+
+  const confirmed = await app.request(`/v1/admin/supplier-orders/${supplierOrder.id}/confirm`, json({}, manager), env);
+  assert.equal(confirmed.status, 200);
+  const duplicate = await app.request(`/v1/admin/supplier-orders/${supplierOrder.id}/confirm`, json({}, manager), env);
+  assert.equal(duplicate.status, 409);
+  const declined = await app.request(
+    `/v1/admin/supplier-orders/${supplierOrder.id}/decline`,
+    json({ reason: "Out of stock" }, manager),
+    env,
+  );
+  assert.equal(declined.status, 409);
 });
 
 test("a manager unwinds a funded order and the customer sees the lender repayment", async () => {

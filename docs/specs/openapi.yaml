@@ -239,6 +239,29 @@ components:
       properties:
         amountCents: { type: integer, minimum: 1 }
         bankReference: { type: string, minLength: 1, maxLength: 80 }
+    SupplierOrderPlace:
+      type: object
+      required: [supplierId, amountCents]
+      properties:
+        supplierId: { type: string, minLength: 1 }
+        amountCents: { type: integer, minimum: 1 }
+    SupplierOrderDecline:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    SupplierOrder:
+      type: object
+      required: [id, state, amountCents, channel, confirmDueAt]
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [placed, confirmed, dispatched, delivered, failed, remedied, cancelled] }
+        amountCents: { type: integer, minimum: 0 }
+        channel: { type: string, enum: [email, portal, whatsapp] }
+        sentAt: { type: [string, "null"] }
+        confirmDueAt: { type: string }
+        confirmedAt: { type: [string, "null"] }
+        declineReason: { type: [string, "null"] }
     SupplierPaymentPrepare:
       type: object
       required: [supplierOrderId, amountCents, dueBy]
@@ -1530,6 +1553,47 @@ paths:
       responses:
         "200": { description: recorded }
         "403": { description: forbidden }
+  /v1/admin/orders/{id}/supplier-orders:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Place a supplier order and start the four-business-hour confirmation clock
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupplierOrderPlace" }
+      responses:
+        "201":
+          description: placed and dispatched on the supplier channel
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupplierOrder" }
+        "409": { description: supplier is not active or funds are not received }
+  /v1/admin/supplier-orders/{id}/confirm:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Supplier confirmed stock and delivery within the clock
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: confirmed; the customer is notified }
+        "409": { description: only a placed supplier order can be confirmed }
+  /v1/admin/supplier-orders/{id}/decline:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Supplier could not confirm; staff must find an alternative
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupplierOrderDecline" }
+      responses:
+        "200": { description: declined; the customer is notified }
+        "409": { description: only a placed supplier order can be declined }
   /v1/admin/supplier-payments:
     post:
       security: [{ staffJwt: [] }]

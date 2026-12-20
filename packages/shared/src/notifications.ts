@@ -12,9 +12,14 @@ export interface NotificationDto {
   createdAt: string;
 }
 
-export type WhatsAppTemplate = "order_update" | "payment_reminder" | "creator_payout";
+export type WhatsAppTemplate = "order_update" | "payment_reminder" | "creator_payout" | "supplier_order_request";
 
-export const WHATSAPP_TEMPLATES: readonly WhatsAppTemplate[] = ["order_update", "payment_reminder", "creator_payout"];
+export const WHATSAPP_TEMPLATES: readonly WhatsAppTemplate[] = [
+  "order_update",
+  "payment_reminder",
+  "creator_payout",
+  "supplier_order_request",
+];
 
 const BODY: Record<WhatsAppTemplate, Record<EmailLocale, string>> = {
   order_update: {
@@ -31,6 +36,11 @@ const BODY: Record<WhatsAppTemplate, Record<EmailLocale, string>> = {
     en: "Hi {{1}}, we sent {{2}} for {{3}}. Reference {{4}}.",
     zu: "Sawubona {{1}}, sithumele {{2}} ngo-{{3}}. Inombolo yesithenjwa {{4}}.",
     af: "Hallo {{1}}, ons het {{2}} vir {{3}} gestuur. Verwysing {{4}}.",
+  },
+  supplier_order_request: {
+    en: "Hi {{1}}, order {{2}} for {{3}} needs confirmation by {{4}}.",
+    zu: "Sawubona {{1}}, i-oda {{2}} ye-{{3}} idinga ukuqinisekiswa ngo-{{4}}.",
+    af: "Hallo {{1}}, bestelling {{2}} vir {{3}} moet teen {{4}} bevestig word.",
   },
 };
 

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { can, canApprovePayment, canMoveOrder, canRecordFunds, estimateUnwind, isQuoteLocked, ORDER_TRANSITIONS } from "../src/index.ts";
+import {
+  addBusinessHours,
+  can,
+  canApprovePayment,
+  canMoveOrder,
+  canRecordFunds,
+  estimateUnwind,
+  isQuoteLocked,
+  ORDER_TRANSITIONS,
+} from "../src/index.ts";
 
 test("happy path", () => {
   const p = [
@@ -64,4 +73,14 @@ test("unwind: shortfall means the customer owes the company", () => {
   });
   assert.equal(r.sendToLenderCents, 0);
   assert.equal(r.customerOwesCompanyCents, 150_000);
+});
+test("four business hours skip the weekend", () => {
+  const friday = Date.UTC(2026, 11, 18, 14, 0); // Friday 16:00 SAST
+  assert.equal(addBusinessHours(friday, 4), Date.UTC(2026, 11, 21, 9, 0)); // Monday 11:00 SAST
+});
+test("business hours start at 08:00 and stop at 17:00", () => {
+  const early = Date.UTC(2026, 11, 21, 4, 0); // Monday 06:00 SAST
+  assert.equal(addBusinessHours(early, 1), Date.UTC(2026, 11, 21, 7, 0)); // Monday 09:00 SAST
+  const late = Date.UTC(2026, 11, 21, 16, 0); // Monday 18:00 SAST
+  assert.equal(addBusinessHours(late, 2), Date.UTC(2026, 11, 22, 8, 0)); // Tuesday 10:00 SAST
 });

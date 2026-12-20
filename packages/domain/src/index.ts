@@ -136,3 +136,43 @@ export function estimateUnwind(i: UnwindInput): UnwindEstimate {
     customerOwesCompanyCents: Math.max(0, -pool),
   };
 }
+
+export interface BusinessHoursOptions {
+  openHour?: number;
+  closeHour?: number;
+  utcOffsetMinutes?: number;
+}
+
+/**
+ * Adds working hours in the South African business day (08:00-17:00, Monday-Friday).
+ * Weekends are skipped. Public holidays are not modelled; a holiday calendar needs owner input.
+ */
+export function addBusinessHours(startMs: number, hours: number, options: BusinessHoursOptions = {}): number {
+  if (hours <= 0) return startMs;
+  const openHour = options.openHour ?? 8;
+  const closeHour = options.closeHour ?? 17;
+  const offset = (options.utcOffsetMinutes ?? 120) * 60_000;
+  const dayMs = 86_400_000;
+  let local = startMs + offset;
+  let remaining = hours * 3_600_000;
+  for (let guard = 0; guard < 366; guard++) {
+    const day = new Date(local).getUTCDay();
+    if (day === 0 || day === 6) {
+      local = Math.floor(local / dayMs) * dayMs + dayMs;
+      continue;
+    }
+    const midnight = Math.floor(local / dayMs) * dayMs;
+    const open = midnight + openHour * 3_600_000;
+    const close = midnight + closeHour * 3_600_000;
+    if (local < open) local = open;
+    if (local >= close) {
+      local = midnight + dayMs;
+      continue;
+    }
+    const available = close - local;
+    if (remaining <= available) return local + remaining - offset;
+    remaining -= available;
+    local = midnight + dayMs;
+  }
+  return startMs + hours * 3_600_000;
+}
