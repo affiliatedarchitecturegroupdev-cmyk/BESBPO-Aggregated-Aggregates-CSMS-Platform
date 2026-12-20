@@ -12,6 +12,7 @@ import { audit, newId, nowIso, readSetting, upsertUser, writeSetting } from "../
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf } from "../invoice.ts";
 import { actor, requireAction, requireManagement, requireStaff } from "../middleware/auth.ts";
+import { notify } from "../notifications.ts";
 import { parseBuilderInput, planWithStore, readStored, type StoredTemplate } from "../templates.ts";
 import { invoiceData, invoiceFor, type OrderRow } from "./orders.ts";
 
@@ -56,7 +57,7 @@ export const admin = new Hono<AppBindings>()
       .first<Record<string, unknown>>();
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     const orderId = String(order.id);
-    const [lines, loan, auditRows, payments] = await Promise.all([
+    const [lines, loan, auditRows, payments, issues] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id")
         .bind(String(order.quote_id))
         .all<Record<string, unknown>>(),
@@ -71,8 +72,51 @@ export const admin = new Hono<AppBindings>()
       )
         .bind(orderId)
         .all<Record<string, unknown>>(),
+      c.env.DB.prepare("SELECT * FROM delivery_issues WHERE order_id=? ORDER BY created_at DESC")
+        .bind(orderId)
+        .all<Record<string, unknown>>(),
     ]);
-    return c.json({ order, lines: lines.results, loan, timeline: auditRows.results, payments: payments.results });
+    return c.json({ order, lines: lines.results, loan, timeline: auditRows.results, payments: payments.results, issues: issues.results });
+  })
+  .post("/orders/:id/issues/:issueId", requireAction("status"), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { status?: unknown; remedy?: unknown } | null;
+    const status = body?.status === "acknowledged" || body?.status === "resolved" ? body.status : null;
+    const remedy = typeof body?.remedy === "string" ? body.remedy.trim().slice(0, 500) : "";
+    if (!status || (status === "resolved" && remedy.length < 5)) {
+      return c.json(errorEnvelope("invalid_request", "choose acknowledged or resolved; resolved needs a remedy", c.get("requestId")), 400);
+    }
+    const issue = await c.env.DB.prepare(
+      `SELECT di.id, di.order_id, di.user_id, di.status, o.order_ref
+       FROM delivery_issues di JOIN orders o ON o.id=di.order_id
+       WHERE di.id=? AND (o.id=? OR o.order_ref=?)`,
+    )
+      .bind(c.req.param("issueId"), c.req.param("id"), c.req.param("id"))
+      .first<{ id: string; order_id: string; user_id: string; status: string; order_ref: string }>();
+    if (!issue) return c.json(errorEnvelope("not_found", "delivery issue not found", c.get("requestId")), 404);
+    const at = nowIso();
+    const who = actor(c);
+    await c.env.DB.prepare(
+      "UPDATE delivery_issues SET status=?, remedy=COALESCE(NULLIF(?, ''), remedy), updated_at=?, resolved_at=?, resolved_by=? WHERE id=?",
+    )
+      .bind(status, remedy, at, status === "resolved" ? at : null, status === "resolved" ? who.id : null, issue.id)
+      .run();
+    await notify(c.env, {
+      userId: issue.user_id,
+      kind: "order",
+      title:
+        status === "resolved" ? `Delivery issue resolved for ${issue.order_ref}` : `Delivery issue acknowledged for ${issue.order_ref}`,
+      body: remedy || "We are working on this with the supplier and delivery partner. You do not need to call them.",
+      href: `/orders/${issue.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: `order.delivery_issue_${status}`,
+      entity: "order",
+      entityId: issue.order_id,
+      detail: { issueId: issue.id, remedy: remedy || undefined },
+    });
+    return c.json({ id: issue.id, status, remedy: remedy || null, updatedAt: at });
   })
   .post("/orders/:id/funds-received", requireAction("status"), async (c) => {
     const parsed = parse(fundsReceivedSchema, await c.req.json().catch(() => null));

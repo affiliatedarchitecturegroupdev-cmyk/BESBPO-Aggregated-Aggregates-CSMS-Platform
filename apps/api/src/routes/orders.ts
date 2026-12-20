@@ -8,6 +8,7 @@ import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
+import { requireCustomer } from "../middleware/auth.ts";
 import { notify, queueWhatsApp } from "../notifications.ts";
 
 export interface OrderRow {
@@ -20,6 +21,7 @@ export interface OrderRow {
   delivery_address_id: string | null;
   referrer_code: string | null;
   delivery_method: string;
+  delivery_partner: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -221,6 +223,14 @@ export const orders = new Hono<AppBindings>()
     const at = nowIso();
     const addressId = newId("adr");
     const { address } = body;
+    const basket = await c.env.DB.prepare(
+      `SELECT COUNT(*) AS lines, SUM(CASE WHEN p.heavy=0 AND p.pargo_eligible=1 THEN 0 ELSE 1 END) AS manual
+       FROM quote_lines ql JOIN products p ON p.id=ql.product_id WHERE ql.quote_id=?`,
+    )
+      .bind(quote.id)
+      .first<{ lines: number; manual: number | null }>();
+    const deliveryPartner =
+      body.deliveryMethod === "collect" ? "collection" : basket && basket.lines > 0 && !basket.manual ? "pargo" : "besbpo_fleet";
     await c.env.DB.batch([
       c.env.DB.prepare(
         "INSERT INTO addresses (id, user_id, label, line1, suburb, town, province, postal_code) VALUES (?,?,?,?,?,?,?,?)",
@@ -235,9 +245,22 @@ export const orders = new Hono<AppBindings>()
         address.postalCode ?? null,
       ),
       c.env.DB.prepare(
-        `INSERT INTO orders (id, order_ref, quote_id, user_id, state, total_cents, delivery_address_id, referrer_code, delivery_method, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      ).bind(id, ref, quote.id, claims.sub, "quoted", quote.total_cents, addressId, body.referrerCode ?? null, body.deliveryMethod, at, at),
+        `INSERT INTO orders (id, order_ref, quote_id, user_id, state, total_cents, delivery_address_id, referrer_code, delivery_method, delivery_partner, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).bind(
+        id,
+        ref,
+        quote.id,
+        claims.sub,
+        "quoted",
+        quote.total_cents,
+        addressId,
+        body.referrerCode ?? null,
+        body.deliveryMethod,
+        deliveryPartner,
+        at,
+        at,
+      ),
       c.env.DB.prepare("UPDATE quotes SET status=? WHERE id=?").bind("ordered", quote.id),
     ]);
     await audit(c.env.DB, {
@@ -295,7 +318,7 @@ export const orders = new Hono<AppBindings>()
     if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to see this order", c.get("requestId")), 401);
     if (!owns(claims, order)) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
-    const [lines, loan, timeline, notifications] = await Promise.all([
+    const [lines, loan, timeline, notifications, issues] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM quote_lines WHERE quote_id=? ORDER BY id").bind(order.quote_id).all<Record<string, unknown>>(),
       c.env.DB.prepare(
         "SELECT state, lender_ref, loan_ref, amount_cents, term_months, insurance_accepted, updated_at FROM loans WHERE order_id=?",
@@ -312,6 +335,11 @@ export const orders = new Hono<AppBindings>()
       )
         .bind(order.user_id, `/orders/${order.order_ref}`)
         .all<{ kind: string; title: string; body: string; created_at: string }>(),
+      c.env.DB.prepare(
+        "SELECT id, kind, description, status, remedy, created_at, updated_at, resolved_at FROM delivery_issues WHERE order_id=? ORDER BY created_at DESC",
+      )
+        .bind(order.id)
+        .all<Record<string, unknown>>(),
     ]);
     return c.json({
       order: {
@@ -320,6 +348,7 @@ export const orders = new Hono<AppBindings>()
         state: order.state,
         totalCents: order.total_cents,
         deliveryMethod: order.delivery_method,
+        deliveryPartner: order.delivery_partner ?? (order.delivery_method === "collect" ? "collection" : "besbpo_fleet"),
         createdAt: order.created_at,
         updatedAt: order.updated_at,
       },
@@ -332,7 +361,49 @@ export const orders = new Hono<AppBindings>()
         detail: t.detail_json ? JSON.parse(t.detail_json) : null,
       })),
       notifications: notifications.results,
+      issues: issues.results,
     });
+  })
+  .post("/:ref/issues", requireCustomer, async (c) => {
+    const order = await findOrder(c.env.DB, c.req.param("ref"));
+    if (!order) return c.json(errorEnvelope("not_found", "order not found", c.get("requestId")), 404);
+    if (order.user_id !== c.get("claims")?.sub) return c.json(errorEnvelope("forbidden", "not your order", c.get("requestId")), 403);
+    if (!["in_delivery", "delivered", "closed"].includes(order.state)) {
+      return c.json(errorEnvelope("conflict", "delivery issues can be reported after dispatch", c.get("requestId")), 409);
+    }
+    const body = (await c.req.json().catch(() => null)) as { kind?: unknown; description?: unknown } | null;
+    const kinds = ["missing", "damaged", "delayed", "wrong"];
+    const kind = typeof body?.kind === "string" && kinds.includes(body.kind) ? body.kind : null;
+    const description = typeof body?.description === "string" ? body.description.trim().slice(0, 1000) : "";
+    if (!kind || description.length < 10) {
+      return c.json(
+        errorEnvelope("invalid_request", "choose an issue type and describe it in at least 10 characters", c.get("requestId")),
+        400,
+      );
+    }
+    const id = newId("dis");
+    const at = nowIso();
+    await c.env.DB.prepare(
+      "INSERT INTO delivery_issues (id, order_id, user_id, kind, description, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+    )
+      .bind(id, order.id, order.user_id, kind, description, "open", at, at)
+      .run();
+    await notify(c.env, {
+      userId: order.user_id,
+      kind: "order",
+      title: `Delivery issue logged for ${order.order_ref}`,
+      body: "We have contacted the supplier and the delivery partner. You do not need to call them. We will update this order.",
+      href: `/orders/${order.order_ref}`,
+    });
+    await audit(c.env.DB, {
+      actorId: order.user_id,
+      actorRole: "customer",
+      action: "order.delivery_issue_reported",
+      entity: "order",
+      entityId: order.id,
+      detail: { issueId: id, kind },
+    });
+    return c.json({ id, kind, status: "open", createdAt: at }, 201);
   })
   .post("/:ref/cash-invoice", async (c) => {
     const order = await findOrder(c.env.DB, c.req.param("ref"));

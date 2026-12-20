@@ -1791,3 +1791,64 @@ test("catalogue specs are editable and datasheets are stored in R2", async () =>
   );
   assert.equal(bad.status, 415);
 });
+
+test("delivery partner follows the basket and customers can report a delivery issue", async () => {
+  const env = makeEnv();
+  const customer = await customerToken();
+  const manager = await staffToken("manager");
+
+  const fleet = await createOrder(env, customer);
+  const fleetDetail = (await (
+    await app.request(`/v1/orders/${fleet.order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { order: { deliveryPartner: string }; issues: unknown[] };
+  assert.equal(fleetDetail.order.deliveryPartner, "besbpo_fleet");
+  assert.deepEqual(fleetDetail.issues, []);
+
+  const early = await app.request(
+    `/v1/orders/${fleet.order.orderRef}/issues`,
+    json({ kind: "delayed", description: "The delivery has not arrived yet" }, customer),
+    env,
+  );
+  assert.equal(early.status, 409);
+
+  await env.DB.prepare("UPDATE orders SET state='in_delivery' WHERE id=?").bind(fleet.order.id).run();
+  const reported = await app.request(
+    `/v1/orders/${fleet.order.orderRef}/issues`,
+    json({ kind: "damaged", description: "Two bags were torn and bricks are missing" }, customer),
+    env,
+  );
+  assert.equal(reported.status, 201);
+  const issue = (await reported.json()) as { id: string; status: string };
+
+  const withIssue = (await (
+    await app.request(`/v1/orders/${fleet.order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { issues: { id: string; status: string }[] };
+  assert.equal(withIssue.issues[0]?.id, issue.id);
+  assert.equal(withIssue.issues[0]?.status, "open");
+
+  const acknowledged = await app.request(
+    `/v1/admin/orders/${fleet.order.id}/issues/${issue.id}`,
+    json({ status: "acknowledged" }, manager),
+    env,
+  );
+  assert.equal(acknowledged.status, 200);
+  const resolved = await app.request(
+    `/v1/admin/orders/${fleet.order.id}/issues/${issue.id}`,
+    json({ status: "resolved", remedy: "Replacement bricks dispatched for Thursday" }, manager),
+    env,
+  );
+  assert.equal(resolved.status, 200);
+  const closed = (await (
+    await app.request(`/v1/orders/${fleet.order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { issues: { status: string; remedy: string | null }[]; notifications: { title: string }[] };
+  assert.equal(closed.issues[0]?.status, "resolved");
+  assert.equal(closed.issues[0]?.remedy, "Replacement bricks dispatched for Thursday");
+  assert.ok(closed.notifications.some((entry) => entry.title.includes("resolved")));
+
+  await env.DB.prepare("UPDATE products SET pargo_eligible=1, heavy=0 WHERE id='g_bforce'").run();
+  const pargo = await createOrder(env, customer, [{ productId: "g_bforce", quantity: 200, labourInLoan: false }]);
+  const pargoDetail = (await (
+    await app.request(`/v1/orders/${pargo.order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
+  ).json()) as { order: { deliveryPartner: string } };
+  assert.equal(pargoDetail.order.deliveryPartner, "pargo");
+});

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { signSession } from "../packages/shared/src/auth.ts";
+
+const api = "http://127.0.0.1:8787";
 
 test("home shows other ways to shop with safe external links", async ({ page }) => {
   await page.goto("/");
@@ -99,7 +102,7 @@ test("templates show seven tiered plans and prototype quantities", async ({ page
   await expect(roof.getByText("40 sheet").first()).toBeVisible();
 });
 
-test("customer finances a roofing bundle through to an order", async ({ page }) => {
+test("customer finances a roofing bundle through to an order", async ({ page, request }) => {
   const email = `e2e+${Date.now()}@example.com`;
 
   await page.goto("/projects");
@@ -150,6 +153,41 @@ test("customer finances a roofing bundle through to an order", async ({ page }) 
   await expect(page.getByText("Funds reach Besbpo")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
   await expect(page.getByText("Order confirmed")).toBeVisible();
+
+  const orderRef = page.url().split("/").pop() ?? "";
+  const managerToken = await signSession(
+    { sub: "staff_manager", role: "manager", email: "manager@aggregated.besbpo.co.za", amr: ["pwd", "totp"] },
+    "dev-only-change-me",
+  );
+  const auth = { authorization: `Bearer ${managerToken}` };
+  const admin = await request.get(`${api}/v1/admin/orders/${orderRef}`, { headers: auth });
+  expect(admin.status()).toBe(200);
+  const adminBody = (await admin.json()) as { order: { id: string; total_cents: number } };
+  expect(
+    (
+      await request.post(`${api}/v1/admin/orders/${adminBody.order.id}/funds-received`, {
+        headers: auth,
+        data: { amountCents: adminBody.order.total_cents, bankReference: "E2E-DELIVERY" },
+      })
+    ).status(),
+  ).toBe(200);
+  for (const to of ["suppliers_ordered", "in_delivery"]) {
+    expect((await request.post(`${api}/v1/orders/${orderRef}/transition`, { headers: auth, data: { to } })).status()).toBe(200);
+  }
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Delivery", exact: true })).toBeVisible();
+  await expect(page.getByText("Besbpo delivery fleet")).toBeVisible();
+  await page.getByRole("link", { name: "Report a delivery issue" }).click();
+  await expect(page.getByRole("heading", { name: "Report a delivery issue" })).toBeVisible();
+  await page.getByLabel("Damaged items").check();
+  await page.getByLabel("Describe the issue").fill("Two roof sheets arrived bent and unusable.");
+  await page.getByRole("button", { name: "Send to Besbpo" }).click();
+  await expect(page).toHaveURL(/issue=1/);
+  await expect(page.getByText("Damaged items")).toBeVisible();
+  await expect(page.getByText("We are working on it")).toHaveCount(0);
+  await expect(page.getByText("Open", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Delivery issue logged")).toBeVisible();
 });
 
 test("a shopper saves a product and sees the theoretical credit wishlist check", async ({ page }) => {
