@@ -1,0 +1,112 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const value = (name: string, max: number): string =>
+    String(form.get(name) ?? "")
+      .trim()
+      .slice(0, max);
+  try {
+    const result = await api<{ token: string }>("/v1/suppliers/applications", {
+      method: "POST",
+      body: JSON.stringify({
+        legalName: value("legalName", 160),
+        tradingName: value("tradingName", 160) || undefined,
+        regNumber: value("regNumber", 40),
+        vatNumber: value("vatNumber", 20) || undefined,
+        contactName: value("contactName", 120),
+        contactEmail: value("contactEmail", 160),
+        contactMobile: value("contactMobile", 20),
+        address: value("address", 500) || undefined,
+        categories: value("categories", 300) || undefined,
+        orderChannel: value("orderChannel", 20),
+        orderContact: value("orderContact", 160) || undefined,
+        websiteUrl: value("websiteUrl", 300) || undefined,
+      }),
+    });
+    return Astro.redirect(`/suppliers/onboarding/${result.token}`);
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : "The application could not be saved. Try again.";
+  }
+}
+---
+
+<Base title="Apply to supply Aggregated Aggregates" description="Supplier onboarding: agreement, bank verification and catalogue review." noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <div class="mt-5">
+      <h1 class="font-display text-2xl">Become an official supplier</h1>
+      <p class="small mt-2">
+        AA buys from you, pays you within 24 hours of funds received, and owns the delivery promise to the customer.
+        Start the application here. You will sign the supplier agreement and submit bank details on a private link.
+      </p>
+    </div>
+
+    {error && <p class="mt-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+    <form method="post" class="card mt-4 grid gap-3 p-4 sm:grid-cols-2">
+      <label class="label sm:col-span-2">Registered legal name
+        <input name="legalName" required minlength="2" maxlength="160" class="field mt-1" />
+      </label>
+      <label class="label">Trading name
+        <input name="tradingName" maxlength="160" class="field mt-1" />
+      </label>
+      <label class="label">Company registration number
+        <input name="regNumber" required minlength="4" maxlength="40" class="field mt-1" />
+      </label>
+      <label class="label">VAT number
+        <input name="vatNumber" maxlength="20" class="field mt-1" />
+      </label>
+      <label class="label">Website
+        <input name="websiteUrl" type="url" maxlength="300" class="field mt-1" placeholder="https://" />
+      </label>
+      <label class="label">Contact person
+        <input name="contactName" required minlength="2" maxlength="120" class="field mt-1" />
+      </label>
+      <label class="label">Contact email
+        <input name="contactEmail" type="email" required maxlength="160" class="field mt-1" />
+      </label>
+      <label class="label">Mobile number
+        <input name="contactMobile" required minlength="10" maxlength="20" class="field mt-1" placeholder="0820000000" />
+      </label>
+      <label class="label">Order channel
+        <select name="orderChannel" required class="field mt-1">
+          <option value="email">Email</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="portal">Supplier portal</option>
+        </select>
+      </label>
+      <label class="label sm:col-span-2">Order contact
+        <input name="orderContact" maxlength="160" class="field mt-1" placeholder="orders@supplier.co.za" />
+      </label>
+      <label class="label sm:col-span-2">Business address
+        <textarea name="address" maxlength="500" rows="2" class="field mt-1"></textarea>
+      </label>
+      <label class="label sm:col-span-2">Categories you supply
+        <input name="categories" maxlength="300" class="field mt-1" placeholder="Roofing, paving, plumbing" />
+      </label>
+      <button type="submit" class="btn-primary sm:col-span-2">Start the application</button>
+    </form>
+
+    <p class="small mt-4">
+      We store only the last four digits of your bank account number. The full number is never saved in the platform.
+    </p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

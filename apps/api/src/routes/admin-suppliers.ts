@@ -1,16 +1,29 @@
-import { errorEnvelope, parse, supplierContentInputSchema, supplierContentReviewSchema, supplierPublicationSchema } from "@csms/shared";
+import {
+  errorEnvelope,
+  parse,
+  supplierApplicationReviewSchema,
+  supplierBankVerificationSchema,
+  supplierContentInputSchema,
+  supplierContentReviewSchema,
+  supplierPublicationSchema,
+  supplierStatusUpdateSchema,
+} from "@csms/shared";
 import { localeFromLanguage } from "@csms/shared/emails";
 import { Hono } from "hono";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { actor, requireAction, requireStaff } from "../middleware/auth.ts";
 import {
+  adminListSupplierApplications,
   adminListSuppliers,
   listSupplierContent,
+  reviewSupplierApplication,
   reviewSupplierContent,
   SupplierError,
   setSupplierPublication,
+  setSupplierStatus,
   submitSupplierContent,
+  verifySupplierBank,
 } from "../suppliers.ts";
 
 const failure = (c: Parameters<typeof actor>[0], error: unknown) => {
@@ -23,6 +36,48 @@ const failure = (c: Parameters<typeof actor>[0], error: unknown) => {
 export const adminSuppliers = new Hono<AppBindings>()
   .use("*", requireStaff)
   .get("/suppliers", requireAction("view"), async (c) => c.json({ items: await adminListSuppliers(c.env.DB) }))
+  .get("/supplier-applications", requireAction("view"), async (c) => c.json({ items: await adminListSupplierApplications(c.env.DB) }))
+  .post("/supplier-applications/:id/bank-verification", requireAction("moderate"), async (c) => {
+    const parsed = parse(supplierBankVerificationSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const who = actor(c);
+    try {
+      return c.json(
+        await verifySupplierBank(
+          c.env.DB,
+          c.req.param("id"),
+          parsed.value.decision,
+          parsed.value.reference,
+          parsed.value.note,
+          who.id ?? "unknown",
+        ),
+      );
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .post("/supplier-applications/:id/review", requireAction("moderate"), async (c) => {
+    const parsed = parse(supplierApplicationReviewSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const who = actor(c);
+    try {
+      return c.json(
+        await reviewSupplierApplication(c.env.DB, c.req.param("id"), parsed.value.decision, parsed.value.note, who.id ?? "unknown"),
+      );
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
+  .post("/suppliers/:id/status", requireAction("moderate"), async (c) => {
+    const parsed = parse(supplierStatusUpdateSchema, await c.req.json().catch(() => null));
+    if (!parsed.ok) return c.json(errorEnvelope("invalid_request", parsed.message, c.get("requestId")), 400);
+    const who = actor(c);
+    try {
+      return c.json(await setSupplierStatus(c.env.DB, c.req.param("id"), parsed.value.status, who.id ?? "unknown"));
+    } catch (error) {
+      return failure(c, error);
+    }
+  })
   .get("/supplier-content", requireAction("view"), async (c) => {
     const value = c.req.query("status");
     const status = value === "pending" || value === "approved" || value === "rejected" ? value : null;

@@ -5,7 +5,7 @@
 | Unit | node:test | fee engine (golden vectors, rounding), state tables, roles, unwind, polling schedule |
 | Contract | openapi examples validated by schemas; mock lender scenarios | every endpoint; lender error mapping |
 | Integration | D1 local via wrangler; migrations apply and seed | DB constraints (two-person rule, loan term, one reward per order) |
-| E2E | Playwright against staging with mock lender | build cart, approve, decline, no record, blocked, timeout after accept, cancel and unwind, supplier payment two-person |
+| E2E | Playwright against staging with mock lender | build cart, approve, decline, no record, blocked, timeout after accept, cancel and unwind, supplier onboarding with agreement e-sign and bank verification, supplier payment two-person |
 | Status and decisions | Playwright system project | all 14 status pages with references, approved/pending/declined/error screens, maintenance and 404 |
 | Visual | Playwright snapshots from `design/wireframes` | 11 storefront and 9 console screens at 390 and 1280 px |
 | Accessibility | axe + manual keyboard and screen reader pass | zero serious issues |

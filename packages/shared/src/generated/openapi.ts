@@ -563,6 +563,57 @@ export const supplierPublicationSchema = z.object({
 });
 export type SupplierPublication = z.infer<typeof supplierPublicationSchema>;
 
+export const supplierApplicationInputSchema = z.object({
+  legalName: z.string().min(2).max(160),
+  tradingName: z.string().max(160).optional(),
+  regNumber: z.string().min(4).max(40),
+  vatNumber: z.string().max(20).optional(),
+  contactName: z.string().min(2).max(120),
+  contactEmail: z.string().email().max(160),
+  contactMobile: z.string().min(10).max(20),
+  address: z.string().max(500).optional(),
+  categories: z.string().max(300).optional(),
+  orderChannel: z.enum(["email", "whatsapp", "portal"]),
+  orderContact: z.string().max(160).optional(),
+  websiteUrl: z.string().max(300).optional(),
+});
+export type SupplierApplicationInput = z.infer<typeof supplierApplicationInputSchema>;
+
+export const supplierAgreementSignSchema = z.object({
+  signatureName: z.string().min(2).max(120),
+  agreementVersion: z.enum(["supplier-agreement-v1"]),
+  accepted: z.boolean(),
+});
+export type SupplierAgreementSign = z.infer<typeof supplierAgreementSignSchema>;
+
+export const supplierBankDetailsSchema = z.object({
+  accountHolder: z.string().min(2).max(120),
+  bankName: z.string().min(2).max(80),
+  accountNumber: z.string(),
+  branchCode: z.string(),
+  accountType: z.enum(["cheque", "savings", "business"]),
+  proofReference: z.string().min(2).max(120),
+});
+export type SupplierBankDetails = z.infer<typeof supplierBankDetailsSchema>;
+
+export const supplierBankVerificationSchema = z.object({
+  decision: z.enum(["verify", "reject"]),
+  reference: z.string().max(120).optional(),
+  note: z.string().max(500).optional(),
+});
+export type SupplierBankVerification = z.infer<typeof supplierBankVerificationSchema>;
+
+export const supplierApplicationReviewSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().max(500).optional(),
+});
+export type SupplierApplicationReview = z.infer<typeof supplierApplicationReviewSchema>;
+
+export const supplierStatusUpdateSchema = z.object({
+  status: z.enum(["onboarding", "active", "suspended", "ended"]),
+});
+export type SupplierStatusUpdate = z.infer<typeof supplierStatusUpdateSchema>;
+
 export const supplierAdminSchema = z.object({
   id: z.string(),
   legalName: z.string(),
