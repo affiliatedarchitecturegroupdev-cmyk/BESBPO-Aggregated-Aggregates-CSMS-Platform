@@ -1712,3 +1712,82 @@ test("order detail carries the customer notification timeline", async () => {
   assert.match(body.notifications[0]?.body ?? "", /AA-/);
   assert.ok(body.timeline.length > 0);
 });
+
+test("catalogue specs are editable and datasheets are stored in R2", async () => {
+  const store = new Map<string, Uint8Array>();
+  const assets = {
+    put: async (key: string, bytes: Uint8Array) => {
+      store.set(key, bytes);
+    },
+    get: async (key: string) => {
+      const bytes = store.get(key);
+      return bytes ? { body: bytes, size: bytes.byteLength, httpMetadata: { contentType: "application/pdf" } } : null;
+    },
+    delete: async (key: string) => {
+      store.delete(key);
+    },
+  } as unknown as R2Bucket;
+  const env = makeEnv({ ASSETS: assets });
+  const token = await staffToken("manager");
+
+  const list = await app.request("/v1/catalogue/admin/products", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(list.status, 200);
+  const first = ((await list.json()) as { items: { id: string; specs: unknown[] }[] }).items.find((item) => item.id === "brick");
+  assert.ok(first && first.specs.length > 0);
+
+  const update = await app.request(
+    "/v1/catalogue/admin/products/brick/specs",
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        specs: [
+          { label: "Format", value: "222 x 106 x 73 mm" },
+          { label: "Mass", value: "3.1 kg" },
+        ],
+      }),
+    },
+    env,
+  );
+  assert.equal(update.status, 200);
+  const detail = (await (await app.request("/v1/catalogue/products/brick", {}, env)).json()) as {
+    specs: { label: string; value: string }[];
+    datasheetUrl: string | null;
+  };
+  assert.deepEqual(
+    detail.specs.map((spec) => spec.label),
+    ["Format", "Mass"],
+  );
+
+  const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
+  const upload = await app.request(
+    "/v1/catalogue/admin/products/brick/datasheet",
+    { method: "PUT", headers: { "content-type": "application/pdf", authorization: `Bearer ${token}` }, body: pdf },
+    env,
+  );
+  assert.equal(upload.status, 201);
+  const uploaded = (await upload.json()) as { datasheetKey: string; datasheetUrl: string };
+  assert.match(uploaded.datasheetKey, /^datasheets\/brick\/.+\.pdf$/);
+
+  const served = await app.request("/v1/catalogue/products/brick/datasheet", {}, env);
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get("content-type"), "application/pdf");
+  assert.deepEqual(new Uint8Array(await served.arrayBuffer()), pdf);
+  const after = (await (await app.request("/v1/catalogue/products/brick", {}, env)).json()) as { datasheetUrl: string | null };
+  assert.equal(after.datasheetUrl, "/v1/catalogue/products/brick/datasheet");
+
+  const second = await app.request(
+    "/v1/catalogue/admin/products/brick/datasheet",
+    { method: "PUT", headers: { "content-type": "application/pdf", authorization: `Bearer ${token}` }, body: pdf },
+    env,
+  );
+  assert.equal(second.status, 201);
+  assert.equal(store.has(uploaded.datasheetKey), false);
+
+  const bad = await app.request(
+    "/v1/catalogue/admin/products/brick/datasheet",
+    { method: "PUT", headers: { "content-type": "text/plain", authorization: `Bearer ${token}` }, body: "no" },
+    env,
+  );
+  assert.equal(bad.status, 415);
+});

@@ -40,6 +40,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 24 | 2026-12-20 | Order roadmap and notification timeline | ORD-002 | 314 | 28,551 | 0 | +161 | 47 API + 74 E2E pass | The order page now renders the seven prototype steps from credit approval through funds, supplier order, made-to-order work, dispatch, delivery and the services portal. Steps are derived from the order state, with a stopped notice for cancelled, declined or unwinding orders. A separate Updates timeline reads the customer notifications written for that order. |
 
+| 25 | 2026-12-20 | Console specs editor and R2 datasheets | CAT-004 | 315 | 28,907 | +1 | +356 | 48 API + 75 E2E pass | The console at `/catalogue` lists products and every `product_specs` row. Each row is editable, blank rows add specs and clearing both fields deletes one. The API replaces specs atomically and audits the change. PDF datasheets up to 8 MB upload to R2 under `datasheets/<product>/`, replace the previous object, and are served through the API with `application/pdf`. The CSRF guard and body limit now accept PDF writes only on that route. |
+
 ## How to add a row
 
 1. Finish and verify the task.

@@ -46,6 +46,8 @@ Cookie consent is recorded in the `csms_consent` cookie for signed-out visitors 
 
 The account area at `/account/profile` edits contact details, keeps saved addresses and lists recent sign-ins. Customers can download every record CSMS holds as JSON, or delete their account. Deletion clears contact details, addresses and notifications; order records stay for legal and accounting duties without the contact details.
 
+The console page `/catalogue` edits every product spec row and uploads PDF datasheets to R2. Datasheets are served through the API, so the bucket never needs a public hostname. Uploads replace the previous object and are capped at 8 MB.
+
 Creator bank account numbers are sealed with AES-GCM under `PAYOUT_SECRET` (falling back to `SESSION_SECRET` outside production). Only the last four digits and a hash are stored in clear text. Rotating the secret makes existing sealed account numbers unreadable, so treat it like the session secret.
 
 Console sign-in is a demo role picker: `sales@besbpo.test`, `finance@besbpo.test`, `manager@besbpo.test`, `mgmt@besbpo.test`. Production replaces this with Supabase Auth, 2FA and a separate hostname (AUTH-001, AUTH-002).

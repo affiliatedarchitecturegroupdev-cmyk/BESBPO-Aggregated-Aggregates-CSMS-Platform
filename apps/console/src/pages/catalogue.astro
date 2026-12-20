@@ -1,0 +1,147 @@
+---
+import Console from "../layouts/Console.astro";
+import { ApiError, ApiOffline, api, baseUrl, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface Spec {
+  label: string;
+  value: string;
+}
+
+interface AdminProduct {
+  id: string;
+  name: string;
+  department: string;
+  unit: string;
+  basePriceCents: number;
+  datasheetKey: string | null;
+  specs: Spec[];
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const canEdit = ["agent", "manager", "mgmt"].includes(staff?.role ?? "");
+let products: AdminProduct[] = [];
+let error = "";
+
+async function uploadDatasheet(id: string, file: File): Promise<void> {
+  const response = await fetch(`${baseUrl()}/v1/catalogue/admin/products/${encodeURIComponent(id)}/datasheet`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/pdf" },
+    body: await file.arrayBuffer(),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { code?: string; message?: string; reference?: string } } | null;
+    throw new ApiError(response.status, body?.error?.code ?? "internal_error", body?.error?.message, body?.error?.reference);
+  }
+}
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const id = field(form, "id", 80);
+  try {
+    if (intent === "specs") {
+      const labels = form.getAll("specLabel").map(String);
+      const values = form.getAll("specValue").map(String);
+      const specs = labels.map((label, index) => ({ label, value: values[index] ?? "" }));
+      await api(`/v1/catalogue/admin/products/${encodeURIComponent(id)}/specs`, {
+        method: "PUT",
+        token,
+        body: JSON.stringify({ specs }),
+      });
+      return Astro.redirect(`/catalogue?ok=specs&q=${encodeURIComponent(field(form, "q", 80))}`);
+    }
+    if (intent === "datasheet") {
+      const file = form.get("datasheet");
+      if (!(file instanceof File) || file.size === 0) throw new ApiError(400, "invalid_request", "Choose a PDF to upload.");
+      await uploadDatasheet(id, file);
+      return Astro.redirect(`/catalogue?ok=datasheet&q=${encodeURIComponent(field(form, "q", 80))}`);
+    }
+  } catch (cause) {
+    error =
+      cause instanceof ApiError
+        ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}`
+        : cause instanceof ApiOffline
+          ? describe(cause)
+          : "The catalogue change could not be saved.";
+  }
+}
+
+try {
+  products = (await api<{ items: AdminProduct[] }>("/v1/catalogue/admin/products", { token })).items;
+} catch (cause) {
+  error = describe(cause);
+}
+const q = (Astro.url.searchParams.get("q") ?? "").trim().toLowerCase();
+const visible = products.filter((product) => !q || product.name.toLowerCase().includes(q) || product.id.includes(q)).slice(0, 40);
+const ok = Astro.url.searchParams.get("ok");
+const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
+---
+
+<Console title="Products and specs" staff={staff}>
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {ok === "specs" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Specs saved. The product sheet reads these rows.</p>}
+  {ok === "datasheet" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Datasheet stored in R2.</p>}
+  {!canEdit && <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">Your role can view products but not edit specs or datasheets.</p>}
+
+  <section class="card p-4">
+    <h2 class="font-display text-lg">Specs and datasheets</h2>
+    <p class="small mt-1">
+      Every row below is a row in <span class="mono">product_specs</span>. Clear both fields to remove a row, or use the blank
+      rows to add one. Datasheets are PDFs up to 8 MB, stored privately in R2 and served through the API.
+    </p>
+    <form method="get" class="mt-3 flex flex-wrap items-end gap-2">
+      <label class="label" for="q">Find a product
+        <input id="q" name="q" value={q} class="field mt-1" placeholder="Name or product id" />
+      </label>
+      <button type="submit" class="btn-seam">Search</button>
+      {q && <a href="/catalogue" class="btn-ghost">Clear</a>}
+    </form>
+    <p class="small mt-2">{products.length} products. Showing {visible.length}{q ? ` matching “${q}”` : ""}.</p>
+  </section>
+
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    {visible.map((product) => (
+      <section class="card p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg">{product.name}</h2>
+            <p class="small mono">{product.id} · {product.department} · {product.unit} · {rands(product.basePriceCents)}</p>
+          </div>
+          <span class="chip">{product.datasheetKey ? "Datasheet stored" : "No datasheet"}</span>
+        </div>
+
+        <form method="post" class="mt-3">
+          <input type="hidden" name="intent" value="specs" />
+          <input type="hidden" name="id" value={product.id} />
+          <input type="hidden" name="q" value={q} />
+          <div class="space-y-2">
+            {[...product.specs, { label: "", value: "" }, { label: "", value: "" }].map((spec) => (
+              <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
+                <label class="label">Label
+                  <input name="specLabel" value={spec.label} maxlength="60" class="field mt-1" />
+                </label>
+                <label class="label">Value
+                  <input name="specValue" value={spec.value} maxlength="200" class="field mt-1" />
+                </label>
+              </div>
+            ))}
+          </div>
+          <button type="submit" class="btn-seam mt-3" disabled={!canEdit}>Save specs</button>
+        </form>
+
+        <form method="post" enctype="multipart/form-data" class="mt-4 border-t border-line pt-3">
+          <input type="hidden" name="intent" value="datasheet" />
+          <input type="hidden" name="id" value={product.id} />
+          <input type="hidden" name="q" value={q} />
+          <label class="label" for={`pdf-${product.id}`}>Datasheet PDF
+            <input id={`pdf-${product.id}`} type="file" name="datasheet" accept="application/pdf" class="mt-1 block text-sm" />
+          </label>
+          <button type="submit" class="btn-ghost mt-2" disabled={!canEdit}>Upload datasheet</button>
+        </form>
+      </section>
+    ))}
+  </div>
+</Console>
