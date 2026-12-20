@@ -21,6 +21,7 @@ interface Detail {
   loan: { state: string; lender_ref: string | null; loan_ref: string | null; term_months: number | null; amount_cents: number } | null;
   timeline: { at: string; actor_role: string; action: string; detail_json: string | null }[];
   payments: { id: string; amount_cents: number; prepared_by: string; approved_by: string | null; due_by: string; legal_name: string }[];
+  issues: { id: string; kind: string; description: string; status: string; remedy: string | null; created_at: string }[];
 }
 
 const staff = Astro.locals.staff;
@@ -49,6 +50,13 @@ if (Astro.request.method === "POST") {
         body: JSON.stringify({ supplierId: field(form, "supplierId", 40), amountCents }),
       });
       notice = "Supplier order placed.";
+    } else if (intent === "issue") {
+      await api(`/v1/admin/orders/${id}/issues/${field(form, "issueId", 60)}`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ status: field(form, "status", 20), remedy: field(form, "remedy", 500) || undefined }),
+      });
+      notice = "Delivery issue updated. The customer sees the remedy on the order.";
     } else if (intent === "approve") {
       const paymentId = field(form, "paymentId", 40);
       await api(`/v1/admin/supplier-payments/${paymentId}/approve`, { method: "POST", token, body: JSON.stringify({ paymentId }) });
@@ -169,6 +177,42 @@ const canRecordFunds = staff.role === "manager" || staff.role === "mgmt";
                 ))}
               </tbody>
             </table>
+          )}
+        </section>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">Delivery issues</h2>
+          {detail.issues.length === 0 ? (
+            <p class="small mt-2">No delivery issues reported.</p>
+          ) : (
+            <ol class="mt-3 space-y-3">
+              {detail.issues.map((issue) => (
+                <li class="rounded-lg border border-line p-3">
+                  <div class="flex flex-wrap justify-between gap-2">
+                    <p class="text-sm font-semibold">{issue.kind} · {new Date(issue.created_at).toLocaleString('en-ZA')}</p>
+                    <span class="chip">{issue.status}</span>
+                  </div>
+                  <p class="small mt-1">{issue.description}</p>
+                  {issue.remedy && <p class="small mt-1"><b>Remedy:</b> {issue.remedy}</p>}
+                  {issue.status !== 'resolved' && (
+                    <form method="post" class="mt-2 grid gap-2 sm:grid-cols-[140px_minmax(0,1fr)_auto] sm:items-end">
+                      <input type="hidden" name="intent" value="issue" />
+                      <input type="hidden" name="issueId" value={issue.id} />
+                      <label class="label">Status
+                        <select name="status" class="field mt-1">
+                          <option value="acknowledged">Acknowledged</option>
+                          <option value="resolved">Resolved</option>
+                        </select>
+                      </label>
+                      <label class="label">Remedy shown to the customer
+                        <input name="remedy" class="field mt-1" maxlength="500" placeholder="Replacement dispatched, delivery rebooked..." />
+                      </label>
+                      <button type="submit" class="btn-seam">Save</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ol>
           )}
         </section>
 
