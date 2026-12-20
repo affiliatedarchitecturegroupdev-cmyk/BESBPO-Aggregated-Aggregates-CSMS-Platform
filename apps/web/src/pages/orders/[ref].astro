@@ -16,6 +16,7 @@ interface Detail {
   lines: { description: string; quantity: number; unit_price_cents: number; line_cents: number }[];
   loan: { state: string; loan_ref: string | null; term_months: number | null; amount_cents: number } | null;
   timeline: { at: string; actorRole: string; action: string; detail: { to?: string; from?: string } | null }[];
+  notifications: { kind: string; title: string; body: string; created_at: string }[];
 }
 
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
@@ -74,6 +75,31 @@ if (detail && estimateInputs.penalty > 0) {
 const stateLabel = (state: string): string => t(lang, `order.state.${state}` as MessageKey);
 const loanLabel = (state: string): string => t(lang, `order.loan.${state}` as MessageKey);
 const dateLocale = lang === "zu" ? "zu-ZA" : lang === "af" ? "af-ZA" : "en-ZA";
+
+const roadmapSteps = [
+  { title: "order.roadmap.credit", body: "order.roadmap.creditBody" },
+  { title: "order.roadmap.funds", body: "order.roadmap.fundsBody" },
+  { title: "order.roadmap.suppliers", body: "order.roadmap.suppliersBody" },
+  { title: "order.roadmap.made", body: "order.roadmap.madeBody" },
+  { title: "order.roadmap.dispatch", body: "order.roadmap.dispatchBody" },
+  { title: "order.roadmap.delivered", body: "order.roadmap.deliveredBody" },
+  { title: "order.roadmap.services", body: "order.roadmap.servicesBody" },
+] as const;
+
+const completedThrough: Record<string, number> = {
+  credit_approved: 0,
+  funds_received: 1,
+  suppliers_ordered: 2,
+  in_delivery: 4,
+  delivered: 5,
+  closed: 6,
+};
+const stopped = (state: string): boolean => ["cancelled", "credit_declined", "unwinding"].includes(state);
+const stepState = (state: string, index: number): "done" | "current" | "upcoming" => {
+  const reached = completedThrough[state] ?? -1;
+  if (index <= reached) return "done";
+  return index === reached + 1 ? "current" : "upcoming";
+};
 ---
 <Base title={t(lang, "order.metaTitle", { ref })} noindex>
   <Header cartCount={count} />
@@ -122,6 +148,51 @@ const dateLocale = lang === "zu" ? "zu-ZA" : lang === "af" ? "af-ZA" : "en-ZA";
                   </div>
                 )}
               </dl>
+            )}
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "order.roadmapTitle")}</h2>
+            <p class="small mt-1">{t(lang, "order.roadmapIntro")}</p>
+            {stopped(detail.order.state) ? (
+              <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="status">{t(lang, "order.roadmap.stopped")}</p>
+            ) : (
+              <ol class="mt-3 space-y-3">
+                {roadmapSteps.map((step, index) => {
+                  const status = stepState(detail.order.state, index);
+                  return (
+                    <li class="flex gap-3">
+                      <span class={`mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full border text-xs font-semibold ${status === "done" ? "border-ok bg-ok/15 text-ok" : status === "current" ? "border-seam bg-seam/10 text-seam" : "border-line text-slate"}`}>
+                        {status === "done" ? "✓" : index + 1}
+                      </span>
+                      <div>
+                        <p class="text-sm font-semibold">{t(lang, step.title)}</p>
+                        <p class="small">{t(lang, step.body)}</p>
+                      </div>
+                      <span class="ml-auto self-start text-xs uppercase tracking-wide text-slate">
+                        {t(lang, `order.roadmap.${status}` as MessageKey)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+
+          <section class="card mt-4 p-4">
+            <h2 class="font-display text-lg">{t(lang, "order.updates")}</h2>
+            {detail.notifications.length === 0 ? (
+              <p class="small mt-2">{t(lang, "order.noUpdates")}</p>
+            ) : (
+              <ol class="mt-2 space-y-2">
+                {detail.notifications.map((entry) => (
+                  <li class="border-l-2 border-seam/40 pl-3">
+                    <p class="text-sm font-semibold">{entry.title}</p>
+                    <p class="small">{entry.body}</p>
+                    <p class="small">{new Date(entry.created_at).toLocaleString(dateLocale)}</p>
+                  </li>
+                ))}
+              </ol>
             )}
           </section>
 

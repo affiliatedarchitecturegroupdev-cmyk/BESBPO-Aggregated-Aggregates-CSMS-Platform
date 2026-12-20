@@ -1699,3 +1699,16 @@ test("account profile, addresses, sessions, export and delete work", async () =>
   assert.match(row?.email ?? "", /^deleted\+cust_1@invalid\.local$/);
   assert.ok(row?.deleted_at);
 });
+
+test("order detail carries the customer notification timeline", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const { order } = await createOrder(env, token);
+  const response = await app.request(`/v1/orders/${order.orderRef}`, { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as { notifications: { title: string; body: string }[]; timeline: unknown[] };
+  assert.equal(body.notifications.length, 1);
+  assert.equal(body.notifications[0]?.title, "Order confirmed");
+  assert.match(body.notifications[0]?.body ?? "", /AA-/);
+  assert.ok(body.timeline.length > 0);
+});
