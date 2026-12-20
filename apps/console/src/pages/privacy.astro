@@ -1,0 +1,220 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface Run {
+  id: string;
+  ran_at: string;
+  dry_run: number;
+  support_tickets_deleted: number;
+  audit_rows_deleted: number;
+  consent_rows_deleted: number;
+  notes: string | null;
+}
+interface Breach {
+  id: string;
+  reference: string;
+  discovered_at: string;
+  occurred_at: string | null;
+  description: string;
+  data_categories: string;
+  affected_count: number;
+  risk_level: string;
+  containment: string | null;
+  notified_regulator_at: string | null;
+  notified_subjects_at: string | null;
+  status: string;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const isManagement = staff.role === "mgmt";
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 30);
+  try {
+    if (intent === "run") {
+      const result = await api<{ dryRun: boolean; supportTickets: number; auditRows: number; consentRows: number }>(
+        "/v1/admin/privacy/retention/run",
+        { method: "POST", token, body: JSON.stringify({ dryRun: form.get("dryRun") === "on", notes: field(form, "notes", 500) }) },
+      );
+      notice = result.dryRun
+        ? `Dry run: ${result.supportTickets} tickets, ${result.auditRows} audit rows and ${result.consentRows} consent rows would be deleted.`
+        : `Retention run: ${result.supportTickets} tickets, ${result.auditRows} audit rows and ${result.consentRows} consent rows deleted.`;
+    } else if (intent === "breach") {
+      const result = await api<{ reference: string }>("/v1/admin/privacy/breaches", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          discoveredAt: field(form, "discoveredAt", 40),
+          occurredAt: field(form, "occurredAt", 40) || undefined,
+          description: field(form, "description", 2000),
+          dataCategories: field(form, "dataCategories", 500),
+          affectedCount: Number(form.get("affectedCount") ?? 0),
+          riskLevel: field(form, "riskLevel", 10),
+          containment: field(form, "containment", 2000) || undefined,
+        }),
+      });
+      notice = `Breach ${result.reference} opened.`;
+    } else if (intent === "breach-update") {
+      await api(`/v1/admin/privacy/breaches/${field(form, "breachId", 60)}`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({
+          status: field(form, "status", 12) || undefined,
+          containment: field(form, "containment", 2000) || undefined,
+          notifiedRegulatorAt: field(form, "notifiedRegulatorAt", 40) || undefined,
+          notifiedSubjectsAt: field(form, "notifiedSubjectsAt", 40) || undefined,
+        }),
+      });
+      notice = "Breach register updated.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let runs: Run[] = [];
+let breaches: Breach[] = [];
+if (isManagement) {
+  try {
+    runs = (await api<{ items: Run[] }>("/v1/admin/privacy/retention", { token })).items;
+    breaches = (await api<{ items: Breach[] }>("/v1/admin/privacy/breaches", { token })).items;
+  } catch (cause) {
+    if (!error) error = describe(cause);
+  }
+}
+---
+<Console title="Privacy and retention" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  {!isManagement ? (
+    <section class="card p-4">
+      <h2 class="font-display text-lg">Management only</h2>
+      <p class="small mt-1">Retention runs and the breach register are limited to management. Ask a manager for an extract.</p>
+    </section>
+  ) : (
+    <>
+      <section class="card mb-4 p-4">
+        <h2 class="font-display text-lg">POPIA retention</h2>
+        <p class="small mt-1">
+          Proposal from the data map: support tickets after 24 months, audit rows after five years, and consent records three years after an
+          account is deleted. Dry runs count without deleting.
+        </p>
+        <form method="post" class="mt-3 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="intent" value="run" />
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="dryRun" checked /> Dry run</label>
+          <label class="label flex-1">Note
+            <input name="notes" class="field mt-1" maxlength="500" placeholder="Quarterly retention run" />
+          </label>
+          <button type="submit" class="btn-primary">Run retention</button>
+        </form>
+        <h3 class="mt-4 font-display text-base">Recent runs</h3>
+        {runs.length === 0 ? (
+          <p class="small mt-1">No retention runs recorded.</p>
+        ) : (
+          <table class="table mt-2">
+            <thead><tr><th>When</th><th>Mode</th><th>Tickets</th><th>Audit rows</th><th>Consent rows</th><th>Note</th></tr></thead>
+            <tbody>
+              {runs.map((run) => (
+                <tr>
+                  <td class="mono">{new Date(run.ran_at).toLocaleString('en-ZA')}</td>
+                  <td>{run.dry_run ? 'dry run' : 'deleted'}</td>
+                  <td class="mono">{run.support_tickets_deleted}</td>
+                  <td class="mono">{run.audit_rows_deleted}</td>
+                  <td class="mono">{run.consent_rows_deleted}</td>
+                  <td>{run.notes ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section class="card mb-4 p-4">
+        <h2 class="font-display text-lg">Open a breach</h2>
+        <p class="small mt-1">Record what happened, what data was involved and who was affected. The register keeps the 72-hour notification trail.</p>
+        <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="intent" value="breach" />
+          <label class="label">Discovered at
+            <input name="discoveredAt" type="datetime-local" class="field mt-1" required />
+          </label>
+          <label class="label">Occurred at (optional)
+            <input name="occurredAt" type="datetime-local" class="field mt-1" />
+          </label>
+          <label class="label sm:col-span-2">What happened
+            <textarea name="description" class="field mt-1" rows="3" required minlength="10" maxlength="2000"></textarea>
+          </label>
+          <label class="label">Data categories
+            <input name="dataCategories" class="field mt-1" required minlength="3" maxlength="500" placeholder="Names, emails, order references" />
+          </label>
+          <label class="label">Affected people
+            <input name="affectedCount" type="number" min="0" step="1" class="field mt-1" value="0" required />
+          </label>
+          <label class="label">Risk
+            <select name="riskLevel" class="field mt-1">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label class="label">Containment so far
+            <input name="containment" class="field mt-1" maxlength="2000" placeholder="Access revoked, keys rotated" />
+          </label>
+          <button type="submit" class="btn-primary sm:col-span-2">Open breach</button>
+        </form>
+      </section>
+
+      <section class="card p-4">
+        <h2 class="font-display text-lg">Breach register</h2>
+        {breaches.length === 0 ? (
+          <p class="small mt-1">No breaches recorded.</p>
+        ) : (
+          <div class="mt-2 space-y-3">
+            {breaches.map((breach) => (
+              <div class="rounded-lg border border-line p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm font-semibold">{breach.reference} · {breach.risk_level} risk</p>
+                  <span class="chip">{breach.status}</span>
+                </div>
+                <p class="small mt-1">{breach.description}</p>
+                <p class="small mt-1">Data: {breach.data_categories} · Affected: {breach.affected_count} · Discovered {new Date(breach.discovered_at).toLocaleString('en-ZA')}</p>
+                {breach.containment && <p class="small mt-1"><b>Containment:</b> {breach.containment}</p>}
+                <p class="small mt-1">
+                  Regulator: {breach.notified_regulator_at ? new Date(breach.notified_regulator_at).toLocaleString('en-ZA') : 'not notified'} ·
+                  Subjects: {breach.notified_subjects_at ? new Date(breach.notified_subjects_at).toLocaleString('en-ZA') : 'not notified'}
+                </p>
+                <form method="post" class="mt-2 grid gap-2 sm:grid-cols-2">
+                  <input type="hidden" name="intent" value="breach-update" />
+                  <input type="hidden" name="breachId" value={breach.id} />
+                  <label class="label">Status
+                    <select name="status" class="field mt-1">
+                      <option value="open" selected={breach.status === 'open'}>Open</option>
+                      <option value="contained" selected={breach.status === 'contained'}>Contained</option>
+                      <option value="closed" selected={breach.status === 'closed'}>Closed</option>
+                    </select>
+                  </label>
+                  <label class="label">Regulator notified at
+                    <input name="notifiedRegulatorAt" type="datetime-local" class="field mt-1" />
+                  </label>
+                  <label class="label">Subjects notified at
+                    <input name="notifiedSubjectsAt" type="datetime-local" class="field mt-1" />
+                  </label>
+                  <label class="label">Containment update
+                    <input name="containment" class="field mt-1" maxlength="2000" />
+                  </label>
+                  <button type="submit" class="btn-ghost text-xs sm:col-span-2">Update register</button>
+                </form>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  )}
+</Console>

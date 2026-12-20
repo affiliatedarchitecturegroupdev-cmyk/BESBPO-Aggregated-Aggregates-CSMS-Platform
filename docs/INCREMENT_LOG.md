@@ -48,6 +48,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 28 | 2026-12-20 | Supplier order dispatch and four-business-hour SLA | SUP-002 | 324 | 31,697 | +1 | +408 | 52 API + 12 domain + full unit suite pass | Supplier orders now dispatch on the supplier channel: email, WhatsApp or portal. The API records sent time, contact, channel and a confirmation deadline four business hours out, skipping weekends. Managers confirm or decline in the console; the customer gets an in-app notification either way. Overdue orders show a red badge and the console order view lists the clock, sent time and decline reason. |
 
+| 29 | 2026-12-20 | POPIA retention runs and breach register | LEG-003 | 328 | 32,347 | +4 | +650 | 53 API + full unit suite + privacy E2E pass | Retention jobs delete expired support tickets, audit rows and consent records, with dry-run counts and an evidence table. Management opens and updates breaches with risk, containment and regulator/subject notification times. Customer export and delete stay the same and are documented against the data map. |
+
 ## How to add a row
 
 1. Finish and verify the task.

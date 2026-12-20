@@ -169,6 +169,31 @@ export const fundsReceivedSchema = z.object({
 });
 export type FundsReceived = z.infer<typeof fundsReceivedSchema>;
 
+export const retentionRunRequestSchema = z.object({
+  dryRun: z.boolean().optional(),
+  notes: z.string().max(500).optional(),
+});
+export type RetentionRunRequest = z.infer<typeof retentionRunRequestSchema>;
+
+export const breachOpenSchema = z.object({
+  discoveredAt: z.string(),
+  occurredAt: z.string().optional(),
+  description: z.string().min(10).max(2000),
+  dataCategories: z.string().min(3).max(500),
+  affectedCount: z.number().int().min(0),
+  riskLevel: z.enum(["low", "medium", "high"]),
+  containment: z.string().max(2000).optional(),
+});
+export type BreachOpen = z.infer<typeof breachOpenSchema>;
+
+export const breachUpdateSchema = z.object({
+  status: z.enum(["open", "contained", "closed"]).optional(),
+  containment: z.string().max(2000).optional(),
+  notifiedRegulatorAt: z.string().optional(),
+  notifiedSubjectsAt: z.string().optional(),
+});
+export type BreachUpdate = z.infer<typeof breachUpdateSchema>;
+
 export const supplierOrderPlaceSchema = z.object({
   supplierId: z.string().min(1),
   amountCents: z.number().int().min(1),
