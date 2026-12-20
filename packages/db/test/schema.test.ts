@@ -239,6 +239,9 @@ test("account requests and sessions are constrained", () => {
       .run(),
   );
   db.prepare("UPDATE users SET deletion_requested_at='2026-12-17T01:00:00Z' WHERE id='cust_1'").run();
-  assert.ok((db.prepare("SELECT deletion_requested_at FROM users WHERE id='cust_1'").get() as { deletion_requested_at: string }).deletion_requested_at);
+  assert.ok(
+    (db.prepare("SELECT deletion_requested_at FROM users WHERE id='cust_1'").get() as { deletion_requested_at: string })
+      .deletion_requested_at,
+  );
   db.close();
 });
