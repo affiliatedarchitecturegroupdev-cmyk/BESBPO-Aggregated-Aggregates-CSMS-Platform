@@ -4,8 +4,8 @@ import { EMAIL_TEMPLATE_KEYS, localeFromLanguage, renderEmail } from "../src/ema
 
 const locales = ["en", "zu", "af"] as const;
 
-test("all 16 transactional templates render in three languages", () => {
-  assert.equal(EMAIL_TEMPLATE_KEYS.length, 16);
+test("all 17 transactional templates render in three languages", () => {
+  assert.equal(EMAIL_TEMPLATE_KEYS.length, 17);
   for (const key of EMAIL_TEMPLATE_KEYS) {
     for (const locale of locales) {
       const rendered = renderEmail(key, locale, {

@@ -5,6 +5,7 @@ import { renderWhatsApp, renderWhatsAppBody, WHATSAPP_TEMPLATES } from "../src/n
 test("WhatsApp templates render in three languages", () => {
   const samples: Record<string, string[]> = {
     order_update: ["Thandi", "AA-1", "in delivery"],
+    supplier_order_request: ["Thandi", "AA-1", "R1 000,00", "today 12:00"],
     payment_reminder: ["Thandi", "R1 200.00", "AA-1", "2026-12-31"],
     creator_payout: ["Thandi", "R500.00", "2026-11", "EFT-1"],
   };
