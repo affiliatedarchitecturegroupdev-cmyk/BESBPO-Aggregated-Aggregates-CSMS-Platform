@@ -1,10 +1,11 @@
 import { type TemplatePlan, templateDefinitions } from "@csms/domain";
 import { errorEnvelope } from "@csms/shared";
 import { Hono } from "hono";
-import { audit, mapProduct, nowIso, type ProductRow } from "../db.ts";
+import { audit, mapProduct, newId, nowIso, type ProductRow } from "../db.ts";
 import type { AppBindings, Env } from "../env.ts";
 import { loadRails } from "../merchandising.ts";
 import { actor, requireAction, requireManagement } from "../middleware/auth.ts";
+import { notify } from "../notifications.ts";
 import { rankProducts } from "../search.ts";
 import { planWithStore, readStored } from "../templates.ts";
 
@@ -401,6 +402,194 @@ export const catalogue = new Hono<AppBindings>()
       detail: { datasheetKey: key, bytes: bytes.byteLength },
     });
     return c.json({ datasheetKey: key, datasheetUrl: `/v1/catalogue/products/${id}/datasheet` }, 201);
+  })
+  .get("/headlines", async (c) => {
+    const rows = await c.env.DB.prepare(
+      `SELECT h.class_id, pc.name AS class_name, pc.department, h.product_id, h.rank, h.source, h.note,
+       p.id, p.name, p.spec, p.unit, p.step, p.base_price_cents, p.heavy, p.pargo_eligible, p.image_key, pc.image_key AS class_image_key
+       FROM product_headlines h
+       JOIN product_classes pc ON pc.id=h.class_id
+       JOIN products p ON p.id=h.product_id AND p.active=1
+       WHERE h.active=1 ORDER BY h.rank, pc.department, pc.name LIMIT 100`,
+    ).all<
+      ProductRow & {
+        class_id: string;
+        class_name: string;
+        department: string;
+        product_id: string;
+        rank: number;
+        source: string;
+        note: string | null;
+      }
+    >();
+    return c.json({
+      items: rows.results.map((row) => ({
+        classId: row.class_id,
+        className: row.class_name,
+        department: row.department,
+        rank: row.rank,
+        source: row.source,
+        note: row.note,
+        product: mapProduct(row),
+      })),
+    });
+  })
+  .get("/admin/headlines", requireAction("image"), async (c) => {
+    const [classes, products, ranked] = await Promise.all([
+      c.env.DB.prepare("SELECT id, name, department FROM product_classes ORDER BY department, name").all<{
+        id: string;
+        name: string;
+        department: string;
+      }>(),
+      c.env.DB.prepare("SELECT id, class_id, name FROM products WHERE active=1 ORDER BY name").all<{
+        id: string;
+        class_id: string;
+        name: string;
+      }>(),
+      c.env.DB.prepare(
+        "SELECT class_id, product_id, rank, source, note FROM product_headlines WHERE active=1 ORDER BY class_id, rank",
+      ).all<{ class_id: string; product_id: string; rank: number; source: string; note: string | null }>(),
+    ]);
+    return c.json({
+      classes: classes.results.map((row) => ({
+        id: row.id,
+        name: row.name,
+        department: row.department,
+        products: products.results.filter((product) => product.class_id === row.id),
+        ranked: ranked.results.filter((item) => item.class_id === row.id),
+      })),
+    });
+  })
+  .put("/admin/headlines/:classId", requireAction("image"), async (c) => {
+    const classId = c.req.param("classId");
+    const productClass = await c.env.DB.prepare("SELECT id FROM product_classes WHERE id=?").bind(classId).first<{ id: string }>();
+    if (!productClass) return c.json(errorEnvelope("not_found", "product class not found", c.get("requestId")), 404);
+    const body = (await c.req.json().catch(() => null)) as {
+      items?: { productId?: unknown; rank?: unknown; source?: unknown; note?: unknown }[];
+    } | null;
+    if (!Array.isArray(body?.items) || body.items.length > 10) {
+      return c.json(errorEnvelope("invalid_request", "items must list at most 10 ranked products", c.get("requestId")), 400);
+    }
+    const seenProducts = new Set<string>();
+    const seenRanks = new Set<number>();
+    const items = body.items.flatMap((item) => {
+      const productId = typeof item.productId === "string" ? item.productId.slice(0, 80) : "";
+      const rank = Number(item.rank);
+      const source = item.source === "research" || item.source === "sales" ? item.source : "manual";
+      const note = typeof item.note === "string" ? item.note.trim().slice(0, 300) : "";
+      if (!productId || !Number.isInteger(rank) || rank < 1 || seenProducts.has(productId) || seenRanks.has(rank)) return [];
+      seenProducts.add(productId);
+      seenRanks.add(rank);
+      return [{ productId, rank, source, note: note || null }];
+    });
+    if (items.length !== body.items.length) {
+      return c.json(errorEnvelope("invalid_request", "each product and rank must be unique", c.get("requestId")), 400);
+    }
+    if (items.length > 0) {
+      const placeholders = items.map(() => "?").join(",");
+      const owned = await c.env.DB.prepare(`SELECT id FROM products WHERE class_id=? AND id IN (${placeholders})`)
+        .bind(classId, ...items.map((item) => item.productId))
+        .all<{ id: string }>();
+      if (owned.results.length !== items.length) {
+        return c.json(errorEnvelope("invalid_request", "every ranked product must belong to the class", c.get("requestId")), 400);
+      }
+    }
+    const at = nowIso();
+    const who = actor(c);
+    const statements = [c.env.DB.prepare("DELETE FROM product_headlines WHERE class_id=?").bind(classId)];
+    for (const item of items) {
+      statements.push(
+        c.env.DB.prepare(
+          "INSERT INTO product_headlines (class_id, product_id, rank, source, note, active, updated_by, updated_at) VALUES (?,?,?,?,?,1,?,?)",
+        ).bind(classId, item.productId, item.rank, item.source, item.note, who.id, at),
+      );
+    }
+    await c.env.DB.batch(statements);
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "catalogue.headlines_updated",
+      entity: "product_class",
+      entityId: classId,
+      detail: { ranked: items.length },
+    });
+    return c.json({ classId, items });
+  })
+  .get("/admin/price-alerts", requireAction("image"), async (c) => {
+    const rows = await c.env.DB.prepare(
+      `SELECT p.id AS product_id, p.name, p.unit, p.base_price_cents, COUNT(a.id) AS active_alerts,
+       MIN(a.target_price_cents) AS lowest_target_cents
+       FROM price_alerts a JOIN products p ON p.id=a.product_id
+       WHERE a.status='active' GROUP BY p.id ORDER BY active_alerts DESC, p.name LIMIT 50`,
+    ).all<{
+      product_id: string;
+      name: string;
+      unit: string;
+      base_price_cents: number;
+      active_alerts: number;
+      lowest_target_cents: number | null;
+    }>();
+    return c.json({
+      items: rows.results.map((row) => ({
+        productId: row.product_id,
+        name: row.name,
+        unit: row.unit,
+        currentPriceCents: row.base_price_cents,
+        activeAlerts: Number(row.active_alerts),
+        lowestTargetCents: row.lowest_target_cents,
+      })),
+    });
+  })
+  .put("/admin/products/:id/price", requireAction("price"), async (c) => {
+    const id = c.req.param("id");
+    const existing = await c.env.DB.prepare("SELECT id, name, base_price_cents FROM products WHERE id=?")
+      .bind(id)
+      .first<{ id: string; name: string; base_price_cents: number }>();
+    if (!existing) return c.json(errorEnvelope("not_found", "product not found", c.get("requestId")), 404);
+    const body = (await c.req.json().catch(() => null)) as { basePriceCents?: unknown; reason?: unknown } | null;
+    const next = Number(body?.basePriceCents);
+    if (!Number.isInteger(next) || next < 0) {
+      return c.json(errorEnvelope("invalid_request", "basePriceCents must be a whole number of cents", c.get("requestId")), 400);
+    }
+    const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : null;
+    const at = nowIso();
+    const who = actor(c);
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE products SET base_price_cents=? WHERE id=?").bind(next, id),
+      c.env.DB.prepare(
+        "INSERT INTO product_price_changes (id, product_id, old_price_cents, new_price_cents, reason, changed_by, changed_at) VALUES (?,?,?,?,?,?,?)",
+      ).bind(newId("pch"), id, existing.base_price_cents, next, reason, who.id, at),
+    ]);
+    let notified = 0;
+    if (next < existing.base_price_cents) {
+      const alerts = await c.env.DB.prepare(
+        `SELECT a.id, a.user_id, a.target_price_cents FROM price_alerts a JOIN users u ON u.id=a.user_id
+         WHERE a.product_id=? AND a.status='active' AND u.deleted_at IS NULL LIMIT 500`,
+      )
+        .bind(id)
+        .all<{ id: string; user_id: string; target_price_cents: number | null }>();
+      for (const alert of alerts.results) {
+        if (alert.target_price_cents !== null && next > alert.target_price_cents) continue;
+        await notify(c.env, {
+          userId: alert.user_id,
+          kind: "price",
+          title: `${existing.name} price dropped`,
+          body: `Now R${(next / 100).toFixed(2)} per ${existing.name}. Your alert target was R${((alert.target_price_cents ?? existing.base_price_cents) / 100).toFixed(2)}.`,
+          href: `/?p=${encodeURIComponent(id)}#specs`,
+        });
+        await c.env.DB.prepare("UPDATE price_alerts SET last_notified_at=? WHERE id=?").bind(at, alert.id).run();
+        notified += 1;
+      }
+    }
+    await audit(c.env.DB, {
+      actorId: who.id,
+      actorRole: who.role,
+      action: "product.price_updated",
+      entity: "product",
+      entityId: id,
+      detail: { oldPriceCents: existing.base_price_cents, newPriceCents: next, alertsNotified: notified },
+    });
+    return c.json({ productId: id, basePriceCents: next, alertsNotified: notified });
   })
   .get("/rails", async (c) => {
     const recent = (c.req.query("recent") ?? "")

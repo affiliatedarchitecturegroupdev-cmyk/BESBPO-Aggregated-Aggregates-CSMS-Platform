@@ -37,6 +37,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0027_loyalty_vouchers.sql"));
   db.exec(read("../migrations/0028_session_revocation.sql"));
   db.exec(read("../migrations/0029_case_studies.sql"));
+  db.exec(read("../migrations/0030_catalogue_rankings_alerts.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -275,5 +276,38 @@ test("case studies cannot be published without recorded consent", () => {
     "UPDATE case_studies SET consent_status='granted', consent_reference='CONSENT-1', consent_granted_at='2026-12-21T01:00:00Z', status='published' WHERE id='cs1'",
   ).run();
   assert.equal((db.prepare("SELECT status FROM case_studies WHERE id='cs1'").get() as { status: string }).status, "published");
+  db.close();
+});
+
+test("headline ranks and active price alerts are unique", () => {
+  const db = fresh();
+  db.prepare("INSERT INTO users(id,auth_id,email,created_at) VALUES('cust_1','auth_1','c@example.com','2026-12-21T00:00:00Z')").run();
+  db.prepare(
+    "INSERT INTO product_headlines(class_id,product_id,rank,source,updated_at) VALUES('c009','cement',1,'manual','2026-12-21T00:00:00Z')",
+  ).run();
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO product_headlines(class_id,product_id,rank,source,updated_at) VALUES('c009','g_mcem',1,'manual','2026-12-21T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare(
+    "INSERT INTO product_headlines(class_id,product_id,rank,source,updated_at) VALUES('c009','g_mcem',2,'manual','2026-12-21T00:00:00Z')",
+  ).run();
+  db.prepare(
+    "INSERT INTO price_alerts(id,user_id,product_id,status,created_at) VALUES('pa1','cust_1','cement','active','2026-12-21T00:00:00Z')",
+  ).run();
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO price_alerts(id,user_id,product_id,status,created_at) VALUES('pa2','cust_1','cement','active','2026-12-21T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare("UPDATE price_alerts SET status='cancelled' WHERE id='pa1'").run();
+  db.prepare(
+    "INSERT INTO price_alerts(id,user_id,product_id,status,created_at) VALUES('pa2','cust_1','cement','active','2026-12-21T00:00:00Z')",
+  ).run();
   db.close();
 });

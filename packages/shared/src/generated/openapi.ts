@@ -267,6 +267,40 @@ export const productSchema = z.object({
 });
 export type Product = z.infer<typeof productSchema>;
 
+export const headlineItemSchema = z.object({
+  classId: z.string(),
+  className: z.string(),
+  department: z.string(),
+  rank: z.number().int().min(1),
+  source: z.enum(["manual", "research", "sales"]),
+  note: z.string().nullable().optional(),
+  product: productSchema,
+});
+export type HeadlineItem = z.infer<typeof headlineItemSchema>;
+
+export const priceAlertSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  productName: z.string(),
+  unit: z.string(),
+  currentPriceCents: centsSchema,
+  targetPriceCents: z.number().int().min(0).nullable().optional(),
+  status: z.enum(["active", "cancelled"]),
+  createdAt: z.string(),
+  lastNotifiedAt: z.string().nullable().optional(),
+});
+export type PriceAlert = z.infer<typeof priceAlertSchema>;
+
+export const priceAlertDemandSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  currentPriceCents: centsSchema,
+  activeAlerts: z.number().int().min(0),
+  lowestTargetCents: z.number().int().min(0).nullable().optional(),
+});
+export type PriceAlertDemand = z.infer<typeof priceAlertDemandSchema>;
+
 export const reviewSubmitSchema = z.object({
   productId: z.string(),
   rating: z.number().int().min(1).max(5),

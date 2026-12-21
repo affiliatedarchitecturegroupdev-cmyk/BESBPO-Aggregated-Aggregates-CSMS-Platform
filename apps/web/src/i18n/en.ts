@@ -324,6 +324,30 @@ export const en = {
   "brands.heading": "Shop by brand",
   "brands.intro": "Every brand in the catalogue, with the number of active products.",
   "brands.count": "{count} products",
+  "home.headline": "Headline products",
+  "home.headlineIntro":
+    "Ranked by class from the catalogue team's current headline list. Placement changes as research and sales data arrive.",
+  "specs.alertTitle": "Price alert",
+  "specs.alertNote":
+    "We will notify you in the app when the card price drops to your target. Leave the target empty to hear about any drop.",
+  "specs.alertTarget": "Target card price (R, optional)",
+  "specs.alertButton": "Alert me when the price drops",
+  "specs.alertCreated": "Price alert saved. Find it under Account.",
+  "specs.alertError": "The price alert could not be saved.",
+  "alerts.title": "Price alerts — Aggregated Aggregates Credit",
+  "alerts.heading": "Price alerts",
+  "alerts.intro": "We watch the card price and notify you in the app when it drops to your target.",
+  "alerts.cancelled": "Price alert cancelled.",
+  "alerts.empty": "No active price alerts. Open a product sheet to set one.",
+  "alerts.current": "Now {price} per {unit}.",
+  "alerts.anyDrop": "Notify me on any drop.",
+  "alerts.target": "Notify me at or below {price}.",
+  "alerts.created": "Set on {date}.",
+  "alerts.cancel": "Cancel alert",
+  "alerts.past": "Past alerts",
+  "alerts.cancelledChip": "Cancelled",
+  "alerts.back": "Back to account",
+  "alerts.offline": "Price alerts are unavailable. Try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;

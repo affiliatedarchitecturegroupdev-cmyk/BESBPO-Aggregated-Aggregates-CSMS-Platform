@@ -43,6 +43,7 @@ export const accountEn = {
   "account.name": "Name (optional)",
   "account.continue": "Continue",
   "account.wishlist": "Credit wishlist",
+  "account.priceAlerts": "Price alerts",
   "account.profileLink": "Profile and data",
   "account.profileMetaTitle": "Profile and data — Aggregated Aggregates Credit",
   "account.profileHeading": "Profile and data",
