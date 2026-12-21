@@ -254,6 +254,28 @@ export async function getRails(recent: string[] = []): Promise<MerchRail[]> {
   }
 }
 
+export interface Headline {
+  classId: string;
+  className: string;
+  department: string;
+  rank: number;
+  source: string;
+  note: string | null;
+  product: Product;
+}
+
+export async function getHeadlines(limit = 12): Promise<Headline[]> {
+  try {
+    const data = await api<{ items: (Omit<Headline, "product"> & { product: ApiProduct })[] }>("/v1/catalogue/headlines");
+    return data.items
+      .filter((item) => item.rank === 1)
+      .slice(0, limit)
+      .map((item) => ({ ...item, product: toProduct(item.product) }));
+  } catch {
+    return [];
+  }
+}
+
 export interface TemplateLine {
   productId: string;
   productName: string;

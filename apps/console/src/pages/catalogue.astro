@@ -19,10 +19,30 @@ interface AdminProduct {
   specs: Spec[];
 }
 
+interface AdminClass {
+  id: string;
+  name: string;
+  department: string;
+  products: { id: string; name: string }[];
+  ranked: { product_id: string; rank: number; source: string; note: string | null }[];
+}
+
+interface PriceDemand {
+  productId: string;
+  name: string;
+  unit: string;
+  currentPriceCents: number;
+  activeAlerts: number;
+  lowestTargetCents: number | null;
+}
+
 const staff = Astro.locals.staff;
 const token = sessionToken(Astro.cookies);
 const canEdit = ["agent", "manager", "mgmt"].includes(staff?.role ?? "");
+const canPrice = staff?.role === "mgmt";
 let products: AdminProduct[] = [];
+let classes: AdminClass[] = [];
+let demand: PriceDemand[] = [];
 let error = "";
 
 async function uploadDatasheet(id: string, file: File): Promise<void> {
@@ -59,6 +79,33 @@ if (Astro.request.method === "POST") {
       await uploadDatasheet(id, file);
       return Astro.redirect(`/catalogue?ok=datasheet&q=${encodeURIComponent(field(form, "q", 80))}`);
     }
+    if (intent === "price") {
+      const rand = Number(field(form, "price", 20));
+      if (!Number.isFinite(rand) || rand < 0) throw new ApiError(400, "invalid_request", "Enter a card price in rand.");
+      await api(`/v1/catalogue/admin/products/${encodeURIComponent(id)}/price`, {
+        method: "PUT",
+        token,
+        body: JSON.stringify({ basePriceCents: Math.round(rand * 100), reason: field(form, "reason", 300) }),
+      });
+      return Astro.redirect(`/catalogue?ok=price&q=${encodeURIComponent(field(form, "q", 80))}`);
+    }
+    if (intent === "headline") {
+      const classId = field(form, "classId", 20);
+      const productIds = [1, 2, 3].map((rank) => field(form, `rank${rank}`, 80)).filter(Boolean);
+      await api(`/v1/catalogue/admin/headlines/${encodeURIComponent(classId)}`, {
+        method: "PUT",
+        token,
+        body: JSON.stringify({
+          items: productIds.map((productId, index) => ({
+            productId,
+            rank: index + 1,
+            source: field(form, "source", 20) || "manual",
+            note: field(form, "note", 300),
+          })),
+        }),
+      });
+      return Astro.redirect("/catalogue?ok=headline");
+    }
   } catch (cause) {
     error =
       cause instanceof ApiError
@@ -70,11 +117,22 @@ if (Astro.request.method === "POST") {
 }
 
 try {
-  products = (await api<{ items: AdminProduct[] }>("/v1/catalogue/admin/products", { token })).items;
+  const [productData, classData, demandData] = await Promise.all([
+    api<{ items: AdminProduct[] }>("/v1/catalogue/admin/products", { token }),
+    api<{ classes: AdminClass[] }>("/v1/catalogue/admin/headlines", { token }),
+    api<{ items: PriceDemand[] }>("/v1/catalogue/admin/price-alerts", { token }),
+  ]);
+  products = productData.items;
+  classes = classData.classes;
+  demand = demandData.items;
 } catch (cause) {
   error = describe(cause);
 }
 const q = (Astro.url.searchParams.get("q") ?? "").trim().toLowerCase();
+const hq = (Astro.url.searchParams.get("hq") ?? "").trim().toLowerCase();
+const headlineClasses = classes
+  .filter((item) => !hq || `${item.name} ${item.department} ${item.id}`.toLowerCase().includes(hq))
+  .slice(0, 24);
 const visible = products.filter((product) => !q || product.name.toLowerCase().includes(q) || product.id.includes(q)).slice(0, 40);
 const ok = Astro.url.searchParams.get("ok");
 const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
@@ -84,7 +142,90 @@ const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
   {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
   {ok === "specs" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Specs saved. The product sheet reads these rows.</p>}
   {ok === "datasheet" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Datasheet stored in R2.</p>}
+  {ok === "price" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Card price updated. Matching price alerts were notified.</p>}
+  {ok === "headline" && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">Headline ranking saved. The storefront rail uses the new order.</p>}
   {!canEdit && <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">Your role can view products but not edit specs or datasheets.</p>}
+  {!canPrice && <p class="mb-4 rounded-lg border border-seam/40 bg-seam/10 px-3 py-2 text-sm" role="status">Only management can change card prices.</p>}
+
+  <section class="card mb-4 p-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="font-display text-lg">Headline ranking</h2>
+        <p class="small mt-1">Rank up to three products per class. The storefront headline rail reads this order. Research and sales sources are labels only; a person still chooses the order.</p>
+      </div>
+      <form method="get" class="flex flex-wrap items-end gap-2">
+        <label class="label" for="hq">Find a class
+          <input id="hq" name="hq" value={hq} class="field mt-1" placeholder="Class or department" />
+        </label>
+        <button type="submit" class="btn-seam">Search</button>
+        {hq && <a href="/catalogue" class="btn-ghost">Clear</a>}
+      </form>
+    </div>
+    {headlineClasses.length === 0 ? (
+      <p class="mt-3 text-sm">No classes match.</p>
+    ) : (
+      <div class="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {headlineClasses.map((item) => {
+          const current = (rank: number) => item.ranked.find((row) => row.rank === rank)?.product_id ?? "";
+          return (
+            <form method="post" class="rounded-lg border border-line p-3">
+              <input type="hidden" name="intent" value="headline" />
+              <input type="hidden" name="classId" value={item.id} />
+              <p class="font-semibold">{item.name}</p>
+              <p class="small mono">{item.id} · {item.department} · {item.products.length} products</p>
+              {[1, 2, 3].map((rank) => (
+                <label class="label mt-2">Rank {rank}
+                  <select name={`rank${rank}`} class="field mt-1" disabled={!canEdit}>
+                    <option value="">— none —</option>
+                    {item.products.map((product) => (
+                      <option value={product.id} selected={current(rank) === product.id}>{product.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                <label class="label">Source
+                  <select name="source" class="field mt-1" disabled={!canEdit}>
+                    <option value="manual">Manual</option>
+                    <option value="research">Research</option>
+                    <option value="sales">Sales</option>
+                  </select>
+                </label>
+                <label class="label">Note
+                  <input name="note" maxlength="300" class="field mt-1" disabled={!canEdit} />
+                </label>
+              </div>
+              <button type="submit" class="btn-seam mt-2" disabled={!canEdit}>Save ranking</button>
+            </form>
+          );
+        })}
+      </div>
+    )}
+  </section>
+
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Price alert demand</h2>
+    <p class="small mt-1">Active customer alerts by product. A price drop notifies every active alert at or above the new price.</p>
+    {demand.length === 0 ? (
+      <p class="mt-2 text-sm">No active price alerts yet.</p>
+    ) : (
+      <div class="mt-2 overflow-x-auto">
+        <table class="table">
+          <thead><tr><th>Product</th><th>Current</th><th>Active alerts</th><th>Lowest target</th></tr></thead>
+          <tbody>
+            {demand.map((item) => (
+              <tr>
+                <td>{item.name}</td>
+                <td class="mono">{rands(item.currentPriceCents)}</td>
+                <td class="mono">{item.activeAlerts}</td>
+                <td class="mono">{item.lowestTargetCents === null ? "any drop" : rands(item.lowestTargetCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
 
   <section class="card p-4">
     <h2 class="font-display text-lg">Specs and datasheets</h2>
@@ -131,6 +272,24 @@ const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
           </div>
           <button type="submit" class="btn-seam mt-3" disabled={!canEdit}>Save specs</button>
         </form>
+
+        {canPrice && (
+          <form method="post" class="mt-4 border-t border-line pt-3">
+            <input type="hidden" name="intent" value="price" />
+            <input type="hidden" name="id" value={product.id} />
+            <input type="hidden" name="q" value={q} />
+            <p class="text-sm font-semibold">Card price</p>
+            <div class="mt-2 grid gap-2 sm:grid-cols-2">
+              <label class="label">Price (R)
+                <input name="price" type="number" min="0" step="0.01" value={(product.basePriceCents / 100).toFixed(2)} class="field mt-1" />
+              </label>
+              <label class="label">Reason
+                <input name="reason" maxlength="300" class="field mt-1" placeholder="Supplier change" />
+              </label>
+            </div>
+            <button type="submit" class="btn-ghost mt-2">Update price</button>
+          </form>
+        )}
 
         <form method="post" enctype="multipart/form-data" class="mt-4 border-t border-line pt-3">
           <input type="hidden" name="intent" value="datasheet" />

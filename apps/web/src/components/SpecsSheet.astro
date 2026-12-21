@@ -13,6 +13,7 @@ const price = cardPrice(product);
 const reviews = product.reviews ?? [];
 const ratingCount = product.ratingCount ?? reviews.length;
 const ratingAverage = product.ratingAverage ?? null;
+const alertState = Astro.url.searchParams.get("alert");
 ---
 <div class="fixed inset-0 z-40 bg-basalt/50" aria-hidden="true"></div>
 <section
@@ -88,6 +89,18 @@ const ratingAverage = product.ratingAverage ?? null;
       <input type="hidden" name="productId" value={product.id} />
       <input type="hidden" name="quantity" value={Math.max(1, product.step)} />
       <button type="submit" class="btn-ghost min-h-[44px] w-full text-sm">{t(lang, "wishlist.add")}</button>
+    </form>
+
+    <form method="post" action="/api/price-alerts" class="rounded-lg border border-line p-3">
+      <input type="hidden" name="productId" value={product.id} />
+      <h3 class="font-display text-base">{t(lang, "specs.alertTitle")}</h3>
+      <p class="small mt-1">{t(lang, "specs.alertNote")}</p>
+      <label class="label mt-2" for="targetPrice">{t(lang, "specs.alertTarget")}
+        <input id="targetPrice" name="targetPrice" type="number" min="0" step="0.01" placeholder={(price.totalCents / 100).toFixed(2)} class="field mt-1" />
+      </label>
+      <button type="submit" class="btn-ghost mt-2 min-h-[44px] w-full text-sm">{t(lang, "specs.alertButton")}</button>
+      {alertState === "created" && <p class="mt-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{t(lang, "specs.alertCreated")}</p>}
+      {alertState === "error" && <p class="mt-2 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "specs.alertError")}</p>}
     </form>
 
     <p class="small">

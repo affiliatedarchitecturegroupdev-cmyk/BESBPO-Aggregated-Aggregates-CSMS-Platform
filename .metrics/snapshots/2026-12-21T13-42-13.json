@@ -1,0 +1,222 @@
+{
+  "at": "2026-12-21T13:42:13.134Z",
+  "label": "CON-005 headline rankings and price alerts",
+  "commit": "c2197e2",
+  "branch": "feat/con-005-catalogue-rankings",
+  "totals": {
+    "files": 371,
+    "lines": 38869
+  },
+  "byArea": {
+    "API": {
+      "files": 62,
+      "lines": 12385,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 58,
+          "lines": 12315
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 129,
+      "lines": 10378,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".txt": {
+          "files": 1,
+          "lines": 6
+        },
+        ".astro": {
+          "files": 65,
+          "lines": 5951
+        },
+        ".ts": {
+          "files": 55,
+          "lines": 4218
+        },
+        ".js": {
+          "files": 1,
+          "lines": 25
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 38,
+      "lines": 3920,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 8,
+          "lines": 197
+        },
+        ".astro": {
+          "files": 23,
+          "lines": 3612
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 68,
+      "lines": 4556,
+      "byExt": {
+        ".sql": {
+          "files": 32,
+          "lines": 1151
+        },
+        ".json": {
+          "files": 12,
+          "lines": 407
+        },
+        ".ts": {
+          "files": 22,
+          "lines": 2964
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 13,
+      "lines": 952,
+      "byExt": {
+        ".mjs": {
+          "files": 11,
+          "lines": 797
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 9,
+      "lines": 1216,
+      "byExt": {
+        ".ts": {
+          "files": 9,
+          "lines": 1216
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 279,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 190
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 42,
+      "lines": 5114,
+      "byExt": {
+        ".md": {
+          "files": 37,
+          "lines": 1909
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 313
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 2759
+        }
+      }
+    }
+  }
+}

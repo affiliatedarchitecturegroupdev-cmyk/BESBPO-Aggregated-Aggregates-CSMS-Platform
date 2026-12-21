@@ -241,6 +241,11 @@ export const account = new Hono<AppBindings>()
     )
       .bind(claims.sub)
       .all();
+    const alerts = await c.env.DB.prepare(
+      "SELECT product_id, target_price_cents, status, created_at, last_notified_at FROM price_alerts WHERE user_id=? ORDER BY created_at DESC",
+    )
+      .bind(claims.sub)
+      .all();
     const requests = await c.env.DB.prepare(
       "SELECT kind, status, reference, created_at, completed_at FROM account_requests WHERE user_id=? ORDER BY created_at DESC",
     )
@@ -271,6 +276,7 @@ export const account = new Hono<AppBindings>()
         lines: lines.results.filter((line) => (line as { order_ref: string }).order_ref === order.order_ref),
       })),
       notifications: notifications.results,
+      priceAlerts: alerts.results,
       consents: consents.results,
       requests: requests.results,
     });
@@ -292,6 +298,7 @@ export const account = new Hono<AppBindings>()
       ),
       c.env.DB.prepare("UPDATE orders SET delivery_address_id=NULL WHERE user_id=?").bind(claims.sub),
       c.env.DB.prepare("DELETE FROM addresses WHERE user_id=?").bind(claims.sub),
+      c.env.DB.prepare("DELETE FROM price_alerts WHERE user_id=?").bind(claims.sub),
       c.env.DB.prepare("DELETE FROM notifications WHERE user_id=?").bind(claims.sub),
       c.env.DB.prepare("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL").bind(at, claims.sub),
     ]);

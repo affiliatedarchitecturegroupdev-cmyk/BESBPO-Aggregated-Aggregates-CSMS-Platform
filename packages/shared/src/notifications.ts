@@ -1,6 +1,6 @@
 import type { EmailLocale } from "./emails.ts";
 
-export type NotificationKind = "order" | "credit" | "payment" | "creator" | "system";
+export type NotificationKind = "order" | "credit" | "payment" | "creator" | "price" | "system";
 
 export interface NotificationDto {
   id: string;

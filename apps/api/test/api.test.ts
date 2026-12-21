@@ -130,6 +130,104 @@ test("catalogue lists 115 products, searches, and returns spec rows", async () =
   assert.equal((await app.request("/v1/catalogue/products/nope", {}, env)).status, 404);
 });
 
+test("headline ranking and price alerts follow staff permissions and notify on a drop", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const mgmt = await staffToken("mgmt");
+  const customer = await customerToken();
+
+  const classes = await app.request("/v1/catalogue/admin/headlines", { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(classes.status, 200);
+  const classList = ((await classes.json()) as { classes: { id: string; products: { id: string }[] }[] }).classes;
+  const cementClass = classList.find((item) => item.id === "c009");
+  assert.ok(cementClass);
+  assert.ok(cementClass.products.some((item) => item.id === "cement"));
+
+  const ranked = await app.request(
+    "/v1/catalogue/admin/headlines/c009",
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${manager}` },
+      body: JSON.stringify({
+        items: [
+          { productId: "cement", rank: 1, source: "research", note: "Founder headline list" },
+          { productId: "g_mcem", rank: 2, source: "manual" },
+        ],
+      }),
+    },
+    env,
+  );
+  assert.equal(ranked.status, 200);
+
+  const publicHeadlines = await app.request("/v1/catalogue/headlines", {}, env);
+  const headlineItems = ((await publicHeadlines.json()) as { items: { classId: string; rank: number; product: { id: string } }[] }).items;
+  assert.deepEqual(
+    headlineItems.filter((item) => item.classId === "c009").map((item) => [item.rank, item.product.id]),
+    [
+      [1, "cement"],
+      [2, "g_mcem"],
+    ],
+  );
+
+  const wrongClass = await app.request(
+    "/v1/catalogue/admin/headlines/c009",
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${manager}` },
+      body: JSON.stringify({ items: [{ productId: "tile", rank: 1 }] }),
+    },
+    env,
+  );
+  assert.equal(wrongClass.status, 400);
+
+  const alert = await app.request("/v1/price-alerts", json({ productId: "cement", targetPriceCents: 10000 }, customer), env);
+  assert.equal(alert.status, 201);
+  const alertBody = (await alert.json()) as { id: string; productId: string; targetPriceCents: number };
+  assert.equal(alertBody.productId, "cement");
+  assert.equal(alertBody.targetPriceCents, 10000);
+
+  const managerPrice = await app.request(
+    "/v1/catalogue/admin/products/cement/price",
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${manager}` },
+      body: JSON.stringify({ basePriceCents: 9000 }),
+    },
+    env,
+  );
+  assert.equal(managerPrice.status, 403);
+
+  const mgmtPrice = await app.request(
+    "/v1/catalogue/admin/products/cement/price",
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${mgmt}` },
+      body: JSON.stringify({ basePriceCents: 9900, reason: "Supplier decrease" }),
+    },
+    env,
+  );
+  assert.equal(mgmtPrice.status, 200);
+  assert.equal(((await mgmtPrice.json()) as { alertsNotified: number }).alertsNotified, 1);
+
+  const notes = await app.request("/v1/notifications", { headers: { authorization: `Bearer ${customer}` } }, env);
+  const noteItems = ((await notes.json()) as { items: { kind: string; title: string }[] }).items;
+  assert.ok(noteItems.some((item) => item.kind === "price" && item.title.includes("Cement")));
+
+  const demand = await app.request("/v1/catalogue/admin/price-alerts", { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(demand.status, 200);
+  const demandItems = ((await demand.json()) as { items: { productId: string; activeAlerts: number }[] }).items;
+  assert.equal(demandItems.find((item) => item.productId === "cement")?.activeAlerts, 1);
+
+  const cancelled = await app.request(
+    `/v1/price-alerts/${alertBody.id}`,
+    { method: "DELETE", headers: { authorization: `Bearer ${customer}` } },
+    env,
+  );
+  assert.equal(cancelled.status, 200);
+  const after = await app.request("/v1/price-alerts", { headers: { authorization: `Bearer ${customer}` } }, env);
+  assert.equal(((await after.json()) as { items: { status: string }[] }).items[0]?.status, "cancelled");
+});
+
 test("seven completeness templates expose tiers and prototype quantities", async () => {
   const env = makeEnv();
   const response = await app.request("/v1/catalogue/templates", {}, env);

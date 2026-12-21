@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.9.2
+  version: 0.9.3
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -328,6 +328,40 @@ components:
           items: { $ref: "#/components/schemas/ProductReview" }
         ratingAverage: { type: [number, "null"] }
         ratingCount: { type: integer }
+    HeadlineItem:
+      type: object
+      required: [classId, className, department, rank, source, product]
+      properties:
+        classId: { type: string }
+        className: { type: string }
+        department: { type: string }
+        rank: { type: integer, minimum: 1 }
+        source: { type: string, enum: [manual, research, sales] }
+        note: { type: [string, "null"] }
+        product: { $ref: "#/components/schemas/Product" }
+    PriceAlert:
+      type: object
+      required: [id, productId, productName, unit, currentPriceCents, status, createdAt]
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        productName: { type: string }
+        unit: { type: string }
+        currentPriceCents: { $ref: "#/components/schemas/Cents" }
+        targetPriceCents: { type: [integer, "null"], minimum: 0 }
+        status: { type: string, enum: [active, cancelled] }
+        createdAt: { type: string, format: date-time }
+        lastNotifiedAt: { type: [string, "null"], format: date-time }
+    PriceAlertDemand:
+      type: object
+      required: [productId, name, unit, currentPriceCents, activeAlerts]
+      properties:
+        productId: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        currentPriceCents: { $ref: "#/components/schemas/Cents" }
+        activeAlerts: { type: integer, minimum: 0 }
+        lowestTargetCents: { type: [integer, "null"], minimum: 0 }
     ProductReview:
       type: object
       required: [id, rating, body, createdAt]
@@ -1200,6 +1234,169 @@ paths:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/MerchRail" }
+  /v1/catalogue/headlines:
+    get:
+      summary: Headline products ranked by class
+      responses:
+        "200":
+          description: ranked headline products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/HeadlineItem" }
+  /v1/catalogue/admin/headlines:
+    get:
+      summary: Product classes with products and current headline ranks
+      security: [{ staffJwt: [] }]
+      responses:
+        "200":
+          description: classes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        department: { type: string }
+                        products:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id: { type: string }
+                              name: { type: string }
+                        ranked:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              product_id: { type: string }
+                              rank: { type: integer }
+                              source: { type: string }
+                              note: { type: [string, "null"] }
+  /v1/catalogue/admin/headlines/{classId}:
+    put:
+      summary: Replace the headline ranking for one product class
+      security: [{ staffJwt: [] }]
+      parameters:
+        - { name: classId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [productId, rank]
+                    properties:
+                      productId: { type: string }
+                      rank: { type: integer, minimum: 1 }
+                      source: { type: string, enum: [manual, research, sales] }
+                      note: { type: string }
+      responses:
+        "200": { description: ranking saved }
+        "400": { description: invalid ranking }
+        "404": { description: class not found }
+  /v1/catalogue/admin/price-alerts:
+    get:
+      summary: Active price alert demand by product
+      security: [{ staffJwt: [] }]
+      responses:
+        "200":
+          description: demand
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PriceAlertDemand" }
+  /v1/catalogue/admin/products/{id}/price:
+    put:
+      summary: Change a card price and notify matching price alerts
+      security: [{ staffJwt: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [basePriceCents]
+              properties:
+                basePriceCents: { $ref: "#/components/schemas/Cents" }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: price updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  productId: { type: string }
+                  basePriceCents: { $ref: "#/components/schemas/Cents" }
+                  alertsNotified: { type: integer }
+        "403": { description: management only }
+  /v1/price-alerts:
+    get:
+      summary: List the signed-in customer's price alerts
+      security: [{ customerJwt: [] }]
+      responses:
+        "200":
+          description: alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PriceAlert" }
+    post:
+      summary: Create or update an active price alert
+      security: [{ customerJwt: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId]
+              properties:
+                productId: { type: string }
+                targetPriceCents: { type: [integer, "null"], minimum: 0 }
+      responses:
+        "201": { description: alert saved }
+        "400": { description: invalid request }
+        "404": { description: product not found }
+  /v1/price-alerts/{id}:
+    delete:
+      summary: Cancel a price alert
+      security: [{ customerJwt: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: cancelled }
+        "404": { description: alert not found }
   /v1/catalogue/products/{id}/image:
     post:
       summary: Upload or replace a product image in R2

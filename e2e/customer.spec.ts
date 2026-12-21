@@ -574,3 +574,24 @@ test("responsible disclosure page and security.txt give a private reporting rout
   expect(txt.ok()).toBeTruthy();
   expect(await txt.text()).toContain("Policy: https://credit.aggregated.besbpo.co.za/security");
 });
+
+test("customer sets and cancels a price alert", async ({ page }) => {
+  const email = `alerts+${Date.now()}@example.com`;
+  await page.goto("/account");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Name (optional)").fill("Alert Tester");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.goto("/?p=cement#specs");
+  await page.getByLabel(/Target card price/).fill("80");
+  await page.getByRole("button", { name: "Alert me when the price drops" }).click();
+  await expect(page.getByText("Price alert saved.")).toBeVisible();
+
+  await page.goto("/account/price-alerts");
+  await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
+  await expect(page.getByText("Cement 50 kg 42.5N")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel alert" }).click();
+  await expect(page.getByText("Price alert cancelled.")).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+});

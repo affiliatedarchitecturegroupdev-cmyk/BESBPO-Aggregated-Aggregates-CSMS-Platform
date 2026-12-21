@@ -199,7 +199,11 @@ test("manager edits a product spec and uploads a datasheet", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Products and specs" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Clay stock brick" }).first()).toBeVisible();
 
-  const card = page.locator("section.card", { hasText: "Clay stock brick" }).first();
+  const card = page
+    .locator("section.card")
+    .filter({ has: page.locator('input[name="specLabel"]') })
+    .filter({ hasText: "Clay stock brick" })
+    .first();
   await card.locator('input[name="specLabel"]').first().fill("Format");
   await card.locator('input[name="specValue"]').first().fill("222 x 106 x 73 mm");
   await card.getByRole("button", { name: "Save specs" }).click();
