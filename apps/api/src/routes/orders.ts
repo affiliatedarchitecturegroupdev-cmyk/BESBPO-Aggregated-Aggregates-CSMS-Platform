@@ -253,6 +253,7 @@ export const orders = new Hono<AppBindings>()
       .first<{ lines: number; manual: number | null }>();
     const deliveryPartner =
       body.deliveryMethod === "collect" ? "collection" : basket && basket.lines > 0 && !basket.manual ? "pargo" : "besbpo_fleet";
+    let claimedVoucherId: string | null = null;
     if (quote.voucher_code) {
       const voucher = await findActiveVoucher(c.env.DB, claims.sub, quote.voucher_code);
       if (!voucher || quote.total_cents + quote.discount_cents < voucher.min_spend_cents) {
@@ -264,6 +265,7 @@ export const orders = new Hono<AppBindings>()
       if (Number(claimed.meta.changes ?? 0) === 0) {
         return c.json(errorEnvelope("conflict", "voucher is no longer available", c.get("requestId")), 409);
       }
+      claimedVoucherId = voucher.id;
     }
     try {
       await c.env.DB.batch([
@@ -300,11 +302,11 @@ export const orders = new Hono<AppBindings>()
         c.env.DB.prepare("UPDATE vouchers SET redeemed_order_id=? WHERE upper(code)=?").bind(id, quote.voucher_code),
       ]);
     } catch (error) {
-      if (quote.voucher_code) {
+      if (claimedVoucherId) {
         await c.env.DB.prepare(
-          "UPDATE vouchers SET status='active', redeemed_order_id=NULL, redeemed_at=NULL WHERE redeemed_order_id=? AND status='redeemed'",
+          "UPDATE vouchers SET status='active', redeemed_order_id=NULL, redeemed_at=NULL WHERE id=? AND status='redeemed'",
         )
-          .bind(id)
+          .bind(claimedVoucherId)
           .run();
       }
       throw error;

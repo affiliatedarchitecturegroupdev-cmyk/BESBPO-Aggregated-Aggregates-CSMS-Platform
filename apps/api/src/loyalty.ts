@@ -154,16 +154,21 @@ export async function redeemPoints(db: D1Database, userId: string, points: numbe
   const id = newId("vou");
   const code = randomCode("AAV-", 8);
   const expiresAt = new Date(Date.now() + VOUCHER_VALID_MONTHS * 30 * 86_400_000).toISOString();
-  await db.batch([
-    db
-      .prepare("INSERT INTO loyalty_entries (id, user_id, order_id, points, kind, reason, created_at) VALUES (?,?,?,?,?,?,?)")
-      .bind(newId("loy"), userId, null, -points, "redeem", `Redeemed ${points} points`, at),
-    db
-      .prepare(
-        "INSERT INTO vouchers (id, code, user_id, kind, value_cents, min_spend_cents, status, expires_at, created_at) VALUES (?,?,?,'loyalty',?,?,'active',?,?)",
-      )
-      .bind(id, code, userId, valueCents, minSpendCents, expiresAt, at),
-  ]);
+  try {
+    await db.batch([
+      db
+        .prepare("INSERT INTO loyalty_entries (id, user_id, order_id, points, kind, reason, created_at) VALUES (?,?,?,?,?,?,?)")
+        .bind(newId("loy"), userId, null, -points, "redeem", `Redeemed ${points} points`, at),
+      db
+        .prepare(
+          "INSERT INTO vouchers (id, code, user_id, kind, value_cents, min_spend_cents, status, expires_at, created_at) VALUES (?,?,?,'loyalty',?,?,'active',?,?)",
+        )
+        .bind(id, code, userId, valueCents, minSpendCents, expiresAt, at),
+    ]);
+  } catch (error) {
+    await db.prepare("UPDATE loyalty_accounts SET points_balance=points_balance+? WHERE user_id=?").bind(points, userId).run();
+    throw error;
+  }
   await audit(db, {
     actorId: userId,
     actorRole: "customer",
