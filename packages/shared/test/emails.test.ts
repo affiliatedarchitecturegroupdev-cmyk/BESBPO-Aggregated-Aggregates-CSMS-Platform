@@ -4,8 +4,8 @@ import { EMAIL_TEMPLATE_KEYS, localeFromLanguage, renderEmail } from "../src/ema
 
 const locales = ["en", "zu", "af"] as const;
 
-test("all 17 transactional templates render in three languages", () => {
-  assert.equal(EMAIL_TEMPLATE_KEYS.length, 17);
+test("all 18 transactional templates render in three languages", () => {
+  assert.equal(EMAIL_TEMPLATE_KEYS.length, 18);
   for (const key of EMAIL_TEMPLATE_KEYS) {
     for (const locale of locales) {
       const rendered = renderEmail(key, locale, {
@@ -24,6 +24,8 @@ test("all 17 transactional templates render in three languages", () => {
         note: "Looks good.",
         reason: "affordability",
         expiresMinutes: 15,
+        itemCount: 2,
+        unsubscribeUrl: "https://credit.example.test/unsubscribe?token=t",
       });
       assert.ok(rendered.subject.length > 3, `${key}/${locale} subject`);
       assert.ok(rendered.html.includes("Aggregated Aggregates"), `${key}/${locale} html`);
