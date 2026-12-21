@@ -314,6 +314,24 @@ export const sponsoredCardSchema = z.object({
 });
 export type SponsoredCard = z.infer<typeof sponsoredCardSchema>;
 
+export const guestOrderLookupSchema = z.object({
+  ref: z.string().max(40),
+  contact: z.string().max(160),
+});
+export type GuestOrderLookup = z.infer<typeof guestOrderLookupSchema>;
+
+export const cartReminderSchema = z.object({
+  email: z.string().email(),
+  locale: z.enum(["en", "zu", "af"]).optional(),
+  consent: z.boolean(),
+  lines: z.array(z.object({
+    productId: z.string(),
+    quantity: z.number().int().min(1).max(10000),
+    labourInLoan: z.boolean().optional(),
+  })).min(1).max(40),
+});
+export type CartReminder = z.infer<typeof cartReminderSchema>;
+
 export const sponsoredCardSubmitSchema = z.object({
   title: z.string().min(3).max(120),
   body: z.string().min(10).max(500),

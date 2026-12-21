@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppBindings, Env } from "./env.ts";
+import { runCartReminders } from "./jobs/cart-reminders.ts";
 import { runPriceLockExpiry } from "./jobs/price-lock.ts";
 import { runPolling, runReconciliation } from "./jobs/reconcile.ts";
 import { attachSession } from "./middleware/auth.ts";
@@ -15,6 +16,7 @@ import { adminReviews } from "./routes/admin-reviews.ts";
 import { adminSponsored } from "./routes/admin-sponsored.ts";
 import { adminSuppliers } from "./routes/admin-suppliers.ts";
 import { auth } from "./routes/auth.ts";
+import { cart } from "./routes/cart.ts";
 import { catalogue } from "./routes/catalogue.ts";
 import { consent } from "./routes/consent.ts";
 import { creators } from "./routes/creators.ts";
@@ -41,6 +43,7 @@ app.use("*", requestBodyLimit);
 app.use("*", attachSession);
 app.route("/health", health);
 app.route("/v1/auth", auth);
+app.route("/v1", cart);
 app.route("/v1/catalogue", catalogue);
 app.route("/v1/creators", creators);
 app.route("/v1/quotes", quotes);
@@ -69,8 +72,12 @@ app.notFound((c) => c.json({ error: { code: "not_found", reference: c.get("reque
 app.onError(errorHandler);
 
 export async function runScheduledJobs(env: Env, cron = "") {
-  const [quotes, loans] = await Promise.all([runPriceLockExpiry(env), cron === "0 * * * *" ? runReconciliation(env) : runPolling(env)]);
-  return { quotes, loans };
+  const [quotes, loans, reminders] = await Promise.all([
+    runPriceLockExpiry(env),
+    cron === "0 * * * *" ? runReconciliation(env) : runPolling(env),
+    runCartReminders(env, undefined, cron === "0 * * * *"),
+  ]);
+  return { quotes, loans, reminders };
 }
 
 export default {

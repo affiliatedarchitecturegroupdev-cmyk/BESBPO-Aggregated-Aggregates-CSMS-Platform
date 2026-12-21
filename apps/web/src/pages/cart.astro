@@ -14,6 +14,7 @@ const count = cartCount(cart);
 const priced = await priceCart(cart);
 const b = priced.breakdown;
 const belowMinimum = b.limit === "below_minimum";
+const reminder = Astro.url.searchParams.get("reminder");
 const rows = [
   { label: t(lang, "cart.materials"), value: b.materialsCents },
   { label: t(lang, "cart.labour"), value: b.labourCents },
@@ -27,6 +28,10 @@ const rows = [
   <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
     <h1 class="mt-5 font-display text-2xl">{t(lang, "cart.title")}</h1>
     <p class="small mt-1">{t(lang, "cart.intro")}</p>
+
+    {reminder === "sent" && <p class="mt-3 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{t(lang, "cart.reminderSent")}</p>}
+    {reminder === "unsubscribed" && <p class="mt-3 rounded-lg border border-line bg-limestone px-3 py-2 text-sm" role="status">{t(lang, "cart.reminderUnsubscribed")}</p>}
+    {reminder === "error" && <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{t(lang, "cart.reminderError")}</p>}
 
     {
       priced.offline && (
@@ -114,6 +119,21 @@ const rows = [
             </div>
             <form method="post" action="/api/cart/clear" class="mt-3">
               <button type="submit" class="inline-flex min-h-[44px] items-center text-sm text-slate underline">{t(lang, "cart.empty")}</button>
+            </form>
+          </section>
+
+          <section class="card mt-4 p-4" aria-labelledby="reminder-title">
+            <h2 id="reminder-title" class="font-display text-lg">{t(lang, "cart.reminderTitle")}</h2>
+            <p class="small mt-1">{t(lang, "cart.reminderIntro")}</p>
+            <form method="post" action="/api/cart/reminder" class="mt-3 space-y-3">
+              <label class="label" for="reminder-email">{t(lang, "cart.reminderEmail")}
+                <input id="reminder-email" name="email" type="email" autocomplete="email" class="field mt-1" required />
+              </label>
+              <label class="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="consent" value="on" required class="mt-0.5 h-5 w-5" />
+                <span>{t(lang, "cart.reminderConsent")}</span>
+              </label>
+              <button type="submit" class="btn-ghost">{t(lang, "cart.reminderSubmit")}</button>
             </form>
           </section>
         </>

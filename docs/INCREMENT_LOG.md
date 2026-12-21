@@ -56,6 +56,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 32 | 2026-12-21 | Growth and quality batch: compare and brands, sponsored cards, cancellation and supplier-pay E2E | GRW-002, GRW-005, QA-002 | 344 | 35,002 | +10 | +1,248 | 57 API + 83 E2E + full unit suite pass | GRW-002 adds brand data and counts, advanced search filters and a four-product compare table. GRW-005 adds a moderated sponsored-card table, management submission, approve/reject/pause/resume transitions, HTTPS link checks and a labelled storefront rail. QA-002 adds Playwright coverage for customer cancellation and the two-person supplier payment flow, and fixes the order page to refetch after cancellation. |
 
+| 33 | 2026-12-21 | Guest order lookup and lawful basket reminders | GRW-006 | 349 | 35,576 | +5 | +574 | 59 API + 85 E2E + full unit suite pass | Guests look up status with the order reference plus the matching email or mobile; the response omits basket, totals and address. The cart offers one explicit opt-in reminder, stores the consent version, sends once through the outbox and honours an unsubscribe link. Lookup attempts are capped per reference and IP, and terminal reminder rows are pruned after 30 days. Migration `0026_guest_lookup_cart_reminders.sql`. |
+
 ## How to add a row
 
 1. Finish and verify the task.
