@@ -37,7 +37,9 @@
     "cf:bootstrap": "node infra/cloudflare/bootstrap.mjs",
     "deploy:dev": "node infra/cloudflare/deploy.mjs dev",
     "deploy:staging": "node infra/cloudflare/deploy.mjs staging",
-    "deploy:production": "node infra/cloudflare/deploy.mjs production"
+    "deploy:production": "node infra/cloudflare/deploy.mjs production",
+    "loadtest:feed": "node tools/load-test.mjs --scenario feed --concurrency 5000 --duration 60 --think-time-ms 60000 --ramp-ms 60000",
+    "loadtest:checkout": "node tools/load-test.mjs --scenario checkout --duration 60 --rate-per-hour 200"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
