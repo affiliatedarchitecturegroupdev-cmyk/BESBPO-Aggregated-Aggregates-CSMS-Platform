@@ -1,5 +1,7 @@
 ---
 import LegalDocView from "../components/LegalDoc.astro";
-import { legalDocs } from "../lib/legal.ts";
+import { getLegalDoc } from "../lib/legal.ts";
+
+const doc = await getLegalDoc("terms-and-conditions");
 ---
-<LegalDocView doc={legalDocs.terms} />
+<LegalDocView doc={doc} />

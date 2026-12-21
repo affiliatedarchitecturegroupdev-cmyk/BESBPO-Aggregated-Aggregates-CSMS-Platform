@@ -38,8 +38,10 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0028_session_revocation.sql"));
   db.exec(read("../migrations/0029_case_studies.sql"));
   db.exec(read("../migrations/0030_catalogue_rankings_alerts.sql"));
+  db.exec(read("../migrations/0031_legal_documents.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
+  db.exec(read("../seed_legal.sql"));
   return db;
 }
 
@@ -309,5 +311,42 @@ test("headline ranks and active price alerts are unique", () => {
   db.prepare(
     "INSERT INTO price_alerts(id,user_id,product_id,status,created_at) VALUES('pa2','cust_1','cement','active','2026-12-21T00:00:00Z')",
   ).run();
+  db.close();
+});
+
+test("legal documents keep one version number per slug and only draft or published states", () => {
+  const db = fresh();
+  const docs = db.prepare("SELECT COUNT(*) AS n FROM legal_documents").get() as { n: number };
+  const versions = db.prepare("SELECT COUNT(*) AS n FROM legal_document_versions WHERE status='published'").get() as {
+    n: number;
+  };
+  assert.equal(Number(docs.n), 15);
+  assert.equal(Number(versions.n), 15);
+
+  db.prepare(
+    "INSERT INTO legal_documents(slug,title,current_version,updated_at) VALUES('test-policy','Test policy',1,'2026-12-21T00:00:00Z')",
+  ).run();
+  db.prepare(
+    "INSERT INTO legal_document_versions(id,slug,version,title,intro,sections_json,status,created_at) VALUES('ldv1','test-policy',1,'Test','Intro','[]','published','2026-12-21T00:00:00Z')",
+  ).run();
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO legal_document_versions(id,slug,version,title,intro,sections_json,status,created_at) VALUES('ldv2','test-policy',1,'Test','Intro','[]','draft','2026-12-21T00:00:00Z')",
+      )
+      .run(),
+  );
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO legal_document_versions(id,slug,version,title,intro,sections_json,status,created_at) VALUES('ldv3','test-policy',2,'Test','Intro','[]','live','2026-12-21T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare("DELETE FROM legal_documents WHERE slug='test-policy'").run();
+  const left = db.prepare("SELECT COUNT(*) AS n FROM legal_document_versions WHERE slug='test-policy'").get() as {
+    n: number;
+  };
+  assert.equal(Number(left.n), 0);
   db.close();
 });

@@ -301,6 +301,38 @@ export const priceAlertDemandSchema = z.object({
 });
 export type PriceAlertDemand = z.infer<typeof priceAlertDemandSchema>;
 
+export const legalSectionSchema = z.object({
+  heading: z.string().max(200),
+  body: z.array(z.string().max(2000)).min(1).max(20),
+});
+export type LegalSection = z.infer<typeof legalSectionSchema>;
+
+export const legalDocSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  intro: z.string(),
+  sections: z.array(legalSectionSchema),
+  version: z.number().int().min(1),
+  status: z.enum(["draft", "published"]).optional(),
+  reviewReference: z.string().nullable().optional(),
+  publishedAt: z.string().nullable().optional(),
+});
+export type LegalDoc = z.infer<typeof legalDocSchema>;
+
+export const legalDocWriteSchema = z.object({
+  title: z.string().max(160),
+  intro: z.string().max(2000),
+  sections: z.array(legalSectionSchema).min(1).max(30),
+  note: z.string().max(500).optional(),
+});
+export type LegalDocWrite = z.infer<typeof legalDocWriteSchema>;
+
+export const legalPublishSchema = z.object({
+  version: z.number().int().min(1),
+  reviewReference: z.string().min(3).max(300),
+});
+export type LegalPublish = z.infer<typeof legalPublishSchema>;
+
 export const reviewSubmitSchema = z.object({
   productId: z.string(),
   rating: z.number().int().min(1).max(5),

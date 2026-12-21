@@ -1,5 +1,7 @@
 ---
 import LegalDocView from "../components/LegalDoc.astro";
-import { legalDocs } from "../lib/legal.ts";
+import { getLegalDoc } from "../lib/legal.ts";
+
+const doc = await getLegalDoc("paia-manual");
 ---
-<LegalDocView doc={legalDocs.paia} />
+<LegalDocView doc={doc} />

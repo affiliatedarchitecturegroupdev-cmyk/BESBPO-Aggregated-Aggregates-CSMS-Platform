@@ -270,3 +270,17 @@ test("manager publishes a case study only after consent and withdraws it", async
   await page.goto("http://127.0.0.1:4321/case-studies");
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 });
+
+test("management opens the legal CMS and sees every policy version", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("mgmt");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/legal");
+  await expect(page.getByRole("heading", { name: "Legal and policy pages" })).toBeVisible();
+  await expect(page.locator('select[name="slug"] option')).toHaveCount(15);
+  await expect(page.getByText("Sections JSON")).toBeVisible();
+  await expect(page.getByText("Attorney review reference", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Versions" })).toBeVisible();
+  await expect(page.getByText("published v1").first()).toBeVisible();
+});

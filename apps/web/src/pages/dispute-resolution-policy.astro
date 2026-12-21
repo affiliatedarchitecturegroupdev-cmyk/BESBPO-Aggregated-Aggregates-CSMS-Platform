@@ -1,0 +1,7 @@
+---
+import LegalDocView from "../components/LegalDoc.astro";
+import { getLegalDoc } from "../lib/legal.ts";
+
+const doc = await getLegalDoc("dispute-resolution-policy");
+---
+<LegalDocView doc={doc} />

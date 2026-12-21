@@ -595,3 +595,15 @@ test("customer sets and cancels a price alert", async ({ page }) => {
   await expect(page.getByText("Price alert cancelled.")).toBeVisible();
   await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
 });
+
+test("legal index lists all fifteen policies and a policy page renders", async ({ page }) => {
+  await page.goto("/legal");
+  await expect(page.getByRole("heading", { name: "All policies" })).toBeVisible();
+  const links = page.locator("main ul li a");
+  await expect(links).toHaveCount(15);
+  await page.getByRole("link", { name: "Returns and refunds policy" }).click();
+  await expect(page.getByRole("heading", { name: "Returns and refunds policy", level: 1 })).toBeVisible();
+  await expect(page.getByText("DRAFT: this document is a working summary")).toBeVisible();
+  await page.goto("/cookie-preferences");
+  await expect(page.getByRole("heading", { name: "Cookie preferences", level: 1 })).toBeVisible();
+});

@@ -3071,3 +3071,91 @@ test("management issues a campaign voucher and customers can spend it above its 
   );
   assert.equal(tooSmall.status, 400);
 });
+
+test("legal pages publish only reviewed versions and keep the public page on the last published copy", async () => {
+  const env = makeEnv();
+  const mgmt = await staffToken("mgmt");
+  const agent = await staffToken("agent");
+
+  const list = await app.request("/v1/legal", {}, env);
+  assert.equal(list.status, 200);
+  assert.equal(((await list.json()) as { items: unknown[] }).items.length, 15);
+
+  const original = (await (await app.request("/v1/legal/terms-and-conditions", {}, env)).json()) as {
+    version: number;
+    intro: string;
+    sections: { heading: string }[];
+  };
+  assert.equal(original.version, 1);
+  assert.ok(original.sections.length > 0);
+
+  const forbidden = await app.request(
+    "/v1/admin/legal/terms-and-conditions",
+    { ...json({ title: "Terms", intro: "Draft", sections: [{ heading: "One", body: ["Text"] }] }, agent), method: "PUT" },
+    env,
+  );
+  assert.equal(forbidden.status, 403);
+
+  const saved = await app.request(
+    "/v1/admin/legal/terms-and-conditions",
+    {
+      ...json(
+        {
+          title: "Terms and conditions",
+          intro: "Draft revision for attorney review.",
+          sections: [{ heading: "1. Test clause", body: ["This is the revised text."] }],
+          note: "Reviewer asked for shorter clauses.",
+        },
+        mgmt,
+      ),
+      method: "PUT",
+    },
+    env,
+  );
+  assert.equal(saved.status, 201);
+  const draft = (await saved.json()) as { version: number };
+  assert.equal(draft.version, 2);
+
+  const publicDraft = (await (await app.request("/v1/legal/terms-and-conditions", {}, env)).json()) as {
+    version: number;
+    intro: string;
+  };
+  assert.equal(publicDraft.version, 1);
+  assert.equal(publicDraft.intro, original.intro);
+
+  const noReview = await app.request("/v1/admin/legal/terms-and-conditions/publish", json({ version: 2, reviewReference: "" }, mgmt), env);
+  assert.equal(noReview.status, 400);
+
+  const published = await app.request(
+    "/v1/admin/legal/terms-and-conditions/publish",
+    json({ version: 2, reviewReference: "Attorney A, 2026-12-21, matter 42" }, mgmt),
+    env,
+  );
+  assert.equal(published.status, 200);
+
+  const publicPublished = (await (await app.request("/v1/legal/terms-and-conditions", {}, env)).json()) as {
+    version: number;
+    intro: string;
+    sections: { heading: string }[];
+  };
+  assert.equal(publicPublished.version, 2);
+  assert.equal(publicPublished.intro, "Draft revision for attorney review.");
+  assert.equal(publicPublished.sections[0]?.heading, "1. Test clause");
+
+  const again = await app.request(
+    "/v1/admin/legal/terms-and-conditions/publish",
+    json({ version: 2, reviewReference: "Attorney A, 2026-12-21" }, mgmt),
+    env,
+  );
+  assert.equal(again.status, 409);
+
+  const admin = await app.request("/v1/admin/legal/terms-and-conditions", { headers: { authorization: `Bearer ${mgmt}` } }, env);
+  const detail = (await admin.json()) as { versions: { version: number; reviewReference: string | null }[] };
+  assert.equal(detail.versions[0]?.version, 2);
+  assert.equal(detail.versions[0]?.reviewReference, "Attorney A, 2026-12-21, matter 42");
+
+  const auditRow = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM audit_log WHERE action='legal.version_published' AND entity_id='terms-and-conditions'",
+  ).first<{ n: number }>();
+  assert.equal(Number(auditRow?.n), 1);
+});

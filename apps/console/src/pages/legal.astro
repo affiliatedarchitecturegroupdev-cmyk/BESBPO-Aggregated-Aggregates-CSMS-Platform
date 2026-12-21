@@ -1,0 +1,199 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface DocRow {
+  slug: string;
+  title: string;
+  currentVersion: number;
+  updatedAt: string;
+  currentStatus: string | null;
+  reviewReference: string | null;
+  draftCount: number;
+}
+interface Section {
+  heading: string;
+  body: string[];
+}
+interface VersionRow {
+  id: string;
+  version: number;
+  title: string;
+  intro: string;
+  sections: Section[];
+  status: "draft" | "published";
+  note: string | null;
+  reviewReference: string | null;
+  createdAt: string;
+  createdBy: string | null;
+  publishedAt: string | null;
+}
+interface Detail {
+  slug: string;
+  title: string;
+  currentVersion: number;
+  updatedAt: string;
+  versions: VersionRow[];
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const selected = Astro.url.searchParams.get("slug") ?? "";
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const slug = field(form, "slug", 80);
+  try {
+    if (intent === "save") {
+      let sections: unknown = null;
+      try {
+        sections = JSON.parse(field(form, "sections", 30000));
+      } catch {
+        throw new Error("Sections must be valid JSON.");
+      }
+      const result = await api<{ version: number }>(`/v1/admin/legal/${slug}`, {
+        method: "PUT",
+        token,
+        body: JSON.stringify({
+          title: field(form, "title", 160),
+          intro: field(form, "intro", 2000),
+          sections,
+          note: field(form, "note", 500),
+        }),
+      });
+      notice = `Draft version ${result.version} saved. Publish it with an attorney review reference.`;
+    }
+    if (intent === "publish") {
+      const version = Number(field(form, "version", 12));
+      await api(`/v1/admin/legal/${slug}/publish`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ version, reviewReference: field(form, "reviewReference", 300) }),
+      });
+      notice = `Version ${version} published.`;
+    }
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : describe(cause);
+  }
+}
+
+let docs: DocRow[] = [];
+try {
+  const data = await api<{ items: DocRow[] }>("/v1/admin/legal", { token });
+  docs = data.items;
+} catch (cause) {
+  error = error || describe(cause);
+}
+
+const slug = selected || docs[0]?.slug || "";
+let detail: Detail | null = null;
+if (slug) {
+  try {
+    detail = await api<Detail>(`/v1/admin/legal/${encodeURIComponent(slug)}`, { token });
+  } catch (cause) {
+    error = error || describe(cause);
+  }
+}
+const editable = detail?.versions.find((version) => version.status === "draft") ?? detail?.versions[0] ?? null;
+const sectionsJson = editable ? JSON.stringify(editable.sections, null, 2) : "[]";
+const when = (value: string | null) => (value ? value.slice(0, 16).replace("T", " ") : "—");
+---
+<Console title="Legal and policy pages" staff={staff}>
+  <p class="small mb-4 max-w-3xl">
+    Published versions appear on the storefront. Saving creates a new draft; publishing needs an attorney review reference. The
+    checked-in master pack remains the offline fallback.
+  </p>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <form method="get" class="card mb-4 flex flex-wrap items-end gap-3 p-4">
+    <label class="text-sm">
+      <span class="mb-1 block font-display">Document</span>
+      <select name="slug" class="input min-w-72">
+        {docs.map((doc) => (
+          <option value={doc.slug} selected={doc.slug === slug}>
+            {doc.title} · v{doc.currentVersion} {doc.draftCount > 0 ? `(${doc.draftCount} draft)` : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button type="submit" class="btn-ghost">Open</button>
+  </form>
+
+  {detail && editable && (
+    <div class="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <form method="post" class="card space-y-3 p-4">
+        <input type="hidden" name="intent" value="save" />
+        <input type="hidden" name="slug" value={detail.slug} />
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-display text-lg">{detail.title}</p>
+          <span class="chip">published v{detail.currentVersion}</span>
+        </div>
+        <label class="block text-sm">
+          <span class="mb-1 block">Title</span>
+          <input name="title" value={editable.title} maxlength="160" required class="input w-full" />
+        </label>
+        <label class="block text-sm">
+          <span class="mb-1 block">Intro / draft notice</span>
+          <textarea name="intro" rows="3" maxlength="2000" required class="input w-full">{editable.intro}</textarea>
+        </label>
+        <label class="block text-sm">
+          <span class="mb-1 block">Sections JSON</span>
+          <textarea name="sections" rows="22" required class="input w-full font-mono text-xs">{sectionsJson}</textarea>
+        </label>
+        <label class="block text-sm">
+          <span class="mb-1 block">Change note (optional)</span>
+          <input name="note" maxlength="500" class="input w-full" />
+        </label>
+        <button type="submit" class="btn-cta">Save as new draft</button>
+      </form>
+
+      <div class="space-y-4">
+        <form method="post" class="card space-y-3 p-4">
+          <input type="hidden" name="intent" value="publish" />
+          <input type="hidden" name="slug" value={detail.slug} />
+          <p class="font-display text-lg">Publish</p>
+          <label class="block text-sm">
+            <span class="mb-1 block">Version</span>
+            <select name="version" class="input w-full">
+              {detail.versions
+                .filter((version) => version.status === "draft")
+                .map((version) => (
+                  <option value={version.version}>v{version.version} · {when(version.createdAt)}</option>
+                ))}
+            </select>
+          </label>
+          <label class="block text-sm">
+            <span class="mb-1 block">Attorney review reference</span>
+            <input name="reviewReference" maxlength="300" required class="input w-full" placeholder="Attorney name, date or matter number" />
+          </label>
+          <p class="small">A draft cannot be published without this reference. The public page switches only after publish.</p>
+          <button type="submit" class="btn-cta w-full">Publish version</button>
+        </form>
+
+        <section class="card p-4">
+          <h2 class="font-display text-lg">Versions</h2>
+          <ul class="mt-2 space-y-2 text-sm">
+            {detail.versions.map((version) => (
+              <li class="rounded-lg border border-line px-3 py-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono">v{version.version}</span>
+                  <span class="chip">{version.status}</span>
+                </div>
+                <p class="small mt-1">Created {when(version.createdAt)} by {version.createdBy ?? "—"}</p>
+                {version.publishedAt && <p class="small">Published {when(version.publishedAt)}</p>}
+                {version.reviewReference && <p class="small">Review: {version.reviewReference}</p>}
+                {version.note && <p class="small">Note: {version.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  )}
+</Console>
