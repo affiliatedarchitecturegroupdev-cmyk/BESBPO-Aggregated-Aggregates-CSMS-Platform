@@ -1,7 +1,7 @@
 import { type TemplatePlan, templateDefinitions } from "@csms/domain";
 import { errorEnvelope } from "@csms/shared";
 import { Hono } from "hono";
-import { audit, mapProduct, type ProductRow } from "../db.ts";
+import { audit, mapProduct, nowIso, type ProductRow } from "../db.ts";
 import type { AppBindings, Env } from "../env.ts";
 import { loadRails } from "../merchandising.ts";
 import { actor, requireAction, requireManagement } from "../middleware/auth.ts";
@@ -84,7 +84,13 @@ export const catalogue = new Hono<AppBindings>()
   .get("/products", async (c) => {
     const dept = c.req.query("dept");
     const cls = c.req.query("class");
+    const brand = c.req.query("brand");
     const q = c.req.query("q");
+    const minParam = c.req.query("min");
+    const maxParam = c.req.query("max");
+    const min = minParam ? Number(minParam) : Number.NaN;
+    const max = maxParam ? Number(maxParam) : Number.NaN;
+    const sort = c.req.query("sort");
     const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 60) || 60, 1), 200);
     const offset = Math.max(Number(c.req.query("offset") ?? 0) || 0, 0);
 
@@ -98,18 +104,64 @@ export const catalogue = new Hono<AppBindings>()
       where.push("c.name=?");
       args.push(cls);
     }
+    if (brand) {
+      where.push("p.brand=?");
+      args.push(brand);
+    }
+    if (Number.isFinite(min)) {
+      where.push("p.base_price_cents >= ?");
+      args.push(Math.max(0, min));
+    }
+    if (Number.isFinite(max)) {
+      where.push("p.base_price_cents <= ?");
+      args.push(Math.max(0, max));
+    }
+    const order =
+      sort === "price_asc"
+        ? "p.base_price_cents ASC, p.name"
+        : sort === "price_desc"
+          ? "p.base_price_cents DESC, p.name"
+          : sort === "name"
+            ? "p.name"
+            : "p.department, p.name";
     const select = `SELECT p.*, c.name AS class_name, c.image_key AS class_image_key FROM products p JOIN product_classes c ON c.id=p.class_id`;
     if (q) {
-      const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY p.department, p.name`)
+      const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY ${order}`)
         .bind(...args)
         .all<ProductRow>();
       const ranked = rankProducts(rows.results, q).slice(offset, offset + limit);
       return c.json({ items: ranked.map(mapProduct), limit, offset });
     }
-    const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY p.department, p.name LIMIT ? OFFSET ?`)
+    const rows = await c.env.DB.prepare(`${select} WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?`)
       .bind(...args, limit, offset)
       .all<ProductRow>();
     return c.json({ items: rows.results.map(mapProduct), limit, offset });
+  })
+  .get("/sponsored", async (c) => {
+    const placement = c.req.query("placement") ?? "home";
+    if (!["home", "search", "product"].includes(placement)) {
+      return c.json(errorEnvelope("invalid_request", "unknown placement", c.get("requestId")), 400);
+    }
+    const at = nowIso();
+    const rows = await c.env.DB.prepare(
+      `SELECT s.id, s.title, s.body, s.target_url, s.placement, s.product_id, s.starts_at, s.ends_at,
+              p.name AS product_name, p.image_key AS product_image_key
+       FROM sponsored_cards s LEFT JOIN products p ON p.id=s.product_id
+       WHERE s.status='approved' AND s.placement=?
+         AND (s.starts_at IS NULL OR s.starts_at<=?)
+         AND (s.ends_at IS NULL OR s.ends_at>=?)
+       ORDER BY s.created_at DESC LIMIT 6`,
+    )
+      .bind(placement, at, at)
+      .all<Record<string, unknown>>();
+    return c.json({ items: rows.results });
+  })
+  .get("/brands", async (c) => {
+    const rows = await c.env.DB.prepare("SELECT brand, COUNT(*) AS count FROM products WHERE active=1 GROUP BY brand ORDER BY brand").all<{
+      brand: string;
+      count: number;
+    }>();
+    return c.json({ items: rows.results });
   })
   .get("/classes", async (c) => {
     const rows = await c.env.DB.prepare("SELECT id, name, department FROM product_classes ORDER BY department, name").all<{

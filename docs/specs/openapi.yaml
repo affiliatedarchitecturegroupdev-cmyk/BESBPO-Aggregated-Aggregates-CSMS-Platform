@@ -305,7 +305,7 @@ components:
         value: {}
     Product:
       type: object
-      required: [id, classId, name, unit, step, basePriceCents, heavy, pargoEligible, department]
+      required: [id, classId, name, unit, step, basePriceCents, heavy, pargoEligible, department, brand]
       properties:
         id: { type: string }
         classId: { type: string }
@@ -319,6 +319,7 @@ components:
         heavy: { type: boolean }
         pargoEligible: { type: boolean }
         department: { type: string }
+        brand: { type: string }
         imageKey: { type: [string, "null"] }
         classImageKey: { type: [string, "null"] }
         reviews:
@@ -375,6 +376,35 @@ components:
         note: { type: string, maxLength: 1000 }
         refundMethod: { type: string, enum: [original_card, eft, credit_note] }
         refundCents: { type: integer, minimum: 0 }
+    SponsoredCard:
+      type: object
+      required: [id, title, body, targetUrl, placement]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        body: { type: string }
+        targetUrl: { type: string, format: uri }
+        placement: { type: string, enum: [home, search, product] }
+        productId: { type: [string, "null"] }
+        productName: { type: [string, "null"] }
+    SponsoredCardSubmit:
+      type: object
+      required: [title, body, targetUrl]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 10, maxLength: 500 }
+        targetUrl: { type: string, format: uri }
+        placement: { type: string, enum: [home, search, product] }
+        supplierId: { type: string }
+        productId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    SponsoredCardModerate:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject, pause, resume] }
+        note: { type: string, maxLength: 500 }
     MerchRail:
       type: object
       required: [id, kind, title, items]
@@ -1044,6 +1074,18 @@ paths:
       responses:
         "200": { description: product }
         "404": { description: not found }
+  /v1/catalogue/sponsored:
+    get:
+      summary: Approved, active sponsored cards for a placement
+      parameters:
+        - { name: placement, in: query, schema: { type: string, enum: [home, search, product] } }
+      responses:
+        "200": { description: sponsored cards }
+  /v1/catalogue/brands:
+    get:
+      summary: Active product brands with product counts
+      responses:
+        "200": { description: brands }
   /v1/catalogue/templates:
     get:
       summary: Seven project completeness templates
@@ -1213,6 +1255,38 @@ paths:
         "201": { description: return reference and refund method }
         "403": { description: item is not on this customer's order }
         "409": { description: order not delivered or item already in an open return }
+  /v1/admin/sponsored-cards:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Sponsored card moderation queue
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, paused, all] } }
+      responses:
+        "200": { description: sponsored cards }
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Manager submits a sponsored card for moderation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SponsoredCardSubmit" }
+      responses:
+        "201": { description: submitted }
+  /v1/admin/sponsored-cards/{id}/moderate:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Approve, reject, pause or resume a sponsored card
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SponsoredCardModerate" }
+      responses:
+        "200": { description: updated }
+        "409": { description: transition not allowed }
   /v1/admin/returns:
     get:
       security: [{ staffJwt: [] }]

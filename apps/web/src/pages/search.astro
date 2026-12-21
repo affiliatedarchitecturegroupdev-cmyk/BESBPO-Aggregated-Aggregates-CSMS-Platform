@@ -7,29 +7,85 @@ import ProductCard from "../components/ProductCard.astro";
 import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
 import { cartCount, readCart } from "../lib/cart.ts";
-import { listProducts } from "../lib/catalogue.ts";
+import { departments, getBrands, listProducts } from "../lib/catalogue.ts";
 
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const q = Astro.url.searchParams.get("q")?.trim() ?? "";
-const result = q ? await listProducts({ q, limit: 60 }) : { items: [], offline: false };
+const brand = Astro.url.searchParams.get("brand")?.trim() ?? "";
+const dept = Astro.url.searchParams.get("dept")?.trim() ?? "";
+const minParam = Astro.url.searchParams.get("min");
+const maxParam = Astro.url.searchParams.get("max");
+const min = minParam ? Number(minParam) : Number.NaN;
+const max = maxParam ? Number(maxParam) : Number.NaN;
+const sortParam = Astro.url.searchParams.get("sort");
+const sort = sortParam === "price_asc" || sortParam === "price_desc" || sortParam === "name" ? sortParam : undefined;
+const hasQuery = Boolean(q || brand || dept || Number.isFinite(min) || Number.isFinite(max) || sort);
+const result = hasQuery
+  ? await listProducts({
+      q: q || undefined,
+      brand: brand || undefined,
+      dept: dept || undefined,
+      minCents: Number.isFinite(min) ? Math.max(0, Math.round(min * 100)) : undefined,
+      maxCents: Number.isFinite(max) ? Math.max(0, Math.round(max * 100)) : undefined,
+      sort,
+      limit: 60,
+    })
+  : { items: [], offline: false };
+const brands = await getBrands();
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
-const title = q ? t(lang, "search.resultsFor", { query: q }) : t(lang, "search.title");
+const title = hasQuery ? t(lang, "search.resultsFor", { query: q || brand || dept || t(lang, "search.filters") }) : t(lang, "search.title");
 ---
 <Base title={title} noindex>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">{q ? t(lang, "search.resultsFor", { query: q }) : t(lang, "search.heading")}</h1>
-    {q && (
+    <h1 class="mt-5 font-display text-2xl">{hasQuery ? t(lang, "search.resultsFor", { query: q || brand || dept || t(lang, "search.filters") }) : t(lang, "search.heading")}</h1>
+    {hasQuery && (
       <p class="small mt-1">
         {t(lang, "search.count", { count: result.items.length })} {result.offline ? t(lang, "search.sample") : ''}
       </p>
     )}
-    {!q && <p class="small mt-1">{t(lang, "search.prompt")}</p>}
+    {!hasQuery && <p class="small mt-1">{t(lang, "search.prompt")}</p>}
+    <form method="get" class="card mt-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <label class="label lg:col-span-2">{t(lang, "search.q")}
+        <input name="q" value={q} class="field mt-1" placeholder={t(lang, "search.placeholder")} />
+      </label>
+      <label class="label">{t(lang, "search.brand")}
+        <select name="brand" class="field mt-1">
+          <option value="">{t(lang, "search.anyBrand")}</option>
+          {brands.map((item) => <option value={item.brand} selected={item.brand === brand}>{item.brand} ({item.count})</option>)}
+        </select>
+      </label>
+      <label class="label">{t(lang, "search.department")}
+        <select name="dept" class="field mt-1">
+          <option value="">{t(lang, "search.anyDepartment")}</option>
+          {departments.map((item) => <option value={item.id} selected={item.id === dept}>{item.label}</option>)}
+        </select>
+      </label>
+      <label class="label">{t(lang, "search.min")}
+        <input name="min" type="number" min="0" step="1" value={Number.isFinite(min) ? min : ""} class="field mt-1" />
+      </label>
+      <label class="label">{t(lang, "search.max")}
+        <input name="max" type="number" min="0" step="1" value={Number.isFinite(max) ? max : ""} class="field mt-1" />
+      </label>
+      <label class="label">{t(lang, "search.sort")}
+        <select name="sort" class="field mt-1">
+          <option value="">{t(lang, "search.sort.relevance")}</option>
+          <option value="price_asc" selected={sort === "price_asc"}>{t(lang, "search.sort.priceAsc")}</option>
+          <option value="price_desc" selected={sort === "price_desc"}>{t(lang, "search.sort.priceDesc")}</option>
+          <option value="name" selected={sort === "name"}>{t(lang, "search.sort.name")}</option>
+        </select>
+      </label>
+      <div class="flex items-end gap-2 lg:col-span-2">
+        <button type="submit" class="btn-seam">{t(lang, "search.apply")}</button>
+        <a href="/search" class="btn-ghost">{t(lang, "search.reset")}</a>
+        <a href="/brands" class="btn-ghost">{t(lang, "brands.heading")}</a>
+      </div>
+    </form>
     <div class="masonry mt-4">
       {result.items.map((product) => <ProductCard product={product} />)}
     </div>
-    {q && result.items.length === 0 && <p class="mt-6 rounded-lg border border-line bg-white p-4 text-sm">{t(lang, "search.none", { query: q })}</p>}
+    {hasQuery && result.items.length === 0 && <p class="mt-6 rounded-lg border border-line bg-white p-4 text-sm">{t(lang, "search.none", { query: q || brand || dept || t(lang, "search.filters") })}</p>}
   </main>
   <EcosystemFooter />
   <ChatBubble cartCount={count} />

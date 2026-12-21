@@ -1,0 +1,79 @@
+---
+import { formatRand } from "@csms/fee-engine";
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import { getLang, t } from "../i18n/index.ts";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+import { cardPrice, getProduct, type Product } from "../lib/catalogue.ts";
+import { readCompare } from "../lib/compare.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const ids = readCompare(Astro.cookies);
+const loaded = await Promise.all(ids.map((id) => getProduct(id)));
+const products = loaded.map((entry) => entry?.product).filter((item): item is Product => Boolean(item));
+const price = (product: Product) => cardPrice(product);
+---
+<Base title={t(lang, "compare.title")} noindex>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-10">
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl">{t(lang, "compare.heading")}</h1>
+        <p class="small mt-1">{t(lang, "compare.intro", { count: products.length })}</p>
+      </div>
+      {products.length > 0 && (
+        <form method="post" action="/api/compare/clear">
+          <button type="submit" class="btn-ghost text-sm">{t(lang, "compare.clear")}</button>
+        </form>
+      )}
+    </div>
+    {products.length === 0 ? (
+      <section class="card mt-4 p-5">
+        <p class="text-sm">{t(lang, "compare.empty")}</p>
+        <a href="/search" class="btn-seam mt-3 inline-flex">{t(lang, "compare.browse")}</a>
+      </section>
+    ) : (
+      <div class="card mt-4 overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{t(lang, "compare.product")}</th>
+              {products.map((product) => (
+                <th class="min-w-[190px]">
+                  <a href={`/?p=${product.id}#specs`} class="font-semibold underline">{product.name}</a>
+                  <form method="post" action="/api/compare/remove" class="mt-1">
+                    <input type="hidden" name="productId" value={product.id} />
+                    <button type="submit" class="text-xs text-slate underline">{t(lang, "compare.remove")}</button>
+                  </form>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>{t(lang, "compare.brand")}</th>{products.map((product) => <td>{product.brand ?? "BuildMax"}</td>)}</tr>
+            <tr><th>{t(lang, "compare.department")}</th>{products.map((product) => <td>{product.department}</td>)}</tr>
+            <tr><th>{t(lang, "compare.class")}</th>{products.map((product) => <td>{product.className}</td>)}</tr>
+            <tr><th>{t(lang, "compare.spec")}</th>{products.map((product) => <td>{product.spec ?? "—"}</td>)}</tr>
+            <tr><th>{t(lang, "compare.unit")}</th>{products.map((product) => <td>{product.unit}</td>)}</tr>
+            <tr><th>{t(lang, "compare.cash")}</th>{products.map((product) => <td class="mono">{formatRand(price(product).totalCents)}</td>)}</tr>
+            <tr><th>{t(lang, "compare.monthly")}</th>{products.map((product) => <td class="mono">{formatRand(price(product).monthlyCents)}</td>)}</tr>
+            <tr>
+              <th>{t(lang, "compare.rating")}</th>
+              {products.map((product) => (
+                <td>{product.ratingAverage !== null && product.ratingAverage !== undefined ? `${product.ratingAverage.toFixed(1)}/5 (${product.ratingCount ?? 0})` : t(lang, "compare.noRating")}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    )}
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

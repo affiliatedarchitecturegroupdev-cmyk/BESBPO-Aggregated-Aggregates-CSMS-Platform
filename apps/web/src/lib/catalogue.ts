@@ -22,6 +22,7 @@ export interface Product {
   name: string;
   className: string;
   department: string;
+  brand: string;
   spec: string | null;
   unit: string;
   step: number;
@@ -80,6 +81,7 @@ interface ApiProduct {
   name: string;
   className?: string;
   department: string;
+  brand?: string;
   spec?: string | null;
   unit: string;
   step: number;
@@ -100,6 +102,7 @@ export const toProduct = (row: ApiProduct): Product => ({
   name: row.name,
   className: row.className ?? "",
   department: row.department,
+  brand: row.brand ?? "BuildMax",
   spec: row.spec ?? null,
   unit: row.unit,
   step: row.step,
@@ -114,13 +117,32 @@ export const toProduct = (row: ApiProduct): Product => ({
   ratingCount: row.ratingCount ?? 0,
 });
 
-const filterFixture = (opts: { dept?: string; className?: string; q?: string; limit?: number }): Product[] => {
+export interface CatalogueQuery {
+  dept?: string;
+  className?: string;
+  brand?: string;
+  q?: string;
+  minCents?: number;
+  maxCents?: number;
+  sort?: "price_asc" | "price_desc" | "name";
+  limit?: number;
+}
+
+const filterFixture = (opts: CatalogueQuery): Product[] => {
   const q = opts.q?.toLowerCase();
-  return fixture.products
+  const items = fixture.products
     .filter((product) => (opts.dept ? product.department === opts.dept : true))
     .filter((product) => (opts.className ? product.className === opts.className : true))
-    .filter((product) => (q ? `${product.name} ${product.className} ${product.spec ?? ""}`.toLowerCase().includes(q) : true))
-    .slice(0, opts.limit ?? 60);
+    .filter((product) => (opts.brand ? (product.brand ?? "BuildMax") === opts.brand : true))
+    .filter((product) => (opts.minCents === undefined ? true : product.priceCents >= opts.minCents))
+    .filter((product) => (opts.maxCents === undefined ? true : product.priceCents <= opts.maxCents))
+    .filter((product) =>
+      q ? `${product.name} ${product.className} ${product.brand ?? ""} ${product.spec ?? ""}`.toLowerCase().includes(q) : true,
+    );
+  if (opts.sort === "price_asc") items.sort((a, b) => a.priceCents - b.priceCents);
+  if (opts.sort === "price_desc") items.sort((a, b) => b.priceCents - a.priceCents);
+  if (opts.sort === "name") items.sort((a, b) => a.name.localeCompare(b.name));
+  return items.slice(0, opts.limit ?? 60);
 };
 
 export interface CatalogueResult {
@@ -128,11 +150,15 @@ export interface CatalogueResult {
   offline: boolean;
 }
 
-export async function listProducts(opts: { dept?: string; className?: string; q?: string; limit?: number } = {}): Promise<CatalogueResult> {
+export async function listProducts(opts: CatalogueQuery = {}): Promise<CatalogueResult> {
   const params = new URLSearchParams();
   if (opts.dept) params.set("dept", opts.dept);
   if (opts.className) params.set("class", opts.className);
+  if (opts.brand) params.set("brand", opts.brand);
   if (opts.q) params.set("q", opts.q);
+  if (opts.minCents !== undefined) params.set("min", String(opts.minCents));
+  if (opts.maxCents !== undefined) params.set("max", String(opts.maxCents));
+  if (opts.sort) params.set("sort", opts.sort);
   params.set("limit", String(opts.limit ?? 60));
   try {
     const data = await api<{ items: ApiProduct[] }>(`/v1/catalogue/products?${params.toString()}`);
@@ -153,6 +179,60 @@ export async function getProduct(id: string): Promise<{ product: Product; relate
       .map((relatedId) => fixture.products.find((item) => item.id === relatedId))
       .filter((item): item is Product => Boolean(item));
     return { product, related, offline: true };
+  }
+}
+
+export interface SponsoredCard {
+  id: string;
+  title: string;
+  body: string;
+  targetUrl: string;
+  placement: string;
+  productId: string | null;
+  productName: string | null;
+  imageUrl: string | null;
+}
+
+export async function getSponsored(placement: "home" | "search" | "product" = "home"): Promise<SponsoredCard[]> {
+  try {
+    const data = await api<{
+      items: {
+        id: string;
+        title: string;
+        body: string;
+        target_url: string;
+        placement: string;
+        product_id: string | null;
+        product_name: string | null;
+        product_image_key: string | null;
+      }[];
+    }>(`/v1/catalogue/sponsored?placement=${placement}`);
+    return data.items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      targetUrl: item.target_url,
+      placement: item.placement,
+      productId: item.product_id,
+      productName: item.product_name,
+      imageUrl: assetUrl(item.product_image_key),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getBrands(): Promise<{ brand: string; count: number }[]> {
+  try {
+    const data = await api<{ items: { brand: string; count: number }[] }>("/v1/catalogue/brands");
+    return data.items;
+  } catch {
+    const counts = new Map<string, number>();
+    for (const product of fixture.products) {
+      const brand = product.brand ?? "BuildMax";
+      counts.set(brand, (counts.get(brand) ?? 0) + 1);
+    }
+    return [...counts].map(([brand, count]) => ({ brand, count })).sort((a, b) => a.brand.localeCompare(b.brand));
   }
 }
 
