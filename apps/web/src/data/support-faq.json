@@ -1,0 +1,76 @@
+{
+  "categories": [
+    {
+      "id": "orders",
+      "title": "Orders and delivery",
+      "items": [
+        {
+          "q": "How long does delivery take?",
+          "a": "In-stock items are delivered in 3 to 7 working days. Made-to-order and installation work is scheduled after the supplier confirms the date. Your order page shows the latest promised date."
+        },
+        {
+          "q": "Can I change or cancel an order?",
+          "a": "You can cancel from the order page before the supplier dispatches the goods. After dispatch, the return and refund policy applies. If the order is already funded, the cancellation is reversed through the same credit facility."
+        },
+        {
+          "q": "What happens if an item arrives damaged?",
+          "a": "Report it within 48 hours through the support centre. Add photos and the order number. We arrange a replacement or repair with the supplier and keep the ticket open until you confirm the outcome."
+        }
+      ]
+    },
+    {
+      "id": "credit",
+      "title": "Credit and payments",
+      "items": [
+        {
+          "q": "Is CSMS a store account?",
+          "a": "No. CSMS is a credit-only shopping platform. Purchases are funded through a Nedbank credit facility. We do not accept cash, debit orders or buy-now-pay-later for goods."
+        },
+        {
+          "q": "Why was my application declined?",
+          "a": "Nedbank makes the credit decision. We cannot see the full reason. A decline does not stop you from applying again after your circumstances change, or from saving a cart and returning later."
+        },
+        {
+          "q": "When does my repayment start?",
+          "a": "Your first instalment date is in the credit agreement and on the order page. The platform does not collect repayments; Nedbank does under that agreement."
+        },
+        {
+          "q": "Where can I see my balance?",
+          "a": "The order page shows the amount funded by CSMS. Your outstanding balance and statement come from Nedbank. Contact them for a settlement figure."
+        }
+      ]
+    },
+    {
+      "id": "returns",
+      "title": "Returns and refunds",
+      "items": [
+        {
+          "q": "How do I return an item?",
+          "a": "Open the order, choose Return, and tell us why. We issue a return reference and arrange collection or a drop-off point. Do not send goods back without a reference."
+        },
+        {
+          "q": "How long does a refund take?",
+          "a": "Once the supplier confirms receipt and inspection, we reverse the credit. The timing on your Nedbank account depends on the bank; the order page records the date we sent the reversal."
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "title": "Account and privacy",
+      "items": [
+        {
+          "q": "How do I update my details?",
+          "a": "Sign in and open Account. You can change your contact details there. For a change to your credit record, contact Nedbank because they hold the facility."
+        },
+        {
+          "q": "How do I ask for my data or close my account?",
+          "a": "Use the data request form in the support centre or email the privacy team. We respond within the period set by POPIA. Closing an account does not remove records we must keep by law."
+        },
+        {
+          "q": "How do I complain formally?",
+          "a": "Use the complaints page. We log the complaint, give you a reference, and follow the escalation path. If you are not satisfied with our answer, you can ask for the matter to go to the relevant ombudsman."
+        }
+      ]
+    }
+  ]
+}

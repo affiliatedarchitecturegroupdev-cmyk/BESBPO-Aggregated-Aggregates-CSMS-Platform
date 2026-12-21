@@ -607,3 +607,44 @@ test("legal index lists all fifteen policies and a policy page renders", async (
   await page.goto("/cookie-preferences");
   await expect(page.getByRole("heading", { name: "Cookie preferences", level: 1 })).toBeVisible();
 });
+
+test("customer submits, tracks and replies to a support ticket", async ({ page }) => {
+  const email = `support+${Date.now()}@example.com`;
+  await page.goto("/support/new");
+  await expect(page.getByRole("heading", { name: "Submit a support ticket" })).toBeVisible();
+  await page.getByLabel("Your name").fill("E2E Supporter");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("What is this about?").selectOption("delivery");
+  await page.getByLabel("Subject").fill("Delivery date has passed");
+  await page.getByLabel("Tell us what happened").fill("The promised date was yesterday and nobody has contacted me.");
+  await page.getByRole("button", { name: "Submit ticket" }).click();
+
+  await expect(page).toHaveURL(/\/support\/SUP-\d{8}-[A-F0-9]{6}/);
+  await expect(page.getByRole("status").filter({ hasText: "Ticket created" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Delivery date has passed" })).toBeVisible();
+  await expect(page.getByText("The promised date was yesterday and nobody has contacted me.")).toBeVisible();
+
+  await page.getByLabel("Add a reply").fill("I can share the order number if you need it.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Your reply was added" })).toBeVisible();
+  await expect(page.getByText("I can share the order number if you need it.")).toBeVisible();
+});
+
+test("support centre, FAQ, help and complaints pages render", async ({ page }) => {
+  await page.goto("/support");
+  await expect(page.getByRole("heading", { name: "Support centre", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Submit a ticket/ })).toBeVisible();
+
+  await page.goto("/faq");
+  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+  await page.getByText("How long does delivery take?").click();
+  await expect(page.getByText(/In-stock items are delivered in 3 to 7 working days/)).toBeVisible();
+
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { name: "Help centre" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Return or cancel" })).toBeVisible();
+
+  await page.goto("/complaints");
+  await expect(page.getByRole("heading", { name: "Complaints and escalations" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit complaint" })).toBeVisible();
+});

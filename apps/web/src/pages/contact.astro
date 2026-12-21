@@ -1,0 +1,29 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import SupportForm from "../components/SupportForm.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base title="Contact us">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Contact us</h1>
+    <p class="small mt-2">Send a message and we will open a support ticket for you. For order-specific help, include the order number.</p>
+    <div class="card mt-4 p-4 text-sm">
+      <p><strong>Support hours:</strong> Monday to Friday, 08:00 to 17:00 SAST.</p>
+      <p class="mt-1"><strong>Phone:</strong> use the number on your order confirmation.</p>
+      <p class="mt-1"><strong>Email:</strong> support@aggregated.besbpo.co.za</p>
+      <p class="mt-1"><strong>Complaints:</strong> <a class="underline" href="/complaints">use the complaints process</a> so we can track it formally.</p>
+    </div>
+    <div class="mt-4"><SupportForm heading="Send a message" /></div>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

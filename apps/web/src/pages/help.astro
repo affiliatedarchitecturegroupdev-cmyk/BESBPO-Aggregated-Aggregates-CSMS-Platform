@@ -1,0 +1,88 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const guides = [
+  {
+    title: "Place an order",
+    steps: [
+      "Add items to the cart and choose a delivery address.",
+      "Pick the labour option if you need installation.",
+      "Submit the credit application. Nedbank decides; we show the outcome.",
+      "Sign the credit agreement when approved. The supplier is then paid and the order moves to delivery.",
+    ],
+    link: ["/faq#orders", "Order guide"],
+  },
+  {
+    title: "Track a delivery",
+    steps: [
+      "Open the order from your account or use order lookup.",
+      "Read the promised date and the latest supplier update.",
+      "If the date has passed, open a ticket with the order number.",
+    ],
+    link: ["/orders/lookup", "Look up an order"],
+  },
+  {
+    title: "Return or cancel",
+    steps: [
+      "Open the order before dispatch to cancel.",
+      "After delivery, choose Return and give a reason.",
+      "Wait for the return reference before sending goods back.",
+      "Keep the ticket open until the credit reversal is confirmed.",
+    ],
+    link: ["/returns", "Returns policy"],
+  },
+  {
+    title: "Fix a payment or credit problem",
+    steps: [
+      "Check the order page for the funded amount and instalment date.",
+      "Remember that Nedbank collects repayments, not CSMS.",
+      "Open a ticket under Payment and include the order number and date.",
+      "Never send card numbers, ID numbers or passwords in a ticket.",
+    ],
+    link: ["/support/new", "Open a payment ticket"],
+  },
+  {
+    title: "Protect your account",
+    steps: [
+      "Use a unique password and sign out on shared devices.",
+      "We never ask for a password or one-time code by email.",
+      "Report a suspicious message through the support centre.",
+      "Review your active sessions in Account.",
+    ],
+    link: ["/account", "Open account settings"],
+  },
+];
+---
+<Base title="Help centre">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Help centre</h1>
+    <p class="small mt-2">Guides for the tasks that take the most time. Each guide links to the page where you do the work.</p>
+    <div class="mt-4 space-y-3">
+      {guides.map((guide) => (
+        <section class="card p-4">
+          <h2 class="font-display text-lg">{guide.title}</h2>
+          <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm">
+            {guide.steps.map((step) => <li>{step}</li>)}
+          </ol>
+          <a class="btn-ghost mt-3 inline-block" href={guide.link[0]}>{guide.link[1]}</a>
+        </section>
+      ))}
+    </div>
+    <div class="card mt-4 p-4">
+      <h2 class="font-display text-lg">Prefer a direct answer?</h2>
+      <p class="small mt-1">The FAQ covers delivery times, credit decisions, returns and privacy requests.</p>
+      <a class="btn-seam mt-3 inline-block" href="/faq">Read the FAQ</a>
+    </div>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

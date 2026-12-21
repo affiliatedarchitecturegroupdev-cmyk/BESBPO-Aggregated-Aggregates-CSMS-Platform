@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.9.4
+  version: 0.9.5
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -362,6 +362,88 @@ components:
         currentPriceCents: { $ref: "#/components/schemas/Cents" }
         activeAlerts: { type: integer, minimum: 0 }
         lowestTargetCents: { type: [integer, "null"], minimum: 0 }
+    SupportTicketWrite:
+      type: object
+      required: [fullName, email, subject, message, category]
+      properties:
+        fullName: { type: string, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 200 }
+        subject: { type: string, maxLength: 160 }
+        message: { type: string, maxLength: 4000 }
+        category: { type: string, enum: [order, payment, delivery, product, account, complaint, other] }
+        orderReference: { type: [string, "null"], maxLength: 80 }
+        complaint: { type: boolean }
+    SupportTicketLookup:
+      type: object
+      required: [reference, email]
+      properties:
+        reference: { type: string, maxLength: 40 }
+        email: { type: string, format: email, maxLength: 200 }
+    SupportTicketMessageWrite:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, maxLength: 4000 }
+    SupportTicketReply:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, maxLength: 4000 }
+        state: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] }
+    SupportTicketState:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] }
+    SupportTicketAssign:
+      type: object
+      required: [assignee]
+      properties:
+        assignee: { type: string, maxLength: 200 }
+    SupportTicketMessage:
+      type: object
+      required: [id, authorKind, body, createdAt]
+      properties:
+        id: { type: string }
+        authorKind: { type: string, enum: [customer, staff, system] }
+        authorName: { type: [string, "null"] }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    SupportTicket:
+      type: object
+      required: [reference, subject, state, category, priority, complaint, createdAt, updatedAt]
+      properties:
+        reference: { type: string }
+        subject: { type: string }
+        state: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] }
+        category: { type: string, enum: [order, payment, delivery, product, account, complaint, other] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        complaint: { type: boolean }
+        fullName: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        orderReference: { type: [string, "null"] }
+        assignedTo: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        closedAt: { type: [string, "null"], format: date-time }
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/SupportTicketMessage" }
+    SupportTicketSummary:
+      type: object
+      required: [reference, subject, state, category, priority, complaint, createdAt, updatedAt]
+      properties:
+        reference: { type: string }
+        subject: { type: string }
+        state: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] }
+        category: { type: string, enum: [order, payment, delivery, product, account, complaint, other] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        complaint: { type: boolean }
+        fullName: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        assignedTo: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     LegalSection:
       type: object
       required: [heading, body]
@@ -2864,3 +2946,116 @@ paths:
         "400": { description: review reference missing }
         "404": { description: version not found }
         "409": { description: already published }
+
+  /v1/support/tickets:
+    post:
+      summary: Submit a support ticket or complaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportTicketWrite" }
+      responses:
+        "201": { description: ticket created with a reference }
+        "400": { description: invalid request }
+  /v1/support/tickets/lookup:
+    post:
+      summary: Track a ticket with its reference and the email used to submit it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportTicketLookup" }
+      responses:
+        "200":
+          description: ticket and messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicket" }
+        "404": { description: reference and email do not match }
+  /v1/support/tickets/{reference}:
+    get:
+      security: [{ customerJwt: [] }]
+      summary: Signed-in customer reads their own ticket
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ticket and messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportTicket" }
+        "404": { description: not found or not owned }
+  /v1/support/tickets/{reference}/reply:
+    post:
+      summary: Customer adds a message using the reference and email
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/SupportTicketLookup" }
+                - { $ref: "#/components/schemas/SupportTicketMessageWrite" }
+      responses:
+        "201": { description: message added }
+        "404": { description: reference and email do not match }
+  /v1/admin/support:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Staff support queue
+      parameters:
+        - { name: state, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: ticket summaries }
+  /v1/admin/support/{reference}:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Staff ticket detail with messages
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: ticket }
+        "404": { description: not found }
+  /v1/admin/support/{reference}/reply:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Staff reply, optionally changing state
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportTicketReply" }
+      responses:
+        "201": { description: reply added }
+        "400": { description: invalid request }
+  /v1/admin/support/{reference}/state:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Manager or management changes ticket state
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportTicketState" }
+      responses:
+        "200": { description: state changed }
+  /v1/admin/support/{reference}/assign:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Manager or management assigns a ticket
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportTicketAssign" }
+      responses:
+        "200": { description: assigned }

@@ -284,3 +284,30 @@ test("management opens the legal CMS and sees every policy version", async ({ pa
   await expect(page.getByRole("heading", { name: "Versions" })).toBeVisible();
   await expect(page.getByText("published v1").first()).toBeVisible();
 });
+
+test("manager opens the support queue and sees ticket detail", async ({ page, request }) => {
+  const created = await request.post("http://127.0.0.1:8787/v1/support/tickets", {
+    data: {
+      fullName: "Console Queue Customer",
+      email: `queue+${Date.now()}@example.com`,
+      subject: "Queue visibility check",
+      message: "Please confirm the support queue can see this ticket.",
+      category: "order",
+    },
+  });
+  expect(created.status()).toBe(201);
+
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/support");
+  await expect(page.getByRole("heading", { name: "Support queue" })).toBeVisible();
+  await page.getByText("Queue visibility check").first().click();
+  await expect(page.getByRole("heading", { name: "Queue visibility check" })).toBeVisible();
+  await expect(page.getByText("Please confirm the support queue can see this ticket.")).toBeVisible();
+  await page.getByLabel("Reply").fill("The queue can see the ticket and the conversation.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Reply added" })).toBeVisible();
+  await expect(page.getByText("The queue can see the ticket and the conversation.")).toBeVisible();
+});

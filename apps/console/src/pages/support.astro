@@ -1,0 +1,216 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface Summary {
+  reference: string;
+  subject: string;
+  state: string;
+  category: string;
+  priority: string;
+  complaint: boolean;
+  fullName: string | null;
+  email: string | null;
+  assignedTo: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+interface Message {
+  id: string;
+  authorKind: string;
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+}
+interface Ticket extends Summary {
+  orderReference: string | null;
+  closedAt: string | null;
+  messages: Message[];
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const stateFilter = Astro.url.searchParams.get("state") ?? "";
+const selected = Astro.url.searchParams.get("reference") ?? "";
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const reference = field(form, "reference", 40);
+  try {
+    if (intent === "reply") {
+      await api(`/v1/admin/support/${encodeURIComponent(reference)}/reply`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ body: field(form, "body", 4000), state: field(form, "state", 30) || undefined }),
+      });
+      notice = "Reply added and the ticket state updated.";
+    }
+    if (intent === "state") {
+      await api(`/v1/admin/support/${encodeURIComponent(reference)}/state`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ state: field(form, "state", 30) }),
+      });
+      notice = "State changed.";
+    }
+    if (intent === "assign") {
+      await api(`/v1/admin/support/${encodeURIComponent(reference)}/assign`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ assignee: field(form, "assignee", 200) }),
+      });
+      notice = "Ticket assigned.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let tickets: Summary[] = [];
+try {
+  const query = stateFilter ? `?state=${encodeURIComponent(stateFilter)}` : "";
+  const data = await api<{ items: Summary[] }>(`/v1/admin/support${query}`, { token });
+  tickets = data.items;
+} catch (cause) {
+  error = error || describe(cause);
+}
+
+const reference = selected || tickets[0]?.reference || "";
+let ticket: Ticket | null = null;
+if (reference) {
+  try {
+    ticket = await api<Ticket>(`/v1/admin/support/${encodeURIComponent(reference)}`, { token });
+  } catch (cause) {
+    error = error || describe(cause);
+  }
+}
+const when = (value: string | null) => (value ? value.slice(0, 16).replace("T", " ") : "—");
+const states = ["open", "in_progress", "waiting_customer", "resolved", "closed"];
+---
+<Console title="Support queue" staff={staff}>
+  <p class="small mb-4 max-w-3xl">Tickets arrive from the support centre, contact form and complaints page. Replying moves the ticket to waiting for the customer. Managers change state and assign owners.</p>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <form method="get" class="card mb-4 flex flex-wrap items-end gap-3 p-4">
+    <label class="text-sm">
+      <span class="mb-1 block font-display">Queue</span>
+      <select name="state" class="input min-w-48">
+        <option value="" selected={!stateFilter}>All open work</option>
+        {states.map((state) => <option value={state} selected={stateFilter === state}>{state.replaceAll("_", " ")}</option>)}
+      </select>
+    </label>
+    <button class="btn-ghost" type="submit">Filter</button>
+  </form>
+
+  <div class="grid gap-4 xl:grid-cols-[22rem_1fr]">
+    <section class="card overflow-hidden">
+      <h2 class="border-b border-line px-4 py-3 font-display">Tickets ({tickets.length})</h2>
+      {tickets.length === 0 ? (
+        <p class="p-4 text-sm text-muted">No tickets in this view.</p>
+      ) : (
+        <ul class="divide-y divide-line">
+          {tickets.map((item) => (
+            <li>
+              <a href={`/support?reference=${encodeURIComponent(item.reference)}${stateFilter ? `&state=${encodeURIComponent(stateFilter)}` : ""}`} class:list={["block px-4 py-3 hover:bg-surface", item.reference === reference && "bg-surface"]}>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs">{item.reference}</span>
+                  {item.complaint && <span class="badge">Complaint</span>}
+                </div>
+                <p class="mt-1 truncate text-sm font-medium">{item.subject}</p>
+                <p class="small mt-1">{item.state.replaceAll("_", " ")} · {item.priority} · {when(item.updatedAt)}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    {ticket ? (
+      <section class="space-y-4">
+        <div class="card p-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="font-mono text-xs">{ticket.reference}</p>
+              <h2 class="font-display text-xl">{ticket.subject}</h2>
+            </div>
+            <span class="badge">{ticket.state.replaceAll("_", " ")}</span>
+          </div>
+          <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+            <div><dt class="small">Customer</dt><dd>{ticket.fullName ?? "—"}</dd></div>
+            <div><dt class="small">Email</dt><dd class="break-all">{ticket.email ?? "—"}</dd></div>
+            <div><dt class="small">Order</dt><dd>{ticket.orderReference ?? "—"}</dd></div>
+            <div><dt class="small">Category</dt><dd class="capitalize">{ticket.category}</dd></div>
+            <div><dt class="small">Priority</dt><dd class="capitalize">{ticket.priority}</dd></div>
+            <div><dt class="small">Owner</dt><dd>{ticket.assignedTo ?? "Unassigned"}</dd></div>
+            <div><dt class="small">Opened</dt><dd>{when(ticket.createdAt)}</dd></div>
+            <div><dt class="small">Updated</dt><dd>{when(ticket.updatedAt)}</dd></div>
+            <div><dt class="small">Closed</dt><dd>{when(ticket.closedAt)}</dd></div>
+          </dl>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-display text-lg">Conversation</h2>
+          <div class="mt-3 space-y-3">
+            {ticket.messages.map((message) => (
+              <article class:list={["rounded-lg border border-line p-3", message.authorKind === "staff" && "bg-surface"]}>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm font-medium">{message.authorKind === "staff" ? `${message.authorName ?? "Staff"} · support` : message.authorKind === "system" ? "System" : `${message.authorName ?? "Customer"} · customer`}</p>
+                  <time class="small" datetime={message.createdAt}>{when(message.createdAt)}</time>
+                </div>
+                <p class="mt-2 whitespace-pre-line text-sm">{message.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <form method="post" class="card space-y-3 p-4">
+          <input type="hidden" name="intent" value="reply" />
+          <input type="hidden" name="reference" value={ticket.reference} />
+          <label class="block text-sm">
+            <span class="mb-1 block font-display">Reply</span>
+            <textarea class="input min-h-28 w-full" name="body" required maxlength="4000"></textarea>
+          </label>
+          <label class="block text-sm">
+            <span class="mb-1 block font-display">Move to</span>
+            <select class="input" name="state">
+              <option value="waiting_customer" selected>Waiting for customer</option>
+              {states.filter((state) => state !== "waiting_customer").map((state) => <option value={state}>{state.replaceAll("_", " ")}</option>)}
+            </select>
+          </label>
+          <button class="btn-seam" type="submit">Send reply</button>
+        </form>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <form method="post" class="card space-y-2 p-4">
+            <input type="hidden" name="intent" value="state" />
+            <input type="hidden" name="reference" value={ticket.reference} />
+            <label class="block text-sm">
+              <span class="mb-1 block font-display">Change state</span>
+              <select class="input w-full" name="state">
+                {states.map((state) => <option value={state} selected={state === ticket.state}>{state.replaceAll("_", " ")}</option>)}
+              </select>
+            </label>
+            <button class="btn-ghost" type="submit">Save state</button>
+          </form>
+          <form method="post" class="card space-y-2 p-4">
+            <input type="hidden" name="intent" value="assign" />
+            <input type="hidden" name="reference" value={ticket.reference} />
+            <label class="block text-sm">
+              <span class="mb-1 block font-display">Assign owner</span>
+              <input class="input w-full" name="assignee" maxlength="200" value={ticket.assignedTo ?? ""} placeholder="Name or team" />
+            </label>
+            <button class="btn-ghost" type="submit">Assign</button>
+          </form>
+        </div>
+      </section>
+    ) : (
+      <p class="card p-4 text-sm text-muted">Select a ticket to see the conversation.</p>
+    )}
+  </div>
+</Console>

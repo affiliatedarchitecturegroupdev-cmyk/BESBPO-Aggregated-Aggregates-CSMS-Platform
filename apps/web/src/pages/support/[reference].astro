@@ -1,0 +1,149 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { ApiError, api } from "../../lib/api.ts";
+import { cartCount, readCart } from "../../lib/cart.ts";
+import { sessionToken } from "../../lib/session.ts";
+
+interface Message {
+  id: string;
+  authorKind: "customer" | "staff" | "system";
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+}
+interface Ticket {
+  reference: string;
+  subject: string;
+  state: string;
+  category: string;
+  priority: string;
+  complaint: boolean;
+  fullName: string | null;
+  email: string | null;
+  orderReference: string | null;
+  assignedTo: string | null;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  messages: Message[];
+}
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const reference = (Astro.params.reference ?? "").toUpperCase();
+const token = sessionToken(Astro.cookies);
+const email = Astro.cookies.get("support_email")?.value ?? "";
+const created = Astro.url.searchParams.get("created") === "1";
+const replied = Astro.url.searchParams.get("replied") === "1";
+const queryError = Astro.url.searchParams.get("error");
+
+let ticket: Ticket | null = null;
+let error: string | null = queryError;
+if (token) {
+  try {
+    ticket = await api<Ticket>(`/v1/support/tickets/${encodeURIComponent(reference)}`, { token });
+  } catch (caught) {
+    if (!(caught instanceof ApiError) || caught.status !== 404) error = "offline";
+  }
+}
+if (!ticket && email) {
+  try {
+    ticket = await api<Ticket>("/v1/support/tickets/lookup", {
+      method: "POST",
+      body: JSON.stringify({ reference, email }),
+    });
+  } catch (caught) {
+    if (caught instanceof ApiError) error = caught.status === 404 ? "not_found" : caught.code;
+    else error = "offline";
+  }
+}
+
+const stateLabel: Record<string, string> = {
+  open: "Open",
+  in_progress: "In progress",
+  waiting_customer: "Waiting for you",
+  resolved: "Resolved",
+  closed: "Closed",
+};
+const when = (value: string) => new Date(value).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" });
+---
+<Base title={ticket ? `${ticket.reference} · Support` : "Support ticket"}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    {created && <p class="card mt-4 border-success p-3 text-sm" role="status">Ticket created. Keep reference <strong>{reference}</strong>; you need it and your email to return.</p>}
+    {replied && <p class="card mt-4 border-success p-3 text-sm" role="status">Your reply was added.</p>}
+    {error && <p class="card mt-4 border-danger p-3 text-sm" role="alert">{error === "not_found" ? "That reference and email do not match a ticket." : `We could not open the ticket (${error}). Try again.`}</p>}
+
+    {ticket ? (
+      <>
+        <div class="mt-5 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="small">{ticket.reference}</p>
+            <h1 class="font-display text-2xl">{ticket.subject}</h1>
+          </div>
+          <span class="badge">{stateLabel[ticket.state] ?? ticket.state}</span>
+        </div>
+        <dl class="card mt-3 grid grid-cols-2 gap-2 p-4 text-sm">
+          <div><dt class="small">Category</dt><dd class="capitalize">{ticket.category}</dd></div>
+          <div><dt class="small">Priority</dt><dd class="capitalize">{ticket.priority}</dd></div>
+          <div><dt class="small">Opened</dt><dd>{when(ticket.createdAt)}</dd></div>
+          <div><dt class="small">Last update</dt><dd>{when(ticket.updatedAt)}</dd></div>
+          <div><dt class="small">Order</dt><dd>{ticket.orderReference ?? "Not linked"}</dd></div>
+          <div><dt class="small">Owner</dt><dd>{ticket.assignedTo ?? "Support queue"}</dd></div>
+        </dl>
+        {ticket.complaint && <p class="small mt-2">This is a formal complaint. A manager reviews escalations.</p>}
+
+        <section class="mt-5" aria-label="Ticket messages">
+          <h2 class="font-display text-lg">Conversation</h2>
+          <div class="mt-2 space-y-2">
+            {ticket.messages.map((message) => (
+              <article class:list={["card p-4", message.authorKind === "system" && "border-dashed"]}>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-medium">
+                    {message.authorKind === "staff" ? `${message.authorName ?? "Support"} · Support` : message.authorKind === "system" ? "System" : message.authorName ?? "You"}
+                  </p>
+                  <time class="small" datetime={message.createdAt}>{when(message.createdAt)}</time>
+                </div>
+                <p class="mt-2 whitespace-pre-line text-sm">{message.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {ticket.state !== "closed" ? (
+          <form method="POST" action="/api/support/reply" class="card mt-4 space-y-3 p-4">
+            <input type="hidden" name="reference" value={ticket.reference} />
+            <label class="block text-sm">
+              <span class="mb-1 block font-medium">Add a reply</span>
+              <textarea class="input w-full" name="body" required maxlength="4000" rows="4" placeholder="Add more detail or answer a question from support."></textarea>
+            </label>
+            <button class="btn-seam" type="submit">Send reply</button>
+          </form>
+        ) : (
+          <p class="card mt-4 p-4 text-sm">This ticket is closed. <a class="underline" href="/support/new">Open a new ticket</a> if you need more help.</p>
+        )}
+      </>
+    ) : (
+      <>
+        <h1 class="mt-5 font-display text-2xl">Open ticket {reference}</h1>
+        <p class="small mt-2">Enter the email address you used when you submitted the ticket. We check both values before showing anything.</p>
+        <form method="POST" action="/api/support/lookup" class="card mt-4 space-y-3 p-4">
+          <input type="hidden" name="reference" value={reference} />
+          <label class="block text-sm">
+            <span class="mb-1 block font-medium">Email address</span>
+            <input class="input w-full" type="email" name="email" required maxlength="200" autocomplete="email" />
+          </label>
+          <button class="btn-seam" type="submit">Open ticket</button>
+        </form>
+        <p class="small mt-3">Reference and email must match. <a class="underline" href="/support/track">Track a different ticket</a>.</p>
+      </>
+    )}
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

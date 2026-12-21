@@ -39,6 +39,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0029_case_studies.sql"));
   db.exec(read("../migrations/0030_catalogue_rankings_alerts.sql"));
   db.exec(read("../migrations/0031_legal_documents.sql"));
+  db.exec(read("../migrations/0032_support_tickets.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   db.exec(read("../seed_legal.sql"));
@@ -347,6 +348,34 @@ test("legal documents keep one version number per slug and only draft or publish
   const left = db.prepare("SELECT COUNT(*) AS n FROM legal_document_versions WHERE slug='test-policy'").get() as {
     n: number;
   };
+  assert.equal(Number(left.n), 0);
+  db.close();
+});
+
+test("support tickets enforce unique references and cascade messages", () => {
+  const db = fresh();
+  db.prepare(
+    "INSERT INTO support_tickets(id,channel,state,subject,created_at,reference,category,priority,full_name,email,message,complaint,updated_at) VALUES('tkt1','web','open','Test','2026-12-21T00:00:00Z','SUP-20261221-ABC123','order','normal','Test User','test@example.com','Help','0','2026-12-21T00:00:00Z')",
+  ).run();
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO support_tickets(id,channel,state,subject,created_at,reference,category,priority) VALUES('tkt2','web','open','Other','2026-12-21T00:00:00Z','SUP-20261221-ABC123','order','normal')",
+      )
+      .run(),
+  );
+  db.prepare(
+    "INSERT INTO support_ticket_messages(id,ticket_id,author_kind,author_name,body,created_at) VALUES('msg1','tkt1','customer','Test User','Help','2026-12-21T00:00:00Z')",
+  ).run();
+  assert.throws(() =>
+    db
+      .prepare(
+        "INSERT INTO support_ticket_messages(id,ticket_id,author_kind,body,created_at) VALUES('msg2','tkt1','robot','Nope','2026-12-21T00:00:00Z')",
+      )
+      .run(),
+  );
+  db.prepare("DELETE FROM support_tickets WHERE id='tkt1'").run();
+  const left = db.prepare("SELECT COUNT(*) AS n FROM support_ticket_messages WHERE ticket_id='tkt1'").get() as { n: number };
   assert.equal(Number(left.n), 0);
   db.close();
 });

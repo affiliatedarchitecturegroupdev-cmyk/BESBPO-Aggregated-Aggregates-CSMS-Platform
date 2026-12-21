@@ -301,6 +301,86 @@ export const priceAlertDemandSchema = z.object({
 });
 export type PriceAlertDemand = z.infer<typeof priceAlertDemandSchema>;
 
+export const supportTicketWriteSchema = z.object({
+  fullName: z.string().max(120),
+  email: z.string().email().max(200),
+  subject: z.string().max(160),
+  message: z.string().max(4000),
+  category: z.enum(["order", "payment", "delivery", "product", "account", "complaint", "other"]),
+  orderReference: z.string().max(80).nullable().optional(),
+  complaint: z.boolean().optional(),
+});
+export type SupportTicketWrite = z.infer<typeof supportTicketWriteSchema>;
+
+export const supportTicketLookupSchema = z.object({
+  reference: z.string().max(40),
+  email: z.string().email().max(200),
+});
+export type SupportTicketLookup = z.infer<typeof supportTicketLookupSchema>;
+
+export const supportTicketMessageWriteSchema = z.object({
+  body: z.string().max(4000),
+});
+export type SupportTicketMessageWrite = z.infer<typeof supportTicketMessageWriteSchema>;
+
+export const supportTicketReplySchema = z.object({
+  body: z.string().max(4000),
+  state: z.enum(["open", "in_progress", "waiting_customer", "resolved", "closed"]).optional(),
+});
+export type SupportTicketReply = z.infer<typeof supportTicketReplySchema>;
+
+export const supportTicketStateSchema = z.object({
+  state: z.enum(["open", "in_progress", "waiting_customer", "resolved", "closed"]),
+});
+export type SupportTicketState = z.infer<typeof supportTicketStateSchema>;
+
+export const supportTicketAssignSchema = z.object({
+  assignee: z.string().max(200),
+});
+export type SupportTicketAssign = z.infer<typeof supportTicketAssignSchema>;
+
+export const supportTicketMessageSchema = z.object({
+  id: z.string(),
+  authorKind: z.enum(["customer", "staff", "system"]),
+  authorName: z.string().nullable().optional(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+export type SupportTicketMessage = z.infer<typeof supportTicketMessageSchema>;
+
+export const supportTicketSchema = z.object({
+  reference: z.string(),
+  subject: z.string(),
+  state: z.enum(["open", "in_progress", "waiting_customer", "resolved", "closed"]),
+  category: z.enum(["order", "payment", "delivery", "product", "account", "complaint", "other"]),
+  priority: z.enum(["low", "normal", "high", "urgent"]),
+  complaint: z.boolean(),
+  fullName: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  orderReference: z.string().nullable().optional(),
+  assignedTo: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  closedAt: z.string().nullable().optional(),
+  messages: z.array(supportTicketMessageSchema).optional(),
+});
+export type SupportTicket = z.infer<typeof supportTicketSchema>;
+
+export const supportTicketSummarySchema = z.object({
+  reference: z.string(),
+  subject: z.string(),
+  state: z.enum(["open", "in_progress", "waiting_customer", "resolved", "closed"]),
+  category: z.enum(["order", "payment", "delivery", "product", "account", "complaint", "other"]),
+  priority: z.enum(["low", "normal", "high", "urgent"]),
+  complaint: z.boolean(),
+  fullName: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  assignedTo: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type SupportTicketSummary = z.infer<typeof supportTicketSummarySchema>;
+
 export const legalSectionSchema = z.object({
   heading: z.string().max(200),
   body: z.array(z.string().max(2000)).min(1).max(20),
