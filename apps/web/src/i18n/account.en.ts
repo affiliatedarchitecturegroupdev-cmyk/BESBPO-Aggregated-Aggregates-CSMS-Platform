@@ -136,7 +136,8 @@ export const accountEn = {
   "orders.state.unwinding": "Unwinding",
   "orders.lookupTitle": "Find your order — Aggregated Aggregates Credit",
   "orders.lookupHeading": "Find your order",
-  "orders.lookupIntro": "Enter the order reference from your confirmation email and the email or mobile you used at checkout. We show the status, not your basket or address.",
+  "orders.lookupIntro":
+    "Enter the order reference from your confirmation email and the email or mobile you used at checkout. We show the status, not your basket or address.",
   "orders.lookupContact": "Email or mobile",
   "orders.lookupResult": "Order status",
   "orders.lookupTimeline": "Progress",

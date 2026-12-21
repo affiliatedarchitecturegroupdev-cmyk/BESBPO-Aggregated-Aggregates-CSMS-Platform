@@ -136,7 +136,8 @@ export const accountAf = {
   "orders.state.unwinding": "Word teruggedraai",
   "orders.lookupTitle": "Vind jou bestelling — Aggregated Aggregates Credit",
   "orders.lookupHeading": "Vind jou bestelling",
-  "orders.lookupIntro": "Voer die bestellingsverwysing uit jou bevestigings-e-pos in en die e-pos of selfoon wat jy by betaaling gebruik het. Ons wys die status, nie jou mandjie of adres nie.",
+  "orders.lookupIntro":
+    "Voer die bestellingsverwysing uit jou bevestigings-e-pos in en die e-pos of selfoon wat jy by betaaling gebruik het. Ons wys die status, nie jou mandjie of adres nie.",
   "orders.lookupContact": "E-pos of selfoon",
   "orders.lookupResult": "Bestelstatus",
   "orders.lookupTimeline": "Vordering",

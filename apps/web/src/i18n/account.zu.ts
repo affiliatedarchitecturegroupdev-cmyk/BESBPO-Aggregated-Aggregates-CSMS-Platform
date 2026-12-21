@@ -139,7 +139,8 @@ export const accountZu = {
   "orders.state.unwinding": "Kuyahoxiswa",
   "orders.lookupTitle": "Thola i-oda lakho — I-Aggregated Aggregates Credit",
   "orders.lookupHeading": "Thola i-oda lakho",
-  "orders.lookupIntro": "Faka inkomba ye-oda evela ku-imeyili yakho yokuqinisekisa kanye ne-imeyili noma inombolo yeselula oyisebenzisile ekukhokheni. Sibonisa isimo, hhayi ibhakede lakho noma ikheli.",
+  "orders.lookupIntro":
+    "Faka inkomba ye-oda evela ku-imeyili yakho yokuqinisekisa kanye ne-imeyili noma inombolo yeselula oyisebenzisile ekukhokheni. Sibonisa isimo, hhayi ibhakede lakho noma ikheli.",
   "orders.lookupContact": "I-imeyili noma iselula",
   "orders.lookupResult": "Isimo se-oda",
   "orders.lookupTimeline": "Inqubekela phambili",

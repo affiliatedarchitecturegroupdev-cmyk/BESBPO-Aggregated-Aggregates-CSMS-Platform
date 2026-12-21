@@ -218,7 +218,8 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "cart.checkout": "Ukukhokha nokukhokhelakala",
   "cart.empty": "Khipha konke enqoleni",
   "cart.reminderTitle": "Ngithumelele le bhakede nge-imeyili",
-  "cart.reminderIntro": "Sizothumela isikhumbuzo esisodwa cishe emahoreni amabili. Akukho ukumaketha, akukho ukwabelana, vala ngokuchofoza okukodwa.",
+  "cart.reminderIntro":
+    "Sizothumela isikhumbuzo esisodwa cishe emahoreni amabili. Akukho ukumaketha, akukho ukwabelana, vala ngokuchofoza okukodwa.",
   "cart.reminderEmail": "Ikheli le-imeyili",
   "cart.reminderConsent": "Ngiyavuma isikhumbuzo esisodwa sebhakede nge-imeyili. Ngingayeka noma nini.",
   "cart.reminderSubmit": "Thumela isikhumbuzo esisodwa",
