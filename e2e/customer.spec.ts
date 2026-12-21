@@ -543,3 +543,22 @@ test("account profile saves details, exports data and deletes the account", asyn
   await expect(page.getByText("Your account was deleted.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
 });
+
+test("rewards page explains points to guests and shows a balance and referral code when signed in", async ({ page, context }) => {
+  await page.goto("/rewards");
+  await expect(page.getByRole("heading", { name: "Your reward balance" })).toBeVisible();
+  await expect(page.getByText("Sign in to see your points and vouchers")).toBeVisible();
+
+  const email = `e2e+loyalty-${Date.now()}@example.com`;
+  const token = await signSession(
+    { sub: await customerIdForEmail(email), role: "customer", email, name: "Loyalty Customer" },
+    "dev-only-change-me",
+  );
+  await context.addCookies([
+    { name: "csms_session", value: token, domain: "127.0.0.1", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+  ]);
+  await page.goto("/rewards");
+  await expect(page.getByText("0 points", { exact: true })).toBeVisible();
+  await expect(page.locator("#referral")).toHaveValue(/\/c\/AA-[A-Z2-9]{6}$/);
+  await expect(page.getByRole("heading", { name: "Your vouchers" })).toBeVisible();
+});

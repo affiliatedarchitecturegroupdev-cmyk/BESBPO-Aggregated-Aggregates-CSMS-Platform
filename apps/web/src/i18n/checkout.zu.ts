@@ -3,6 +3,10 @@ export const checkoutZu = {
   "checkout.contactHeading": "Ukukhokha nokufinyeleleka",
   "checkout.contactIntro":
     "Sidinga i-imeyili ukuze sithumele i-oda nesixhumanisi sesicelo seNedbank. Asibuzi inombolo yomazisi, imininingwane yasebhange noma amaphepha eholo.",
+  "checkout.voucherLabel": "Ikhodi yesiqinisekiso (uma unayo)",
+  "checkout.voucherHint":
+    "Namathisela isiqinisekiso esivela ekhasini lakho lemiklomelo. Isephulelo sisebenza enanini elikhokhelwa ngesikweletu.",
+  "checkout.errorVoucher": "Leso siqinisekiso asitholakali, siphelelwe yisikhathi noma singaphansi kokusebenzisa okuncane.",
   "checkout.errorEmail": "Faka i-imeyili evumelekile.",
   "checkout.errorName": "Faka igama lakho eliphelele.",
   "checkout.errorStart": "Sicela uqale ukukhokha futhi.",

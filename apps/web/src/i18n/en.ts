@@ -171,6 +171,23 @@ export const en = {
   "coverage.fulfilment": "Fulfilment",
   "coverage.pargo": "Pargo pickup is available for small parcels. Heavy items are never sent to a pickup point.",
 
+  "rewards.loyaltyTitle": "Your reward balance",
+  "rewards.loyaltyIntro":
+    "Earn one point for every R100 of materials and labour on a delivered order. Points become a discount on a future order. They are never cash and never a promise of credit.",
+  "rewards.points": "{points} points",
+  "rewards.signIn": "Sign in to see your points and vouchers",
+  "rewards.referral": "Your referral link",
+  "rewards.referralBody": "A friend gets 250 points when their first order is delivered. You get 500. One reward per friend.",
+  "rewards.vouchers": "Your vouchers",
+  "rewards.noVouchers": "No vouchers yet.",
+  "rewards.voucherLine": "R{value} off · minimum spend R{min} · expires {date}",
+  "rewards.redeemTitle": "Turn points into a voucher",
+  "rewards.redeemBody": "A voucher is a discount on a financed order. It is not cash and cannot be paid out.",
+  "rewards.redeemButton": "Redeem {points} points for R{value}",
+  "rewards.redeemed": "Voucher ready. Use its code at checkout.",
+  "rewards.ledger": "Points history",
+  "rewards.empty": "No points activity yet.",
+  "rewards.creatorTitle": "For creators",
   "rewards.title": "Post a project. Earn when it is built.",
   "rewards.intro":
     "Creators publish project looks to the feed. When a follower buys a financed project through your link, you earn commission under the affiliate agreement. CSMS does not pay for impressions or likes.",

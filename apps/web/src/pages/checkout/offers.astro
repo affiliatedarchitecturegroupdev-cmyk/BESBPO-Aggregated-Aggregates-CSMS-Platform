@@ -36,7 +36,11 @@ const orderRef = Astro.url.searchParams.get("order") ?? details.orderRef;
 if (Astro.request.method === "POST") {
   if (!token) return Astro.redirect("/checkout?error=session");
   try {
-    const quote = await api<{ id: string }>("/v1/quotes", { method: "POST", token, body: JSON.stringify({ lines: cart }) });
+    const quote = await api<{ id: string }>("/v1/quotes", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ lines: cart, ...(details.voucherCode ? { voucherCode: details.voucherCode } : {}) }),
+    });
     const order = await api<{ orderRef: string }>("/v1/orders", {
       method: "POST",
       token,
@@ -67,6 +71,9 @@ if (Astro.request.method === "POST") {
     return Astro.redirect(`/checkout/offers?order=${order.orderRef}`);
   } catch (cause) {
     const ref = createdOrderRef || orderRef;
+    if (cause instanceof ApiError && cause.message.toLowerCase().includes("voucher")) {
+      return Astro.redirect("/checkout?error=voucher");
+    }
     if (cause instanceof ApiError && cause.code === "credit_declined") {
       return Astro.redirect(`/checkout/decision/declined${ref ? `?order=${encodeURIComponent(ref)}` : ""}`);
     }

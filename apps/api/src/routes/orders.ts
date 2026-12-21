@@ -8,6 +8,7 @@ import { audit, newId, nowIso, orderRef, upsertUser } from "../db.ts";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
 import { buildCashInvoicePdf, type InvoiceLine } from "../invoice.ts";
+import { awardLoyaltyForDeliveredOrder, findActiveVoucher } from "../loyalty.ts";
 import { requireCustomer } from "../middleware/auth.ts";
 import { notify, queueWhatsApp } from "../notifications.ts";
 import { readUnwindPolicy } from "../unwind.ts";
@@ -207,10 +208,23 @@ export const orders = new Hono<AppBindings>()
       return c.json(errorEnvelope("unauthorised", "sign in to place an order", c.get("requestId")), 401);
     }
     const body = parsed.value;
-    const quote = await c.env.DB.prepare("SELECT id, status, total_cents, expires_at FROM quotes WHERE id=?")
+    const quote = await c.env.DB.prepare(
+      "SELECT id, user_id, status, total_cents, discount_cents, voucher_code, expires_at FROM quotes WHERE id=?",
+    )
       .bind(body.quoteId)
-      .first<{ id: string; status: string; total_cents: number; expires_at: string | null }>();
+      .first<{
+        id: string;
+        user_id: string | null;
+        status: string;
+        total_cents: number;
+        discount_cents: number;
+        voucher_code: string | null;
+        expires_at: string | null;
+      }>();
     if (!quote) return c.json(errorEnvelope("not_found", "quote not found", c.get("requestId")), 404);
+    if (quote.user_id && quote.user_id !== claims.sub) {
+      return c.json(errorEnvelope("forbidden", "not your quote", c.get("requestId")), 403);
+    }
     if (quote.status === "ordered") return c.json(errorEnvelope("conflict", "quote already ordered", c.get("requestId")), 409);
     if (quote.status === "expired" || (quote.expires_at && quote.expires_at < nowIso())) {
       return c.json(errorEnvelope("conflict", "quote expired", c.get("requestId")), 409);
@@ -239,38 +253,62 @@ export const orders = new Hono<AppBindings>()
       .first<{ lines: number; manual: number | null }>();
     const deliveryPartner =
       body.deliveryMethod === "collect" ? "collection" : basket && basket.lines > 0 && !basket.manual ? "pargo" : "besbpo_fleet";
-    await c.env.DB.batch([
-      c.env.DB.prepare(
-        "INSERT INTO addresses (id, user_id, label, line1, suburb, town, province, postal_code) VALUES (?,?,?,?,?,?,?,?)",
-      ).bind(
-        addressId,
-        claims.sub,
-        "delivery",
-        address.line1,
-        address.suburb ?? null,
-        address.town,
-        address.province,
-        address.postalCode ?? null,
-      ),
-      c.env.DB.prepare(
-        `INSERT INTO orders (id, order_ref, quote_id, user_id, state, total_cents, delivery_address_id, referrer_code, delivery_method, delivery_partner, created_at, updated_at)
+    if (quote.voucher_code) {
+      const voucher = await findActiveVoucher(c.env.DB, claims.sub, quote.voucher_code);
+      if (!voucher || quote.total_cents + quote.discount_cents < voucher.min_spend_cents) {
+        return c.json(errorEnvelope("conflict", "voucher is no longer available", c.get("requestId")), 409);
+      }
+      const claimed = await c.env.DB.prepare("UPDATE vouchers SET status='redeemed', redeemed_at=? WHERE id=? AND status='active'")
+        .bind(at, voucher.id)
+        .run();
+      if (Number(claimed.meta.changes ?? 0) === 0) {
+        return c.json(errorEnvelope("conflict", "voucher is no longer available", c.get("requestId")), 409);
+      }
+    }
+    try {
+      await c.env.DB.batch([
+        c.env.DB.prepare(
+          "INSERT INTO addresses (id, user_id, label, line1, suburb, town, province, postal_code) VALUES (?,?,?,?,?,?,?,?)",
+        ).bind(
+          addressId,
+          claims.sub,
+          "delivery",
+          address.line1,
+          address.suburb ?? null,
+          address.town,
+          address.province,
+          address.postalCode ?? null,
+        ),
+        c.env.DB.prepare(
+          `INSERT INTO orders (id, order_ref, quote_id, user_id, state, total_cents, delivery_address_id, referrer_code, delivery_method, delivery_partner, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      ).bind(
-        id,
-        ref,
-        quote.id,
-        claims.sub,
-        "quoted",
-        quote.total_cents,
-        addressId,
-        body.referrerCode ?? null,
-        body.deliveryMethod,
-        deliveryPartner,
-        at,
-        at,
-      ),
-      c.env.DB.prepare("UPDATE quotes SET status=? WHERE id=?").bind("ordered", quote.id),
-    ]);
+        ).bind(
+          id,
+          ref,
+          quote.id,
+          claims.sub,
+          "quoted",
+          quote.total_cents,
+          addressId,
+          body.referrerCode ?? null,
+          body.deliveryMethod,
+          deliveryPartner,
+          at,
+          at,
+        ),
+        c.env.DB.prepare("UPDATE quotes SET status=? WHERE id=?").bind("ordered", quote.id),
+        c.env.DB.prepare("UPDATE vouchers SET redeemed_order_id=? WHERE upper(code)=?").bind(id, quote.voucher_code),
+      ]);
+    } catch (error) {
+      if (quote.voucher_code) {
+        await c.env.DB.prepare(
+          "UPDATE vouchers SET status='active', redeemed_order_id=NULL, redeemed_at=NULL WHERE redeemed_order_id=? AND status='redeemed'",
+        )
+          .bind(id)
+          .run();
+      }
+      throw error;
+    }
     await audit(c.env.DB, {
       actorId: claims.sub,
       actorRole: "customer",
@@ -729,7 +767,10 @@ export const orders = new Hono<AppBindings>()
     }
     const at = nowIso();
     await c.env.DB.prepare("UPDATE orders SET state=?, updated_at=? WHERE id=?").bind(to, at, order.id).run();
-    if (to === "delivered") await createEarningForDeliveredOrder(c.env.DB, order.id);
+    if (to === "delivered") {
+      await createEarningForDeliveredOrder(c.env.DB, order.id);
+      await awardLoyaltyForDeliveredOrder(c.env.DB, order.id);
+    }
     const orderEmail = {
       credit_approved: "credit_approved",
       credit_declined: "credit_declined",

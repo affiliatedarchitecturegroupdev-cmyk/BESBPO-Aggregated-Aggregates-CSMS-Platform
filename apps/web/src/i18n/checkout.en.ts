@@ -3,6 +3,9 @@ export const checkoutEn = {
   "checkout.contactHeading": "Checkout affordability",
   "checkout.contactIntro":
     "We need an email to send the order and the Nedbank application link. We do not ask for an ID number, bank details or payslips.",
+  "checkout.voucherLabel": "Reward voucher code (optional)",
+  "checkout.voucherHint": "Paste a voucher from your rewards page. The discount applies to the financed total.",
+  "checkout.errorVoucher": "That voucher is not available, has expired or is below its minimum spend.",
   "checkout.errorEmail": "Enter a valid email address.",
   "checkout.errorName": "Enter your full name.",
   "checkout.errorStart": "Please start the checkout again.",
