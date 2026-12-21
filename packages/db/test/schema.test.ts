@@ -36,6 +36,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0026_guest_lookup_cart_reminders.sql"));
   db.exec(read("../migrations/0027_loyalty_vouchers.sql"));
   db.exec(read("../migrations/0028_session_revocation.sql"));
+  db.exec(read("../migrations/0029_case_studies.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;
@@ -255,5 +256,24 @@ test("account requests and sessions are constrained", () => {
     (db.prepare("SELECT deletion_requested_at FROM users WHERE id='cust_1'").get() as { deletion_requested_at: string })
       .deletion_requested_at,
   );
+  db.close();
+});
+
+test("case studies cannot be published without recorded consent", () => {
+  const db = fresh();
+  const insert = (id: string, slug: string, status: string) =>
+    db
+      .prepare(
+        `INSERT INTO case_studies(id,slug,title,summary,owner_name,status,created_at,updated_at)
+         VALUES(?,?,?,?,?,?,'2026-12-21T00:00:00Z','2026-12-21T00:00:00Z')`,
+      )
+      .run(id, slug, "Kitchen", "A complete kitchen replacement.", "N. Dlamini", status);
+  assert.throws(() => insert("cs1", "kitchen", "published"));
+  insert("cs1", "kitchen", "draft");
+  assert.throws(() => insert("cs2", "kitchen", "draft"));
+  db.prepare(
+    "UPDATE case_studies SET consent_status='granted', consent_reference='CONSENT-1', consent_granted_at='2026-12-21T01:00:00Z', status='published' WHERE id='cs1'",
+  ).run();
+  assert.equal((db.prepare("SELECT status FROM case_studies WHERE id='cs1'").get() as { status: string }).status, "published");
   db.close();
 });

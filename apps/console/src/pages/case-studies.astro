@@ -1,0 +1,178 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface CaseStudyRow {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  owner_name: string;
+  location: string | null;
+  completed_on: string | null;
+  budget_cents: number | null;
+  consent_status: string;
+  consent_reference: string | null;
+  status: string;
+  published_at: string | null;
+  created_at: string;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  const id = field(form, "id", 80);
+  try {
+    if (intent === "create") {
+      const budget = Number(field(form, "budget", 12));
+      await api("/v1/admin/case-studies", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          title: field(form, "title", 120),
+          summary: field(form, "summary", 600),
+          ownerName: field(form, "ownerName", 120),
+          location: field(form, "location", 120),
+          completedOn: field(form, "completedOn", 20) || null,
+          budgetCents: Number.isFinite(budget) && budget > 0 ? Math.round(budget * 100) : null,
+          challenge: field(form, "challenge", 2000),
+          solution: field(form, "solution", 2000),
+          outcome: field(form, "outcome", 2000),
+        }),
+      });
+      notice = "Draft case study created. Record the owner’s consent before publishing.";
+    }
+    if (intent === "consent") {
+      await api(`/v1/admin/case-studies/${id}/consent`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ status: "granted", reference: field(form, "reference", 200) }),
+      });
+      notice = "Consent recorded.";
+    }
+    if (intent === "withdraw") {
+      await api(`/v1/admin/case-studies/${id}/consent`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ status: "withdrawn" }),
+      });
+      notice = "Consent withdrawn. The case study is no longer public.";
+    }
+    if (intent === "publish") {
+      await api(`/v1/admin/case-studies/${id}/publish`, { method: "POST", token });
+      notice = "Case study published.";
+    }
+    if (intent === "unpublish") {
+      await api(`/v1/admin/case-studies/${id}/unpublish`, { method: "POST", token });
+      notice = "Case study unpublished.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let studies: CaseStudyRow[] = [];
+try {
+  const data = await api<{ items: CaseStudyRow[] }>("/v1/admin/case-studies", { token });
+  studies = data.items;
+} catch (cause) {
+  error = error || describe(cause);
+}
+const rand = (cents: number | null) => (cents === null ? "—" : `R${(cents / 100).toLocaleString("en-ZA", { maximumFractionDigits: 0 })}`);
+---
+<Console title="Project case studies" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Case studies and owner consent</h2>
+    <p class="small mt-1">
+      A case study is public only while owner consent is recorded. Withdrawing consent unpublishes it immediately. Do not
+      publish a project the owner has not approved in writing.
+    </p>
+  </section>
+
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">New draft</h2>
+    <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="intent" value="create" />
+      <label class="text-sm">Project title<input name="title" required minlength="4" maxlength="120" class="input mt-1 w-full" /></label>
+      <label class="text-sm">Owner name<input name="ownerName" required minlength="2" maxlength="120" class="input mt-1 w-full" /></label>
+      <label class="text-sm">Location<input name="location" maxlength="120" class="input mt-1 w-full" /></label>
+      <label class="text-sm">Completion date<input type="date" name="completedOn" class="input mt-1 w-full" /></label>
+      <label class="text-sm">Project value (R)<input type="number" name="budget" min="0" step="1" class="input mt-1 w-full" /></label>
+      <label class="text-sm sm:col-span-2">Summary<textarea name="summary" required minlength="20" maxlength="600" rows="3" class="input mt-1 w-full"></textarea></label>
+      <label class="text-sm">The challenge<textarea name="challenge" maxlength="2000" rows="2" class="input mt-1 w-full"></textarea></label>
+      <label class="text-sm">What we did<textarea name="solution" maxlength="2000" rows="2" class="input mt-1 w-full"></textarea></label>
+      <label class="text-sm sm:col-span-2">The outcome<textarea name="outcome" maxlength="2000" rows="2" class="input mt-1 w-full"></textarea></label>
+      <button class="btn-seam sm:col-span-2" type="submit">Create draft</button>
+    </form>
+  </section>
+
+  <section class="card p-4">
+    <h2 class="font-display text-lg">All case studies</h2>
+    {
+      studies.length === 0 ? (
+        <p class="small mt-2">No case studies yet. Create a draft and record consent when the owner agrees.</p>
+      ) : (
+        <ul class="mt-3 space-y-3">
+          {studies.map((study) => (
+            <li class="rounded-lg border border-slate/20 p-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-base">{study.title}</h3>
+                  <p class="small">
+                    {study.owner_name}{study.location ? ` · ${study.location}` : ""}{study.completed_on ? ` · ${study.completed_on}` : ""} · {rand(study.budget_cents)}
+                  </p>
+                  <p class="mono mt-1 text-xs uppercase tracking-wide text-slate">
+                    Consent: {study.consent_status} · Status: {study.status}
+                    {study.consent_reference ? ` · Ref ${study.consent_reference}` : ""}
+                  </p>
+                </div>
+                {study.status === "published" && <a href={`https://credit.aggregated.besbpo.co.za/case-studies/${study.slug}`} target="_blank" rel="noopener" class="chip">View public</a>}
+              </div>
+              <div class="mt-3 flex flex-wrap items-end gap-2">
+                {study.consent_status !== "granted" && (
+                  <form method="post" class="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="intent" value="consent" />
+                    <input type="hidden" name="id" value={study.id} />
+                    <label class="text-sm">Consent reference<input name="reference" required minlength="4" maxlength="200" class="input mt-1" placeholder="Signed form or email ID" /></label>
+                    <button class="btn-ghost" type="submit">Record consent</button>
+                  </form>
+                )}
+                {study.consent_status === "granted" && study.status !== "published" && (
+                  <form method="post">
+                    <input type="hidden" name="intent" value="publish" />
+                    <input type="hidden" name="id" value={study.id} />
+                    <button class="btn-seam" type="submit">Publish</button>
+                  </form>
+                )}
+                {study.status === "published" && (
+                  <form method="post">
+                    <input type="hidden" name="intent" value="unpublish" />
+                    <input type="hidden" name="id" value={study.id} />
+                    <button class="btn-ghost" type="submit">Unpublish</button>
+                  </form>
+                )}
+                {study.consent_status === "granted" && (
+                  <form method="post">
+                    <input type="hidden" name="intent" value="withdraw" />
+                    <input type="hidden" name="id" value={study.id} />
+                    <button class="btn-ghost" type="submit">Withdraw consent</button>
+                  </form>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+</Console>

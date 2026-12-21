@@ -13,6 +13,7 @@ export const servicesZu = {
   "services.turnkey.next": "Okulandelayo",
   "services.turnkey.back": "Emuva",
   "services.turnkey.caseTitle": "Isibonelo somsebenzi",
+  "services.turnkey.caseLink": "Funda izifundo zangempela zamaphrojekthi",
   "services.turnkey.caseBody":
     "Igalaji laseThekwini lasuka emidwebeni laya ekunikezweni ngesabelomali esisodwa, uhlelo olulodwa nendawo eyodwa yemibhalo yonke. Amagama nezithombe ziyizindawo zokubamba kuze kube imvume yekhasimende itholakele.",
   "services.turnkey.s1.title": "Isicelo nokufeasibility",

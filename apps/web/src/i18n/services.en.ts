@@ -13,6 +13,7 @@ export const servicesEn = {
   "services.turnkey.next": "Next",
   "services.turnkey.back": "Back",
   "services.turnkey.caseTitle": "Case study",
+  "services.turnkey.caseLink": "Read real project case studies",
   "services.turnkey.caseBody":
     "A Durban garage moved from drawings to handover with one budget, one schedule and one place for every document. Names and photos are placeholders until customer consent is on file.",
   "services.turnkey.s1.title": "Brief and feasibility",

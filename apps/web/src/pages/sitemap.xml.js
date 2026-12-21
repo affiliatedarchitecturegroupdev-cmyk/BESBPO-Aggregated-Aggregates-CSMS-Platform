@@ -10,6 +10,8 @@ const paths = [
   "/privacy-policy",
   "/popia-compliance-notice",
   "/paia-manual",
+  "/security",
+  "/case-studies",
 ];
 
 export function GET({ site }) {

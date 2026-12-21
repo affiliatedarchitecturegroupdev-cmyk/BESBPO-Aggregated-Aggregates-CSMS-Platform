@@ -954,3 +954,40 @@ export const creatorStatusWriteSchema = z.object({
   status: creatorStatusSchema,
 });
 export type CreatorStatusWrite = z.infer<typeof creatorStatusWriteSchema>;
+
+export const caseStudySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  challenge: z.string().nullable().optional(),
+  solution: z.string().nullable().optional(),
+  outcome: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
+  completedOn: z.string().nullable().optional(),
+  budgetCents: z.number().int().nullable().optional(),
+  ownerName: z.string(),
+  consentStatus: z.enum(["pending", "granted", "withdrawn"]),
+  publishedAt: z.string(),
+});
+export type CaseStudy = z.infer<typeof caseStudySchema>;
+
+export const caseStudyWriteSchema = z.object({
+  title: z.string().min(4).max(120),
+  summary: z.string().min(20).max(600),
+  ownerName: z.string().min(2).max(120),
+  projectId: z.string().optional(),
+  location: z.string().max(120).optional(),
+  completedOn: z.string().optional(),
+  budgetCents: z.number().int().min(0).optional(),
+  challenge: z.string().max(2000).optional(),
+  solution: z.string().max(2000).optional(),
+  outcome: z.string().max(2000).optional(),
+});
+export type CaseStudyWrite = z.infer<typeof caseStudyWriteSchema>;
+
+export const caseStudyConsentWriteSchema = z.object({
+  status: z.enum(["granted", "withdrawn"]),
+  reference: z.string().optional(),
+});
+export type CaseStudyConsentWrite = z.infer<typeof caseStudyConsentWriteSchema>;

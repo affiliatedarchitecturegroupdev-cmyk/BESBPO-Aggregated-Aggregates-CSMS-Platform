@@ -22,7 +22,7 @@ export const errorHandler: ErrorHandler<AppBindings> = (err, c) => {
     const code = err.type === "declined" ? "credit_declined" : "lender_unavailable";
     return c.json(errorEnvelope(code, err.message, reference), lenderStatus(err.type));
   }
-  if (c.env.ENVIRONMENT === "test") console.error(err);
+  if (c.env.ENVIRONMENT !== "production") console.error(err);
   console.error(JSON.stringify({ level: "error", requestId: reference, code: "internal_error", name: err.name }));
   return c.json(errorEnvelope("internal_error", undefined, reference), 500);
 };

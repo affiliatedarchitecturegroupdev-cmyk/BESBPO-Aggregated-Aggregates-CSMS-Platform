@@ -225,3 +225,44 @@ test("management opens the loyalty voucher desk", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Issue a campaign voucher" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top loyalty balances" })).toBeVisible();
 });
+
+test("manager publishes a case study only after consent and withdraws it", async ({ page }) => {
+  const title = `E2E kitchen ${Date.now()}`;
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/case-studies");
+  await expect(page.getByRole("heading", { name: "Case studies and owner consent" })).toBeVisible();
+
+  await page.getByLabel("Project title").fill(title);
+  await page.getByLabel("Owner name").fill("E2E Owner");
+  await page.getByLabel("Location").fill("Durban");
+  await page.getByLabel("Summary").fill("A complete kitchen replacement delivered as one managed project.");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Draft case study created");
+
+  let row = page.locator("li", { hasText: title });
+  await expect(row.getByText("Consent: pending")).toBeVisible();
+  await row.getByLabel("Consent reference").fill(`CONSENT-E2E-${Date.now()}`);
+  await row.getByRole("button", { name: "Record consent" }).click();
+  await expect(page.getByRole("status")).toContainText("Consent recorded");
+
+  row = page.locator("li", { hasText: title });
+  await row.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByRole("status")).toContainText("Case study published");
+
+  await page.goto("http://127.0.0.1:4321/case-studies");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await page.getByRole("link", { name: title }).click();
+  await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  await expect(page.getByText("Published with the owner’s recorded consent.")).toBeVisible();
+
+  await page.goto("http://127.0.0.1:4322/case-studies");
+  row = page.locator("li", { hasText: title });
+  await row.getByRole("button", { name: "Withdraw consent" }).click();
+  await expect(page.getByRole("status")).toContainText("Consent withdrawn");
+
+  await page.goto("http://127.0.0.1:4321/case-studies");
+  await expect(page.getByRole("link", { name: title })).toHaveCount(0);
+});

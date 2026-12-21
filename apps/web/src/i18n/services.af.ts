@@ -13,6 +13,7 @@ export const servicesAf = {
   "services.turnkey.next": "Volgende",
   "services.turnkey.back": "Terug",
   "services.turnkey.caseTitle": "Gevallestudie",
+  "services.turnkey.caseLink": "Lees werklike projekgevallestudies",
   "services.turnkey.caseBody":
     "’n Durban-motorhuis het van tekeninge tot oorhandiging beweeg met een begroting, een skedule en een plek vir elke dokument. Name en foto’s is plekhouers tot kliëntetoestemming op lêer is.",
   "services.turnkey.s1.title": "Opdrag en uitvoerbaarheid",
