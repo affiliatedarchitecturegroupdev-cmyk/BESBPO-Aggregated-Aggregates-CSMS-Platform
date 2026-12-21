@@ -46,6 +46,7 @@ export const en = {
   "footer.terms": "Terms and conditions",
   "footer.privacy": "Privacy policy",
   "footer.popia": "POPIA compliance notice",
+  "footer.security": "Responsible disclosure",
   "footer.paia": "PAIA manual",
 
   "ecosystem.company": "Company website",

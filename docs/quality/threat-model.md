@@ -1,5 +1,7 @@
 # Threat model (STRIDE, first pass)
 
+Status and evidence for every row live in [`security-controls.md`](./security-controls.md).
+
 Assets: customer identity and contact data, order and loan state, supplier bank details, funds-received records, staff accounts, Nedbank credentials.
 
 | ID | Threat | Control | Task |

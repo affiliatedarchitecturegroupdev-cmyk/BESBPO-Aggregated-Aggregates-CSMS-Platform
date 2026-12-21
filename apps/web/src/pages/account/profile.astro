@@ -87,6 +87,12 @@ if (Astro.request.method === "POST") {
       await api(`/v1/account/addresses/${encodeURIComponent(field(form, "id", 40))}`, { method: "DELETE", token });
       return Astro.redirect("/account/profile?saved=address");
     }
+    if (intent === "revoke-all") {
+      await api("/v1/account/sessions/revoke-all", { method: "POST", token });
+      clearSession(Astro.cookies);
+      Astro.cookies.delete(SESSION_ID_COOKIE, { path: "/" });
+      return Astro.redirect("/account?revoked=1");
+    }
     if (intent === "delete") {
       if (form.get("confirm") !== "yes") return Astro.redirect("/account/profile?error=confirm");
       await api("/v1/account/delete", { method: "POST", token }, 8000);
@@ -212,6 +218,11 @@ const dateLocale = lang === "zu" ? "zu-ZA" : lang === "af" ? "af-ZA" : "en-ZA";
           <section class="card mt-4 p-4">
             <h2 class="font-display text-lg">{t(lang, "account.sessions")}</h2>
             <p class="small mt-1">{t(lang, "account.sessionsIntro")}</p>
+            <form method="post" class="mt-3">
+              <input type="hidden" name="intent" value="revoke-all" />
+              <button type="submit" class="btn-ghost">{t(lang, "account.revokeAll")}</button>
+              <p class="small mt-1">{t(lang, "account.revokeHint")}</p>
+            </form>
             {sessions.length === 0 ? (
               <p class="small mt-2">{t(lang, "account.noSessions")}</p>
             ) : (

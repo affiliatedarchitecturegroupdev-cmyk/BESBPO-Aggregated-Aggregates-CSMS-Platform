@@ -50,12 +50,14 @@ session = await readSession(Astro.cookies);
 const error = Astro.url.searchParams.get("error");
 const verified = Astro.url.searchParams.get("verified") === "1";
 const deleted = Astro.url.searchParams.get("deleted") === "1";
+const revoked = Astro.url.searchParams.get("revoked") === "1";
 ---
 <Base title={t(lang, "account.metaTitle")} noindex>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 pb-10">
     <h1 class="mt-5 font-display text-2xl">{t(lang, "account.heading")}</h1>
     {deleted && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{t(lang, "account.deleted")}</p>}
+    {revoked && <p class="mt-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{t(lang, "account.revoked")}</p>}
     {
       session ? (
         <>

@@ -1,0 +1,68 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import { getLang } from "../i18n/index.ts";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base title="Responsible disclosure — CSMS" description="How to report a security vulnerability in the CSMS credit storefront.">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Responsible disclosure</h1>
+    <p class="small mt-2">
+      CSMS handles credit applications and personal information. If you find a security weakness, report it privately so we can
+      fix it before it is used.
+    </p>
+
+    <section class="card mt-4 p-4">
+      <h2 class="font-display text-lg">How to report</h2>
+      <p class="small mt-2">
+        Email <a class="underline" href="mailto:security@aggregated.besbpo.co.za">security@aggregated.besbpo.co.za</a> or open a
+        support request at <a class="underline" href="/support">/support</a> and mark it “Security”. Include the affected page or
+        endpoint, steps to reproduce, and the impact you believe it has.
+      </p>
+      <p class="small mt-2">Do not include passwords, full card numbers, identity numbers or another person’s data.</p>
+    </section>
+
+    <section class="card mt-4 p-4">
+      <h2 class="font-display text-lg">What to expect</h2>
+      <ul class="small mt-2 list-disc space-y-1 pl-5">
+        <li>We acknowledge a report within two business days.</li>
+        <li>We give an initial assessment within five business days.</li>
+        <li>We aim to fix confirmed high-severity issues within 30 days.</li>
+        <li>We will tell you when the fix is deployed, unless law or an active investigation prevents it.</li>
+      </ul>
+    </section>
+
+    <section class="card mt-4 p-4">
+      <h2 class="font-display text-lg">Scope</h2>
+      <p class="small mt-2">
+        In scope: the CSMS storefront, API and staff console, including authentication, checkout, credit application, payments
+        and personal-data handling. Out of scope: third-party sites linked from the footer, denial-of-service testing, social
+        engineering, physical attacks, and reports from automated scanners without a demonstrated impact.
+      </p>
+    </section>
+
+    <section class="card mt-4 p-4">
+      <h2 class="font-display text-lg">Safe harbour</h2>
+      <p class="small mt-2">
+        If you act in good faith, avoid privacy violations and service disruption, and give us reasonable time to fix the issue,
+        we will not pursue legal action for your research. This page is not permission to access data that is not yours.
+      </p>
+    </section>
+
+    <p class="small mt-4">
+      Machine-readable contact details are published at
+      <a class="underline" href="/.well-known/security.txt">/.well-known/security.txt</a>.
+    </p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

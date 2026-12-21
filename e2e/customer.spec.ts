@@ -562,3 +562,15 @@ test("rewards page explains points to guests and shows a balance and referral co
   await expect(page.locator("#referral")).toHaveValue(/\/c\/AA-[A-Z2-9]{6}$/);
   await expect(page.getByRole("heading", { name: "Your vouchers" })).toBeVisible();
 });
+
+test("responsible disclosure page and security.txt give a private reporting route", async ({ page }) => {
+  await page.goto("/security");
+  await expect(page.getByRole("heading", { name: "Responsible disclosure", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "security@aggregated.besbpo.co.za" })).toHaveAttribute(
+    "href",
+    "mailto:security@aggregated.besbpo.co.za",
+  );
+  const txt = await page.request.get("/.well-known/security.txt");
+  expect(txt.ok()).toBeTruthy();
+  expect(await txt.text()).toContain("Policy: https://credit.aggregated.besbpo.co.za/security");
+});
