@@ -64,7 +64,7 @@ LEG-001,done,2026-12-21,2026-12-21,39,37,741,"All fifteen policy pages, versione
 LEG-002,done,2026-12-19,2026-12-19,,310,27540,A bottom banner records essential-only or accept-all consent and links to /legal/cookies for per-purpose preferences. The choice is stored in the csms_consent cookie for signed-out visitors and in consent_events plus users.marketing_consent for signed-in customers. No analytics or marketing script runs before consent. Attorney review of the legal text remains part of LEG-001.
 LEG-003,done,2026-12-20,2026-12-20,,7,650,"Retention runs delete expired support tickets, audit rows and consents with dry-run counts and evidence; POPIA breach register records risk, containment and regulator/subject notification; export and delete already cover customer data"
 ERR-001,done,2026-12-18,2026-12-18,,,,"13 status codes plus maintenance (14 pages), reference codes, no stack traces, next step and support route on each; E2E checks every code"
-SUP-005,done,,2026-12-21,,15,1482,"Contact, FAQ, help, ticket submit/track/reply, complaints, console queue; 95 E2E pass"
+SUP-005,done,,2026-12-21,41,15,1482,"Contact, FAQ, help, ticket submit/track/reply, complaints, console queue; 95 E2E pass"
 SEC-001,done,2026-12-18,2026-12-21,,358,36865,"All fourteen STRIDE rows are closed or explicitly accepted in docs/quality/security-controls.md. New: per-account rate limits, revoke-all session invalidation, deleted-account token rejection, /security disclosure page and /.well-known/security.txt. 65 API tests, full unit suite and disclosure E2E pass; secrets, dependency audit, lint, typecheck and build pass."
 SEC-002,todo,,,,,,Penetration test pending
 QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
