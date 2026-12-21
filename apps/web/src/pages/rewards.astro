@@ -5,16 +5,123 @@ import EcosystemFooter from "../components/EcosystemFooter.astro";
 import Header from "../components/Header.astro";
 import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
+import { api } from "../lib/api.ts";
 import { cartCount, readCart } from "../lib/cart.ts";
+import { sessionToken } from "../lib/session.ts";
 
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
+const token = sessionToken(Astro.cookies);
+
+interface LoyaltySummary {
+  pointsBalance: number;
+  lifetimePoints: number;
+  referralCode: string;
+  referralPath: string;
+  pointValueCents: number;
+  redeemSteps: number[];
+  vouchers: { id: string; code: string; kind: string; valueCents: number; minSpendCents: number; expiresAt: string }[];
+  entries: { at: string; points: number; kind: string; reason: string; orderRef: string | null }[];
+}
+
+if (Astro.request.method === "POST") {
+  if (!token) return Astro.redirect("/account?next=/rewards");
+  const form = await Astro.request.formData();
+  const points = Number(form.get("points"));
+  try {
+    await api("/v1/loyalty/redeem", { method: "POST", token, body: JSON.stringify({ points }) }, 5000);
+    return Astro.redirect("/rewards?redeemed=1");
+  } catch {
+    return Astro.redirect("/rewards?error=1");
+  }
+}
+
+let summary: LoyaltySummary | null = null;
+if (token) summary = await api<LoyaltySummary>("/v1/loyalty", { token }, 5000).catch(() => null);
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "numeric" });
+const referralLink = summary ? `${Astro.url.origin}${summary.referralPath}` : "";
 ---
 <Base title={t(lang, "rewards.title")}>
   <Header cartCount={count} />
   <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">{t(lang, "rewards.title")}</h1>
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "rewards.loyaltyTitle")}</h1>
+    <p class="small mt-2">{t(lang, "rewards.loyaltyIntro")}</p>
+
+    {Astro.url.searchParams.get("redeemed") && <p class="card mt-3 border-seam p-3 text-sm">{t(lang, "rewards.redeemed")}</p>}
+    {Astro.url.searchParams.get("error") && <p class="card mt-3 border-danger p-3 text-sm">{t(lang, "rewards.noVouchers")}</p>}
+
+    {!summary && (
+      <section class="card mt-4 p-4">
+        <p>{t(lang, "rewards.signIn")}</p>
+        <a href="/account?next=/rewards" class="btn-seam mt-3 inline-flex">{t(lang, "nav.you")}</a>
+      </section>
+    )}
+
+    {summary && (
+      <>
+        <section class="card mt-4 p-4">
+          <p class="font-display text-2xl">{t(lang, "rewards.points", { points: String(summary.pointsBalance) })}</p>
+          <p class="small mt-1">
+            {summary.lifetimePoints.toLocaleString("en-ZA")} · {summary.vouchers.length} {t(lang, "rewards.vouchers")}
+          </p>
+          <div class="mt-4">
+            <label class="small" for="referral">{t(lang, "rewards.referral")}</label>
+            <input id="referral" class="field mono mt-1 w-full" readonly value={referralLink} />
+            <p class="small mt-1">{t(lang, "rewards.referralBody")}</p>
+          </div>
+        </section>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">{t(lang, "rewards.vouchers")}</h2>
+          {summary.vouchers.length === 0 && <p class="small mt-2">{t(lang, "rewards.noVouchers")}</p>}
+          <ul class="mt-2 space-y-2">
+            {summary.vouchers.map((voucher) => (
+              <li class="rounded border border-line p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="mono font-semibold">{voucher.code}</span>
+                  <span class="small">{t(lang, "rewards.voucherLine", {
+                    value: String(voucher.valueCents / 100),
+                    min: String(voucher.minSpendCents / 100),
+                    date: day(voucher.expiresAt),
+                  })}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">{t(lang, "rewards.redeemTitle")}</h2>
+          <p class="small mt-1">{t(lang, "rewards.redeemBody")}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {summary.redeemSteps.map((step) => (
+              <form method="POST" class="contents">
+                <input type="hidden" name="points" value={step} />
+                <button class="btn-seam" disabled={summary.pointsBalance < step}>
+                  {t(lang, "rewards.redeemButton", { points: String(step), value: String((step * summary.pointValueCents) / 100) })}
+                </button>
+              </form>
+            ))}
+          </div>
+        </section>
+
+        <section class="card mt-4 p-4">
+          <h2 class="font-display text-lg">{t(lang, "rewards.ledger")}</h2>
+          {summary.entries.length === 0 && <p class="small mt-2">{t(lang, "rewards.empty")}</p>}
+          <ul class="mt-2 space-y-2">
+            {summary.entries.map((entry) => (
+              <li class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-sm first:border-0 first:pt-0">
+                <span>{entry.reason}{entry.orderRef ? ` · ${entry.orderRef}` : ""}</span>
+                <span class={`mono ${entry.points > 0 ? "text-seam" : ""}`}>{entry.points > 0 ? "+" : ""}{entry.points}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </>
+    )}
+
+    <h2 class="mt-8 font-display text-xl">{t(lang, "rewards.creatorTitle")}</h2>
     <p class="small mt-2">{t(lang, "rewards.intro")}</p>
     <ol class="mt-4 space-y-2">
       <li class="card p-4"><b>{t(lang, "rewards.step1Title")}</b><p class="small mt-1">{t(lang, "rewards.step1Body")}</p></li>

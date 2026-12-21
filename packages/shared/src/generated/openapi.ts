@@ -105,6 +105,7 @@ export type Address = z.infer<typeof addressSchema>;
 export const quoteCreateSchema = z.object({
   lines: z.array(priceLineSchema).min(1).max(200),
   labourMode: labourModeSchema.optional(),
+  voucherCode: z.string().max(40).optional(),
 });
 export type QuoteCreate = z.infer<typeof quoteCreateSchema>;
 

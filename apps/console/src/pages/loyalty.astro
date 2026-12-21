@@ -1,0 +1,156 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface VoucherRow {
+  id: string;
+  code: string;
+  kind: string;
+  value_cents: number;
+  min_spend_cents: number;
+  status: string;
+  expires_at: string;
+  created_at: string;
+  email: string;
+}
+interface AccountRow {
+  user_id: string;
+  email: string;
+  points_balance: number;
+  lifetime_points: number;
+  referral_code: string;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const canIssue = staff?.role === "mgmt";
+let notice = "";
+let error = "";
+const rand = (cents: number) => `R${(cents / 100).toLocaleString("en-ZA", { maximumFractionDigits: 0 })}`;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  try {
+    if (intent === "issue") {
+      const value = Number(field(form, "value", 12));
+      const min = Number(field(form, "min", 12));
+      await api("/v1/admin/loyalty/vouchers", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          email: field(form, "email", 160),
+          valueCents: Math.round(value * 100),
+          minSpendCents: Math.round((Number.isFinite(min) ? min : 0) * 100),
+          expiresAt: new Date(field(form, "expiresAt", 40)).toISOString(),
+          kind: field(form, "kind", 20) || "campaign",
+        }),
+      });
+      notice = "Voucher issued.";
+    }
+    if (intent === "void") {
+      await api(`/v1/admin/loyalty/vouchers/${field(form, "id", 60)}/void`, { method: "POST", token });
+      notice = "Voucher voided.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let vouchers: VoucherRow[] = [];
+let accounts: AccountRow[] = [];
+try {
+  const data = await api<{ vouchers: VoucherRow[]; accounts: AccountRow[] }>("/v1/admin/loyalty", { token });
+  vouchers = data.vouchers;
+  accounts = data.accounts;
+} catch (cause) {
+  error = error || describe(cause);
+}
+const expiry = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+---
+<Console title="Loyalty and vouchers" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Loyalty points and vouchers</h2>
+    <p class="small mt-1">
+      Points are earned on delivered orders and redeemed into closed-loop vouchers. A voucher is a discount on a financed order, never cash.
+      Only management can issue a manual voucher; manager can view.
+    </p>
+  </section>
+
+  {canIssue && (
+    <section class="card mb-4 p-4">
+      <h2 class="font-display text-lg">Issue a campaign voucher</h2>
+      <form method="POST" class="mt-3 grid gap-3 md:grid-cols-2">
+        <input type="hidden" name="intent" value="issue" />
+        <label class="text-sm">Customer email<input class="field mt-1 w-full" name="email" type="email" required /></label>
+        <label class="text-sm">Kind
+          <select class="field mt-1 w-full" name="kind">
+            <option value="campaign">Campaign</option>
+            <option value="referral">Referral</option>
+            <option value="creator">Creator</option>
+          </select>
+        </label>
+        <label class="text-sm">Value in rand<input class="field mt-1 w-full" name="value" type="number" min="1" max="5000" required /></label>
+        <label class="text-sm">Minimum spend in rand<input class="field mt-1 w-full" name="min" type="number" min="0" value="5000" /></label>
+        <label class="text-sm">Expires<input class="field mt-1 w-full" name="expiresAt" type="date" value={expiry} required /></label>
+        <button class="btn-seam self-end" type="submit">Issue voucher</button>
+      </form>
+    </section>
+  )}
+
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Recent vouchers</h2>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead><tr><th class="py-2">Code</th><th>Customer</th><th>Value</th><th>Minimum</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+        <tbody>
+          {vouchers.map((row) => (
+            <tr class="border-t border-line">
+              <td class="mono py-2">{row.code}</td>
+              <td>{row.email}</td>
+              <td>{rand(Number(row.value_cents))}</td>
+              <td>{rand(Number(row.min_spend_cents))}</td>
+              <td>{row.status}</td>
+              <td>{new Date(row.expires_at).toLocaleDateString("en-ZA")}</td>
+              <td>
+                {row.status === "active" && canIssue && (
+                  <form method="POST">
+                    <input type="hidden" name="intent" value="void" />
+                    <input type="hidden" name="id" value={row.id} />
+                    <button class="chip" type="submit">Void</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {vouchers.length === 0 && <p class="small mt-2">No vouchers yet.</p>}
+    </div>
+  </section>
+
+  <section class="card p-4">
+    <h2 class="font-display text-lg">Top loyalty balances</h2>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead><tr><th class="py-2">Customer</th><th>Balance</th><th>Lifetime</th><th>Referral code</th></tr></thead>
+        <tbody>
+          {accounts.map((row) => (
+            <tr class="border-t border-line">
+              <td class="py-2">{row.email}</td>
+              <td>{Number(row.points_balance).toLocaleString("en-ZA")}</td>
+              <td>{Number(row.lifetime_points).toLocaleString("en-ZA")}</td>
+              <td class="mono">{row.referral_code}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {accounts.length === 0 && <p class="small mt-2">No loyalty accounts yet.</p>}
+    </div>
+  </section>
+</Console>

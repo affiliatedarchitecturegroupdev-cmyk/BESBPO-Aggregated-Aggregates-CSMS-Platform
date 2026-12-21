@@ -6,6 +6,7 @@ export interface CheckoutDetails {
   email: string;
   name: string;
   mobile: string;
+  voucherCode: string;
   line1: string;
   suburb: string;
   town: string;
@@ -22,6 +23,7 @@ export const emptyCheckout: CheckoutDetails = {
   email: "",
   name: "",
   mobile: "",
+  voucherCode: "",
   line1: "",
   suburb: "",
   town: "",

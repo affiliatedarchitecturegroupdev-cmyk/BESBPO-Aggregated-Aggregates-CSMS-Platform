@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { newId, nowIso, upsertUser } from "../db.ts";
 import { queueEmail } from "../email.ts";
 import type { AppBindings } from "../env.ts";
+import { findActiveVoucher } from "../loyalty.ts";
 import { priceLines } from "../pricing.ts";
 
 export const quotes = new Hono<AppBindings>()
@@ -43,15 +44,28 @@ export const quotes = new Hono<AppBindings>()
         ...(claims.email ? { email: claims.email } : {}),
         ...(claims.name ? { name: claims.name } : {}),
       });
+    const b = priced.breakdown;
+    let voucher: Awaited<ReturnType<typeof findActiveVoucher>> = null;
+    if (parsed.value.voucherCode) {
+      if (claims?.role !== "customer") {
+        return c.json(errorEnvelope("invalid_request", "sign in to use a voucher", c.get("requestId")), 400);
+      }
+      voucher = await findActiveVoucher(c.env.DB, claims.sub, parsed.value.voucherCode);
+      if (!voucher) return c.json(errorEnvelope("invalid_request", "voucher is not available", c.get("requestId")), 400);
+      if (b.totalCents < voucher.min_spend_cents) {
+        return c.json(errorEnvelope("invalid_request", "the basket is below the voucher minimum spend", c.get("requestId")), 400);
+      }
+    }
+    const discountCents = voucher ? Math.min(Number(voucher.value_cents), b.totalCents) : 0;
+    const totalCents = b.totalCents - discountCents;
     const id = newId("quo");
     const createdAt = nowIso();
     const expiresAt = new Date(Date.now() + PRICE_LOCK_DAYS * 86_400_000).toISOString();
-    const b = priced.breakdown;
     const statements = [
       c.env.DB.prepare(
         `INSERT INTO quotes (id, user_id, status, labour_mode, materials_cents, labour_cents, surcharge_cents, consultation_fee_cents,
-         orchestration_fee_cents, total_cents, fee_config_json, locked_at, expires_at, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         orchestration_fee_cents, total_cents, fee_config_json, locked_at, expires_at, created_at, discount_cents, voucher_code)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ).bind(
         id,
         claims?.sub ?? null,
@@ -62,11 +76,13 @@ export const quotes = new Hono<AppBindings>()
         b.surchargeCents,
         b.consultationFeeCents,
         b.orchestrationFeeCents,
-        b.totalCents,
+        totalCents,
         JSON.stringify({ surchargeMode: "flat", upliftPercent: 8 }),
         createdAt,
         expiresAt,
         createdAt,
+        discountCents,
+        voucher?.code ?? null,
       ),
       ...priced.lines.map((line) =>
         c.env.DB.prepare(
@@ -94,7 +110,7 @@ export const quotes = new Hono<AppBindings>()
         data: {
           name: claims.name ?? claims.email.split("@")[0],
           quoteRef: id.slice(-8).toUpperCase(),
-          totalCents: b.totalCents,
+          totalCents,
           url: `${c.env.PUBLIC_WEB_URL ?? new URL(c.req.url).origin}/checkout?quote=${id}`,
         },
       }).catch(() => undefined);
@@ -105,7 +121,8 @@ export const quotes = new Hono<AppBindings>()
         status: "open",
         labourMode: parsed.value.labourMode ?? "inside_loan",
         lines: priced.lines,
-        breakdown: b,
+        breakdown: { ...b, discountCents, totalCents },
+        voucher: voucher ? { code: voucher.code, valueCents: discountCents, minSpendCents: voucher.min_spend_cents } : null,
         lockedAt: createdAt,
         expiresAt,
         createdAt,

@@ -24,10 +24,11 @@ if (Astro.request.method === "POST") {
   const email = field(form, "email", 160).toLowerCase();
   const name = field(form, "name", 80);
   const mobile = field(form, "mobile", 20);
+  const voucherCode = field(form, "voucherCode", 40).toUpperCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return Astro.redirect("/checkout?error=email");
   if (name.length < 2) return Astro.redirect("/checkout?error=name");
   await ensureCustomer(Astro.cookies, email, name);
-  writeCheckout(Astro.cookies, { ...details, email, name, mobile });
+  writeCheckout(Astro.cookies, { ...details, email, name, mobile, voucherCode });
   return Astro.redirect("/checkout/delivery");
 }
 ---
@@ -41,7 +42,13 @@ if (Astro.request.method === "POST") {
     {
       error && (
         <p class="mt-3 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">
-          {error === 'email' ? t(lang, 'checkout.errorEmail') : error === 'name' ? t(lang, 'checkout.errorName') : t(lang, 'checkout.errorStart')}
+          {error === 'email'
+            ? t(lang, 'checkout.errorEmail')
+            : error === 'name'
+              ? t(lang, 'checkout.errorName')
+              : error === 'voucher'
+                ? t(lang, 'checkout.errorVoucher')
+                : t(lang, 'checkout.errorStart')}
         </p>
       )
     }
@@ -58,6 +65,11 @@ if (Astro.request.method === "POST") {
       <div>
         <label class="label" for="mobile">{t(lang, "checkout.mobile")}</label>
         <input id="mobile" name="mobile" type="tel" class="field" autocomplete="tel" inputmode="tel" value={details.mobile} />
+      </div>
+      <div>
+        <label class="label" for="voucherCode">{t(lang, "checkout.voucherLabel")}</label>
+        <input id="voucherCode" name="voucherCode" class="field mono" maxlength="40" value={details.voucherCode} />
+        <p class="small mt-1">{t(lang, "checkout.voucherHint")}</p>
       </div>
       <button type="submit" class="btn-cta w-full">{t(lang, "checkout.continueDelivery")}</button>
       <p class="small">

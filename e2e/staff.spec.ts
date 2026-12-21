@@ -214,3 +214,14 @@ test("manager edits a product spec and uploads a datasheet", async ({ page }) =>
   await expect(page.getByText("Datasheet stored in R2.")).toBeVisible();
   await expect(card.getByText("Datasheet stored", { exact: true })).toBeVisible();
 });
+
+test("management opens the loyalty voucher desk", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("mgmt@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("mgmt");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/loyalty");
+  await expect(page.getByRole("heading", { name: "Loyalty points and vouchers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Issue a campaign voucher" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top loyalty balances" })).toBeVisible();
+});

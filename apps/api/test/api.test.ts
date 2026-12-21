@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addBusinessHours } from "@csms/domain";
 import { applyUplift, computeFees, DEFAULT_CONFIG } from "@csms/fee-engine";
-import { signSession } from "@csms/shared/auth";
+import { customerIdForEmail, signSession } from "@csms/shared/auth";
 import type { Env } from "../src/env.ts";
 import { app } from "../src/index.ts";
 import { runCartReminders } from "../src/jobs/cart-reminders.ts";
 import { runPriceLockExpiry } from "../src/jobs/price-lock.ts";
 import { runPolling, runReconciliation } from "../src/jobs/reconcile.ts";
+import { awardLoyaltyForDeliveredOrder } from "../src/loyalty.ts";
 import { queueWhatsApp } from "../src/notifications.ts";
 import { freshD1 } from "./d1-sqlite.ts";
 
@@ -2650,4 +2651,190 @@ test("cart reminders need explicit consent, send once and can be unsubscribed", 
   assert.equal(unsubscribed.status, 200);
   const stopped = await env.DB.prepare("SELECT status FROM cart_reminders WHERE id=?").bind(secondId).first<{ status: string }>();
   assert.equal(stopped?.status, "unsubscribed");
+});
+
+test("loyalty earns once on delivery and redeems points into a closed-loop voucher", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const manager = await staffToken("manager");
+  const first = await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(first.status, 200);
+  const account = (await first.json()) as { pointsBalance: number; referralCode: string };
+  assert.equal(account.pointsBalance, 0);
+  assert.match(account.referralCode, /^AA-[A-Z2-9]{6}$/);
+
+  const quoteResponse = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }] }, token),
+    env,
+  );
+  assert.equal(quoteResponse.status, 201);
+  const quote = (await quoteResponse.json()) as { id: string; breakdown: { totalCents: number } };
+  const created = await app.request(
+    "/v1/orders",
+    json(
+      {
+        quoteId: quote.id,
+        address: { line1: "1 Loyalty Road", town: "Durban", province: "KZN" },
+        customer: { email: "customer@example.com", name: "Test Customer" },
+      },
+      token,
+    ),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const order = (await created.json()) as { id: string; orderRef: string };
+  await fundOrder(env, token, order.orderRef);
+  for (const to of ["funds_received", "suppliers_ordered", "in_delivery", "delivered"]) {
+    const moved = await app.request(`/v1/orders/${order.id}/transition`, json({ to }, manager), env);
+    assert.equal(moved.status, 200, `transition to ${to}`);
+  }
+
+  await awardLoyaltyForDeliveredOrder(env.DB, order.id);
+  const after = (await (await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${token}` } }, env)).json()) as {
+    pointsBalance: number;
+    entries: { kind: string; points: number }[];
+  };
+  assert.ok(after.pointsBalance >= 100);
+  assert.equal(after.entries.filter((entry) => entry.kind === "earn").length, 1);
+
+  const redeem = await app.request("/v1/loyalty/redeem", json({ points: 100 }, token), env);
+  assert.equal(redeem.status, 201);
+  const voucher = (await redeem.json()) as { id: string; code: string; valueCents: number; minSpendCents: number };
+  assert.equal(voucher.valueCents, 5000);
+  assert.equal(voucher.minSpendCents, 500000);
+
+  const priced = await app.request("/v1/quotes", json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }] }, token), env);
+  const gross = (await priced.json()) as { breakdown: { totalCents: number } };
+  const discounted = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }], voucherCode: voucher.code }, token),
+    env,
+  );
+  assert.equal(discounted.status, 201);
+  const net = (await discounted.json()) as { id: string; breakdown: { totalCents: number; discountCents: number } };
+  assert.equal(net.breakdown.discountCents, 5000);
+  assert.equal(net.breakdown.totalCents, gross.breakdown.totalCents - 5000);
+
+  const used = await app.request(
+    "/v1/orders",
+    json(
+      {
+        quoteId: net.id,
+        address: { line1: "2 Loyalty Road", town: "Durban", province: "KZN" },
+        customer: { email: "customer@example.com", name: "Test Customer" },
+      },
+      token,
+    ),
+    env,
+  );
+  assert.equal(used.status, 201);
+  const voucherRow = await env.DB.prepare("SELECT status, redeemed_order_id FROM vouchers WHERE id=?").bind(voucher.id).first<{
+    status: string;
+    redeemed_order_id: string;
+  }>();
+  assert.equal(voucherRow?.status, "redeemed");
+  assert.ok(voucherRow?.redeemed_order_id);
+
+  const secondUse = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }], voucherCode: voucher.code }, token),
+    env,
+  );
+  assert.equal(secondUse.status, 400);
+});
+
+test("a customer referral pays both sides once after the first delivered order", async () => {
+  const env = makeEnv();
+  const referrerEmail = `referrer-${Date.now()}@example.com`;
+  const buyerEmail = `buyer-${Date.now()}@example.com`;
+  const referrer = await signSession(
+    { sub: await customerIdForEmail(referrerEmail), role: "customer", email: referrerEmail, name: "Referrer" },
+    SECRET,
+  );
+  const buyer = await signSession(
+    { sub: await customerIdForEmail(buyerEmail), role: "customer", email: buyerEmail, name: "Buyer" },
+    SECRET,
+  );
+  const manager = await staffToken("manager");
+  const referral = (await (await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${referrer}` } }, env)).json()) as {
+    referralCode: string;
+  };
+  assert.ok(referral.referralCode);
+
+  const quoteResponse = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }] }, buyer),
+    env,
+  );
+  const quote = (await quoteResponse.json()) as { id: string };
+  const created = await app.request(
+    "/v1/orders",
+    json(
+      {
+        quoteId: quote.id,
+        address: { line1: "3 Referral Road", town: "Durban", province: "KZN" },
+        customer: { email: buyerEmail, name: "Buyer" },
+        referrerCode: referral.referralCode,
+      },
+      buyer,
+    ),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const order = (await created.json()) as { id: string; orderRef: string };
+  await fundOrder(env, buyer, order.orderRef);
+  for (const to of ["funds_received", "suppliers_ordered", "in_delivery", "delivered"]) {
+    const moved = await app.request(`/v1/orders/${order.id}/transition`, json({ to }, manager), env);
+    assert.equal(moved.status, 200);
+  }
+
+  const referrerSummary = (await (await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${referrer}` } }, env)).json()) as {
+    pointsBalance: number;
+    entries: { kind: string; points: number }[];
+  };
+  const buyerSummary = (await (await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${buyer}` } }, env)).json()) as {
+    pointsBalance: number;
+    entries: { kind: string; points: number }[];
+  };
+  assert.equal(referrerSummary.entries.filter((entry) => entry.kind === "referral" && entry.points === 500).length, 1);
+  assert.equal(buyerSummary.entries.filter((entry) => entry.kind === "referral" && entry.points === 250).length, 1);
+
+  await awardLoyaltyForDeliveredOrder(env.DB, order.id);
+  const again = (await (await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${referrer}` } }, env)).json()) as {
+    entries: { kind: string }[];
+  };
+  assert.equal(again.entries.filter((entry) => entry.kind === "referral").length, 1);
+});
+
+test("management issues a campaign voucher and customers can spend it above its minimum", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const manager = await staffToken("manager");
+  const mgmt = await staffToken("mgmt");
+  await app.request("/v1/loyalty", { headers: { authorization: `Bearer ${token}` } }, env);
+  const forbidden = await app.request(
+    "/v1/admin/loyalty/vouchers",
+    json({ email: "customer@example.com", valueCents: 10000, minSpendCents: 100000, expiresAt: "2027-12-31T00:00:00.000Z" }, manager),
+    env,
+  );
+  assert.equal(forbidden.status, 403);
+  const issued = await app.request(
+    "/v1/admin/loyalty/vouchers",
+    json({ email: "customer@example.com", valueCents: 10000, minSpendCents: 40_000_000, expiresAt: "2027-12-31T00:00:00.000Z" }, mgmt),
+    env,
+  );
+  assert.equal(issued.status, 201);
+  const voucher = (await issued.json()) as { code: string; valueCents: number };
+  assert.equal(voucher.valueCents, 10000);
+  const list = await app.request("/v1/admin/loyalty", { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(list.status, 200);
+  assert.ok(((await list.json()) as { vouchers: { code: string }[] }).vouchers.some((item) => item.code === voucher.code));
+
+  const tooSmall = await app.request(
+    "/v1/quotes",
+    json({ lines: [{ productId: "tile", quantity: 200, labourInLoan: true }], voucherCode: voucher.code }, token),
+    env,
+  );
+  assert.equal(tooSmall.status, 400);
 });

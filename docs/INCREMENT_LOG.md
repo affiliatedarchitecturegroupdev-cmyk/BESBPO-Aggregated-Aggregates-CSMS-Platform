@@ -58,6 +58,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 33 | 2026-12-21 | Guest order lookup and lawful basket reminders | GRW-006 | 349 | 35,576 | +5 | +574 | 59 API + 85 E2E + full unit suite pass | Guests look up status with the order reference plus the matching email or mobile; the response omits basket, totals and address. The cart offers one explicit opt-in reminder, stores the consent version, sends once through the outbox and honours an unsubscribe link. Lookup attempts are capped per reference and IP, and terminal reminder rows are pruned after 30 days. Migration `0026_guest_lookup_cart_reminders.sql`. |
 
+| 34 | 2026-12-21 | Loyalty points, closed-loop vouchers and referral tuning | GRW-003 | 354 | 36,641 | +5 | +1,065 | 62 API + 21 customer + 12 staff E2E + full unit suite pass | Delivered orders earn one point per R100 of materials and labour, once per order. Points redeem into vouchers (100 points = R50, minimum R5 000 spend, 12-month expiry) that apply as a discount at checkout and lock on order creation. Customers get a shareable referral code: 500 points to the referrer and 250 to a first-order buyer. Management issues and voids campaign vouchers in the console; the rewards page shows balance, vouchers, referral link and ledger. Migration `0027_loyalty_vouchers.sql`. |
+
 ## How to add a row
 
 1. Finish and verify the task.

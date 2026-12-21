@@ -3,6 +3,9 @@ export const checkoutAf = {
   "checkout.contactHeading": "Betaalpunt- bekostigbaarheid",
   "checkout.contactIntro":
     "Ons het ’n e-pos nodig om die bestelling en die Nedbank-aansoek skakel te stuur. Ons vra nie ’n ID-nommer, bankbesonderhede of betaalstrokies nie.",
+  "checkout.voucherLabel": "Koopbewyskode (opsioneel)",
+  "checkout.voucherHint": "Plak ’n koopbewys van jou beloningsblad. Die afslag geld op die gefinansierde totaal.",
+  "checkout.errorVoucher": "Daardie koopbewys is nie beskikbaar nie, het verval of is onder die minimum besteding.",
   "checkout.errorEmail": "Voer ’n geldige e-posadres in.",
   "checkout.errorName": "Voer jou volle naam in.",
   "checkout.errorStart": "Begin asseblief die betaalpunt weer.",

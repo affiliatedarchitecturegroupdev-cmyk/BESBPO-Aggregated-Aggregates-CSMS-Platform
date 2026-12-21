@@ -34,6 +34,7 @@ function fresh(): DatabaseSync {
   db.exec(read("../migrations/0024_product_brands.sql"));
   db.exec(read("../migrations/0025_sponsored_cards.sql"));
   db.exec(read("../migrations/0026_guest_lookup_cart_reminders.sql"));
+  db.exec(read("../migrations/0027_loyalty_vouchers.sql"));
   db.exec(read("../seed.sql"));
   db.exec(read("../seed_reference.sql"));
   return db;

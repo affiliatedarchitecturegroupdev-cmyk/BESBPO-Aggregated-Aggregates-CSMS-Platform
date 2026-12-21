@@ -167,6 +167,7 @@ components:
           maxItems: 200
           items: { $ref: "#/components/schemas/PriceLine" }
         labourMode: { $ref: "#/components/schemas/LabourMode" }
+        voucherCode: { type: string, maxLength: 40, description: closed-loop loyalty or campaign voucher owned by the customer }
     Customer:
       type: object
       required: [email]
