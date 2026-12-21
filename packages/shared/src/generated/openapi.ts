@@ -257,6 +257,7 @@ export const productSchema = z.object({
   heavy: z.boolean(),
   pargoEligible: z.boolean(),
   department: z.string(),
+  brand: z.string(),
   imageKey: z.string().nullable().optional(),
   classImageKey: z.string().nullable().optional(),
   reviews: z.array(productReviewSchema).optional(),
@@ -301,6 +302,35 @@ export const returnTransitionSchema = z.object({
   refundCents: z.number().int().min(0).optional(),
 });
 export type ReturnTransition = z.infer<typeof returnTransitionSchema>;
+
+export const sponsoredCardSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  targetUrl: z.string(),
+  placement: z.enum(["home", "search", "product"]),
+  productId: z.string().nullable().optional(),
+  productName: z.string().nullable().optional(),
+});
+export type SponsoredCard = z.infer<typeof sponsoredCardSchema>;
+
+export const sponsoredCardSubmitSchema = z.object({
+  title: z.string().min(3).max(120),
+  body: z.string().min(10).max(500),
+  targetUrl: z.string(),
+  placement: z.enum(["home", "search", "product"]).optional(),
+  supplierId: z.string().optional(),
+  productId: z.string().optional(),
+  startsAt: z.string().optional(),
+  endsAt: z.string().optional(),
+});
+export type SponsoredCardSubmit = z.infer<typeof sponsoredCardSubmitSchema>;
+
+export const sponsoredCardModerateSchema = z.object({
+  decision: z.enum(["approve", "reject", "pause", "resume"]),
+  note: z.string().max(500).optional(),
+});
+export type SponsoredCardModerate = z.infer<typeof sponsoredCardModerateSchema>;
 
 export const merchRailSchema = z.object({
   id: z.string(),

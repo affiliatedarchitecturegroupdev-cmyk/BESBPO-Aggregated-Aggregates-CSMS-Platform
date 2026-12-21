@@ -1,0 +1,178 @@
+---
+import Console from "../layouts/Console.astro";
+import { api, describe } from "../lib/api.ts";
+import { field } from "../lib/http.ts";
+import { sessionToken } from "../lib/session.ts";
+
+interface Card {
+  id: string;
+  reference: string;
+  title: string;
+  body: string;
+  target_url: string;
+  placement: string;
+  status: string;
+  moderation_note: string | null;
+  product_name: string | null;
+  supplier_name: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+}
+
+const staff = Astro.locals.staff;
+const token = sessionToken(Astro.cookies);
+const role = staff?.role ?? "agent";
+const canSubmit = ["manager", "mgmt"].includes(role);
+const canModerate = ["manager", "mgmt"].includes(role);
+const status = Astro.url.searchParams.get("status") ?? "pending";
+const decisions: Record<string, { value: string; label: string }[]> = {
+  pending: [
+    { value: "approve", label: "Approve" },
+    { value: "reject", label: "Reject" },
+  ],
+  approved: [{ value: "pause", label: "Pause" }],
+  paused: [{ value: "resume", label: "Resume" }],
+};
+let notice = "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const intent = field(form, "intent", 20);
+  try {
+    if (intent === "create") {
+      await api("/v1/admin/sponsored-cards", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          title: field(form, "title", 120),
+          body: field(form, "body", 500),
+          targetUrl: field(form, "targetUrl", 500),
+          placement: field(form, "placement", 20),
+          productId: field(form, "productId", 80) || undefined,
+          supplierId: field(form, "supplierId", 80) || undefined,
+          startsAt: field(form, "startsAt", 40) ? new Date(field(form, "startsAt", 40)).toISOString() : undefined,
+          endsAt: field(form, "endsAt", 40) ? new Date(field(form, "endsAt", 40)).toISOString() : undefined,
+        }),
+      });
+      notice = "Sponsored card submitted for moderation.";
+    } else if (intent === "moderate") {
+      await api(`/v1/admin/sponsored-cards/${field(form, "id", 60)}/moderate`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ decision: field(form, "decision", 20), note: field(form, "note", 500) || undefined }),
+      });
+      notice = "Sponsored card updated.";
+    }
+  } catch (cause) {
+    error = describe(cause);
+  }
+}
+
+let items: Card[] = [];
+try {
+  items = (await api<{ items: Card[] }>(`/v1/admin/sponsored-cards?status=${encodeURIComponent(status)}`, { token })).items;
+} catch (cause) {
+  error = error || describe(cause);
+}
+const tabs = ["pending", "approved", "paused", "rejected", "all"];
+---
+<Console title="Sponsored cards" staff={staff}>
+  {notice && <p class="mb-4 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-sm" role="status">{notice}</p>}
+  {error && <p class="mb-4 rounded-lg border border-bad/50 bg-bad/5 px-3 py-2 text-sm" role="alert">{error}</p>}
+  <section class="card mb-4 p-4">
+    <h2 class="font-display text-lg">Supplier sponsored cards</h2>
+    <p class="small mt-1">Every card is marked sponsored on the storefront and stays hidden until a manager approves it. Links must be HTTPS.</p>
+    <nav class="mt-3 flex flex-wrap gap-2" aria-label="Sponsored card status">
+      {tabs.map((tab) => (
+        <a href={`/sponsored?status=${tab}`} class:list={["chip", status === tab ? "border-basalt bg-basalt text-limestone" : ""]}>{tab}</a>
+      ))}
+    </nav>
+  </section>
+
+  {canSubmit && (
+    <section class="card mb-4 p-4">
+      <h2 class="font-display text-lg">Submit a card</h2>
+      <form method="post" class="mt-3 grid gap-3 sm:grid-cols-2">
+        <input type="hidden" name="intent" value="create" />
+        <label class="label">Title
+          <input name="title" class="field mt-1" maxlength="120" required />
+        </label>
+        <label class="label">Placement
+          <select name="placement" class="field mt-1">
+            <option value="home">Home</option>
+            <option value="search">Search</option>
+            <option value="product">Product sheet</option>
+          </select>
+        </label>
+        <label class="label sm:col-span-2">Body
+          <textarea name="body" class="field mt-1" rows="2" maxlength="500" required></textarea>
+        </label>
+        <label class="label">Target URL (HTTPS)
+          <input name="targetUrl" type="url" class="field mt-1" placeholder="https://" required />
+        </label>
+        <label class="label">Product id (optional)
+          <input name="productId" class="field mt-1" maxlength="80" />
+        </label>
+        <label class="label">Supplier id (optional)
+          <input name="supplierId" class="field mt-1" maxlength="80" />
+        </label>
+        <label class="label">Starts (optional)
+          <input name="startsAt" type="datetime-local" class="field mt-1" />
+        </label>
+        <label class="label">Ends (optional)
+          <input name="endsAt" type="datetime-local" class="field mt-1" />
+        </label>
+        <div class="flex items-end">
+          <button type="submit" class="btn-seam">Submit for moderation</button>
+        </div>
+      </form>
+    </section>
+  )}
+
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Created</th><th>Reference</th><th>Card</th><th>Placement</th><th>Product</th><th>Status</th><th>Moderate</th></tr></thead>
+      <tbody>
+        {items.map((item) => (
+          <tr>
+            <td class="mono">{new Date(item.created_at).toLocaleString('en-ZA')}</td>
+            <td class="mono">{item.reference}</td>
+            <td class="max-w-[320px]">
+              <p class="text-sm font-semibold">{item.title}</p>
+              <p class="small">{item.body}</p>
+              <a href={item.target_url} target="_blank" rel="noopener" class="small underline">{item.target_url}</a>
+              {item.moderation_note && <p class="small mt-1">Note: {item.moderation_note}</p>}
+              {(item.starts_at || item.ends_at) && (
+                <p class="small mt-1">
+                  {item.starts_at ? `From ${new Date(item.starts_at).toLocaleString('en-ZA')}` : "No start"}
+                  {item.ends_at ? ` to ${new Date(item.ends_at).toLocaleString('en-ZA')}` : " · no end"}
+                </p>
+              )}
+            </td>
+            <td>{item.placement}</td>
+            <td class="small">{item.product_name ?? '—'}{item.supplier_name ? ` · ${item.supplier_name}` : ''}</td>
+            <td><span class="chip">{item.status}</span></td>
+            <td>
+              {canModerate && (decisions[item.status] ?? []).length > 0 ? (
+                <form method="post" class="space-y-1">
+                  <input type="hidden" name="intent" value="moderate" />
+                  <input type="hidden" name="id" value={item.id} />
+                  <select name="decision" class="field">
+                    {(decisions[item.status] ?? []).map((decision) => <option value={decision.value}>{decision.label}</option>)}
+                  </select>
+                  <input name="note" class="field" maxlength="500" placeholder="Moderator note" />
+                  <button type="submit" class="btn-primary px-2 text-xs">Update</button>
+                </form>
+              ) : (
+                <span class="small">—</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {items.length === 0 && <p class="p-4 text-sm">No {status === "all" ? "" : status} sponsored cards.</p>}
+  </div>
+</Console>

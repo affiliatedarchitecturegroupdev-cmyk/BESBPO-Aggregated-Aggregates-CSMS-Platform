@@ -54,6 +54,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 31 | 2026-12-20 | Self-service returns and exchanges | GRW-004 | 334 | 33,754 | +3 | +798 | 55 API + full unit suite + return queue E2E pass | Customers choose items and quantities on a delivered order, pick return or exchange, a reason and a refund method. The API returns a reference and blocks duplicate open returns. Managers approve, record goods received, then refund to card, EFT or credit note, or mark exchanged. Each step notifies the customer and appears on the order. |
 
+| 32 | 2026-12-21 | Growth and quality batch: compare and brands, sponsored cards, cancellation and supplier-pay E2E | GRW-002, GRW-005, QA-002 | 344 | 35,002 | +10 | +1,248 | 57 API + 83 E2E + full unit suite pass | GRW-002 adds brand data and counts, advanced search filters and a four-product compare table. GRW-005 adds a moderated sponsored-card table, management submission, approve/reject/pause/resume transitions, HTTPS link checks and a labelled storefront rail. QA-002 adds Playwright coverage for customer cancellation and the two-person supplier payment flow, and fixes the order page to refetch after cancellation. |
+
 ## How to add a row
 
 1. Finish and verify the task.

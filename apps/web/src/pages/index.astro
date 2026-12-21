@@ -11,7 +11,16 @@ import SpecsSheet from "../components/SpecsSheet.astro";
 import { getLang, t } from "../i18n/index.ts";
 import Base from "../layouts/Base.astro";
 import { cartCount, priceCart, readCart } from "../lib/cart.ts";
-import { bundles, departments, getProduct, getRails, INDICATIVE_RATE_PERCENT, listProducts, marketing } from "../lib/catalogue.ts";
+import {
+  bundles,
+  departments,
+  getProduct,
+  getRails,
+  getSponsored,
+  INDICATIVE_RATE_PERCENT,
+  listProducts,
+  marketing,
+} from "../lib/catalogue.ts";
 import { otherWaysToShop } from "../lib/ecosystem.ts";
 
 const url = Astro.url;
@@ -39,6 +48,7 @@ if (detail) {
   Astro.cookies.set("csms_recent", recent.join(","), { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
 }
 const rails = await getRails(recent);
+const sponsored = await getSponsored("home");
 
 const tabs = [
   { id: "timeline", label: t(lang, "home.timeline") },
@@ -87,6 +97,26 @@ const tabs = [
     </nav>
 
     {rails.length > 0 && <section aria-label={t(lang, "home.merchandising")}>{rails.map((rail) => <MerchRail rail={rail} />)}</section>}
+
+    {sponsored.length > 0 && (
+      <section class="mt-8" aria-labelledby="sponsored-title">
+        <h2 id="sponsored-title" class="font-display text-xl">{t(lang, "home.sponsored")}</h2>
+        <ul class="mt-3 flex snap-x gap-3 overflow-x-auto pb-2" tabindex="0">
+          {sponsored.map((card) => (
+            <li class="flex min-w-[250px] max-w-[250px] snap-start flex-col overflow-hidden rounded-card border border-line bg-white">
+              {card.imageUrl && <img src={card.imageUrl} alt="" width="500" height="240" loading="lazy" class="h-[110px] w-full object-cover" />}
+              <div class="flex flex-1 flex-col gap-1.5 p-3">
+                <span class="chip w-fit">{t(lang, "home.sponsored")}</span>
+                <p class="font-semibold leading-5">{card.title}</p>
+                <p class="small">{card.body}</p>
+                {card.productName && <p class="small">{card.productName}</p>}
+                <a href={card.targetUrl} target="_blank" rel="noopener sponsored" class="btn-ghost mt-auto w-full text-sm">{t(lang, "home.visit")}</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <section class="mt-8" aria-labelledby="other-ways-title">
       <h2 id="other-ways-title" class="font-display text-xl">{t(lang, "home.otherWays")}</h2>

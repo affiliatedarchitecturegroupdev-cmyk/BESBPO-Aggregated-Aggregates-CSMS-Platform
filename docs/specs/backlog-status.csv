@@ -68,14 +68,14 @@ SUP-005,in_progress,,,,,,Support page; WhatsApp number pending approval
 SEC-001,in_progress,2026-12-18,,,,,"Rate limits, CSRF guard, CSP/security headers, body cap, secrets scan and dependency audit gate live; remaining T1/T2/T14 depend on AUTH-001/002 and SUP-004"
 SEC-002,todo,,,,,,Penetration test pending
 QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
-QA-002,in_progress,,,,,,"Playwright: customer approve journey, decline API scenario, staff console, 27 system checks, 11 visual baselines and 17 accessibility checks; cancel and supplier-pay journeys pending"
+QA-002,done,2026-12-21,2026-12-21,,0,106,"Playwright now covers self-service cancellation from the order page and the finance-prepares/manager-approves supplier payment journey, alongside the existing approve, decline, console, system, visual and accessibility suites"
 QA-003,todo,,,,,,Load test pending
 OPS-001,done,2026-12-19,2026-12-19,14,278,23295,"Four launch runbooks with roles, severity, detection, safe recovery, customer messages, closure criteria and evidence: lender outage, missed funds, supplier failure and POPIA data request/breach. Index links the common evidence and golden rules."
 GRW-001,done,2026-12-20,2026-12-20,,6,609,"Verified buyers review products on delivered or closed orders; pending reviews are moderated by a manager; approved reviews show an average rating and review list without customer names"
-GRW-002,todo,,,,,,Compare products pending
+GRW-002,done,2026-12-21,2026-12-21,,7,700,"Brand directory with counts, brand/price/department/sort filters on search, and a four-product compare tray with a side-by-side table; product cards add to compare through POST actions"
 GRW-003,todo,,,,,,Loyalty and vouchers pending
 GRW-004,done,2026-12-20,2026-12-20,,6,798,"Delivered customers request a return or exchange with a reference, reason and refund method; managers approve, receive and refund or exchange with a state machine; every step notifies the customer and the console tracks the queue"
-GRW-005,todo,,,,,,Sponsored cards moderation pending
+GRW-005,done,2026-12-21,2026-12-21,,3,350,"Supplier sponsored cards are submitted by management, approved or rejected by a moderator, can be paused or resumed, must use HTTPS links, and only approved cards in their active window appear on the storefront with a sponsored label"
 GRW-006,in_progress,,,,,,Order lookup page; guest access needs API support
 GRW-007,todo,,,,,,Case studies pending consent
 GRW-008,todo,,,,,,Direct Desk integration documents pending

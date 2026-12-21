@@ -53,6 +53,7 @@ export interface ProductRow {
   heavy: number;
   pargo_eligible: number;
   department: string;
+  brand: string;
   image_key: string | null;
   datasheet_key?: string | null;
 }
@@ -70,6 +71,7 @@ export const mapProduct = (row: ProductRow): ProductDto => ({
   heavy: Boolean(row.heavy),
   pargoEligible: Boolean(row.pargo_eligible),
   department: row.department,
+  brand: row.brand,
   imageKey: row.image_key,
   classImageKey: row.class_image_key ?? null,
 });

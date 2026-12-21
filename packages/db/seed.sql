@@ -204,3 +204,14 @@ INSERT OR IGNORE INTO product_relations(product_id,related_id) VALUES('panel','m
 
 -- Deterministic demo dates so new-arrival rails are meaningful before real launch data exists.
 UPDATE products SET created_at = datetime('2026-12-01', '+' || (rowid % 17) || ' days') WHERE created_at IS NULL;
+
+-- Brand directory labels for the sample catalogue.
+UPDATE products SET brand = CASE
+  WHEN id IN ('tile','adh','grout','spacer') THEN 'TileWorks'
+  WHEN id IN ('ibr','timber','screws') THEN 'RoofLine'
+  WHEN id IN ('paver','bedsand') THEN 'PaveStone'
+  WHEN id IN ('paint','roller') THEN 'ColourCraft'
+  WHEN id IN ('win') THEN 'AluLine'
+  WHEN department = 'decor' THEN 'DecorLine'
+  ELSE 'BuildMax'
+END;

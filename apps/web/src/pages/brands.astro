@@ -1,0 +1,33 @@
+---
+import BottomNav from "../components/BottomNav.astro";
+import ChatBubble from "../components/ChatBubble.astro";
+import EcosystemFooter from "../components/EcosystemFooter.astro";
+import Header from "../components/Header.astro";
+import { getLang, t } from "../i18n/index.ts";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+import { getBrands } from "../lib/catalogue.ts";
+
+const lang = getLang(Astro.cookies, Astro.url.searchParams);
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const brands = await getBrands();
+---
+<Base title={t(lang, "brands.title")}>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">{t(lang, "brands.heading")}</h1>
+    <p class="small mt-1">{t(lang, "brands.intro")}</p>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {brands.map((brand) => (
+        <a href={`/search?brand=${encodeURIComponent(brand.brand)}`} class="card block p-4">
+          <h2 class="font-display text-lg">{brand.brand}</h2>
+          <p class="small mt-1">{t(lang, "brands.count", { count: brand.count })}</p>
+        </a>
+      ))}
+    </div>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

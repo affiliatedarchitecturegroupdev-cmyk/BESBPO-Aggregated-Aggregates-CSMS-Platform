@@ -1,7 +1,34 @@
 import { expect, test } from "@playwright/test";
-import { signSession } from "../packages/shared/src/auth.ts";
+import { customerIdForEmail, signSession } from "../packages/shared/src/auth.ts";
 
 const api = "http://127.0.0.1:8787";
+
+async function createQuotedOrder(request: import("@playwright/test").APIRequestContext, suffix: string) {
+  const email = `e2e+${suffix}@example.com`;
+  const token = await signSession(
+    { sub: await customerIdForEmail(email), role: "customer", email, name: "E2E Customer" },
+    "dev-only-change-me",
+  );
+  const auth = { authorization: `Bearer ${token}` };
+  const quote = await request.post(`${api}/v1/quotes`, {
+    headers: auth,
+    data: { lines: [{ productId: "ibr", quantity: 60, labourInLoan: true }] },
+  });
+  expect(quote.status()).toBe(201);
+  const quoteId = ((await quote.json()) as { id: string }).id;
+  const order = await request.post(`${api}/v1/orders`, {
+    headers: auth,
+    data: {
+      quoteId,
+      address: { line1: "12 Test Road", suburb: "Umhlanga", town: "Durban", province: "KwaZulu-Natal", postalCode: "4319" },
+      customer: { email, name: "E2E Customer", mobile: "0820000000" },
+      deliveryMethod: "delivery",
+    },
+  });
+  expect(order.status()).toBe(201);
+  const created = (await order.json()) as { orderRef: string; totalCents: number };
+  return { ...created, token, email };
+}
 
 test("home shows other ways to shop with safe external links", async ({ page }) => {
   await page.goto("/");
@@ -87,6 +114,136 @@ test("assistant answers, hands off to WhatsApp, and sits above the phone nav", a
 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
+});
+
+test("a shopper filters by brand and compares products side by side", async ({ page }) => {
+  await page.goto("/brands");
+  await expect(page.getByRole("heading", { name: "Shop by brand" })).toBeVisible();
+  await page.getByRole("link", { name: /TileWorks/ }).click();
+  await expect(page).toHaveURL(/brand=TileWorks/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("TileWorks");
+  await expect(page.getByRole("combobox", { name: "Brand" })).toHaveValue("TileWorks");
+
+  await page.getByRole("button", { name: "Compare" }).first().click();
+  await page.getByRole("button", { name: "Compare" }).nth(1).click();
+  await page.goto("/compare");
+  await expect(page.getByRole("heading", { name: "Compare products" })).toBeVisible();
+  await expect(page.getByRole("columnheader")).toHaveCount(3);
+  await expect(page.getByRole("rowheader", { name: "Brand" })).toBeVisible();
+  await expect(page.getByText("TileWorks").first()).toBeVisible();
+  await page.getByRole("button", { name: "Remove" }).first().click();
+  await expect(page.getByRole("columnheader")).toHaveCount(2);
+});
+
+test("an approved sponsored card appears on the home feed and hides when paused", async ({ page, request }) => {
+  const managerToken = await signSession(
+    { sub: "staff_manager", role: "manager", email: "manager@aggregated.besbpo.co.za", amr: ["pwd", "totp"] },
+    "dev-only-change-me",
+  );
+  const auth = { authorization: `Bearer ${managerToken}` };
+  const title = `E2E roof special ${Date.now()}`;
+  const created = await request.post(`${api}/v1/admin/sponsored-cards`, {
+    headers: auth,
+    data: {
+      title,
+      body: "Approved supplier promotion for the E2E journey.",
+      targetUrl: "https://aggregated.besbpo.co.za/roofing",
+      placement: "home",
+      productId: "ibr",
+    },
+  });
+  expect(created.status()).toBe(201);
+  const card = (await created.json()) as { id: string };
+
+  await page.goto("/");
+  await expect(page.getByText(title)).toHaveCount(0);
+
+  expect(
+    (await request.post(`${api}/v1/admin/sponsored-cards/${card.id}/moderate`, { headers: auth, data: { decision: "approve" } })).status(),
+  ).toBe(200);
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Sponsored" });
+  await expect(section.getByText(title)).toBeVisible();
+  await expect(section.getByRole("link", { name: "Visit ↗" })).toHaveAttribute("rel", /sponsored/);
+
+  expect(
+    (await request.post(`${api}/v1/admin/sponsored-cards/${card.id}/moderate`, { headers: auth, data: { decision: "pause" } })).status(),
+  ).toBe(200);
+  await page.goto("/");
+  await expect(page.getByText(title)).toHaveCount(0);
+});
+
+test("a customer cancels a quoted order from the order page", async ({ page, request }) => {
+  const order = await createQuotedOrder(request, `cancel-${Date.now()}`);
+  await page.context().addCookies([{ name: "csms_session", value: order.token, url: "http://127.0.0.1:4321" }]);
+  await page.goto(`/orders/${order.orderRef}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(order.orderRef);
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByText("The order is cancelled. A consultant will confirm any supplier charges before any refund.")).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+});
+
+test("finance prepares a supplier payment and a different manager approves it", async ({ page, request }) => {
+  const order = await createQuotedOrder(request, `pay-${Date.now()}`);
+  const customerAuth = { authorization: `Bearer ${order.token}` };
+  expect((await request.post(`${api}/v1/loans/${order.orderRef}/start`, { headers: customerAuth })).status()).toBe(200);
+  expect((await request.get(`${api}/v1/loans/${order.orderRef}/bank-status`, { headers: customerAuth })).status()).toBe(200);
+  const offersResponse = await request.get(`${api}/v1/loans/${order.orderRef}/offers`, { headers: customerAuth });
+  expect(offersResponse.status()).toBe(200);
+  const offers = (await offersResponse.json()) as {
+    offers: { offerId: string }[];
+    terms: { months: number }[];
+  };
+  expect(
+    (
+      await request.post(`${api}/v1/loans/${order.orderRef}/accept`, {
+        headers: customerAuth,
+        data: { offerId: offers.offers[0]?.offerId, termMonths: 48, insuranceAccepted: true },
+      })
+    ).status(),
+  ).toBe(200);
+
+  const managerToken = await signSession(
+    { sub: "staff_manager", role: "manager", email: "manager@aggregated.besbpo.co.za", amr: ["pwd", "totp"] },
+    "dev-only-change-me",
+  );
+  const financeToken = await signSession(
+    { sub: "staff_finance", role: "finance", email: "finance@aggregated.besbpo.co.za", amr: ["pwd", "totp"] },
+    "dev-only-change-me",
+  );
+  const managerAuth = { authorization: `Bearer ${managerToken}` };
+  expect(
+    (
+      await request.post(`${api}/v1/admin/orders/${order.orderRef}/funds-received`, {
+        headers: managerAuth,
+        data: { amountCents: order.totalCents, bankReference: "E2E-SUPPLIER-PAY" },
+      })
+    ).status(),
+  ).toBe(200);
+  const supplierOrder = await request.post(`${api}/v1/admin/orders/${order.orderRef}/supplier-orders`, {
+    headers: managerAuth,
+    data: { supplierId: "sup_bm_1", amountCents: 250000 },
+  });
+  expect(supplierOrder.status()).toBe(201);
+  const supplierOrderId = ((await supplierOrder.json()) as { id: string }).id;
+  expect(
+    (
+      await request.post(`${api}/v1/admin/supplier-payments`, {
+        headers: { authorization: `Bearer ${financeToken}` },
+        data: { supplierOrderId, amountCents: 250000, dueBy: new Date(Date.now() + 3_600_000).toISOString() },
+      })
+    ).status(),
+  ).toBe(201);
+
+  await page.context().addCookies([{ name: "csms_session", value: managerToken, url: "http://127.0.0.1:4322" }]);
+  await page.goto("http://127.0.0.1:4322/payments");
+  const row = page.getByRole("row", { name: new RegExp(order.orderRef) });
+  await expect(row).toBeVisible();
+  await expect(row.getByText("awaiting approval")).toBeVisible();
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Payment approved.")).toBeVisible();
+  await expect(row.getByText("approved")).toBeVisible();
 });
 
 test("templates show seven tiered plans and prototype quantities", async ({ page }) => {

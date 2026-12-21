@@ -100,10 +100,28 @@ test("catalogue lists 115 products, searches, and returns spec rows", async () =
   assert.ok(filteredItems.length > 0);
   assert.ok(filteredItems.every((item) => item.department === "decor"));
 
+  const brands = await app.request("/v1/catalogue/brands", {}, env);
+  assert.equal(brands.status, 200);
+  const brandItems = ((await brands.json()) as { items: { brand: string; count: number }[] }).items;
+  assert.ok(brandItems.some((item) => item.brand === "TileWorks" && item.count > 0));
+
+  const brandFiltered = await app.request("/v1/catalogue/products?brand=TileWorks", {}, env);
+  const brandProducts = ((await brandFiltered.json()) as { items: { brand: string }[] }).items;
+  assert.ok(brandProducts.length > 0);
+  assert.ok(brandProducts.every((item) => item.brand === "TileWorks"));
+
+  const cheapest = await app.request("/v1/catalogue/products?sort=price_asc&limit=5", {}, env);
+  const prices = ((await cheapest.json()) as { items: { basePriceCents: number }[] }).items.map((item) => item.basePriceCents);
+  assert.deepEqual(
+    prices,
+    [...prices].sort((a, b) => a - b),
+  );
+
   const detail = await app.request("/v1/catalogue/products/brick", {}, env);
   assert.equal(detail.status, 200);
-  const product = (await detail.json()) as { specs: unknown[]; related: unknown[]; basePriceCents: number };
+  const product = (await detail.json()) as { specs: unknown[]; related: unknown[]; basePriceCents: number; brand: string };
   assert.ok(product.basePriceCents > 0);
+  assert.equal(product.brand, "BuildMax");
   assert.ok(product.specs.length > 0);
   assert.ok(product.related.length > 0);
 
@@ -2356,6 +2374,143 @@ test("a delivered customer requests a return and a manager moves it to refund", 
   assert.equal(after.returns[0]?.refund_cents, line.unit_price_cents);
   assert.ok(after.notifications.some((entry) => entry.title.includes("refunded")));
   assert.equal((await app.request(`/v1/admin/returns/${request.id}/transition`, json({ status: "cancelled" }, manager), env)).status, 409);
+});
+
+test("sponsored cards stay hidden until a manager moderates them", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const agent = await staffToken("agent");
+  const publicList = await app.request("/v1/catalogue/sponsored?placement=home", {}, env);
+  assert.deepEqual(((await publicList.json()) as { items: unknown[] }).items, []);
+
+  const insecure = await app.request(
+    "/v1/admin/sponsored-cards",
+    json({ title: "Roofing special", body: "Ten percent off selected roof sheets this month.", targetUrl: "http://example.com" }, manager),
+    env,
+  );
+  assert.equal(insecure.status, 400);
+
+  const submitted = await app.request(
+    "/v1/admin/sponsored-cards",
+    json(
+      {
+        title: "Roofing special",
+        body: "Ten percent off selected roof sheets this month.",
+        targetUrl: "https://aggregated.besbpo.co.za/roofing",
+        placement: "home",
+        productId: "ibr",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(submitted.status, 201);
+  const card = (await submitted.json()) as { id: string; status: string };
+  assert.equal(card.status, "pending");
+  assert.equal(
+    (
+      await app.request(
+        "/v1/admin/sponsored-cards",
+        json({ title: "Agent card", body: "Agents cannot submit paid cards.", targetUrl: "https://example.com" }, agent),
+        env,
+      )
+    ).status,
+    403,
+  );
+
+  const queue = (await (
+    await app.request("/v1/admin/sponsored-cards?status=pending", { headers: { authorization: `Bearer ${manager}` } }, env)
+  ).json()) as { items: { id: string; reference: string }[] };
+  assert.equal(queue.items[0]?.id, card.id);
+  assert.match(queue.items[0]?.reference ?? "", /^SPN-2026-/);
+
+  assert.equal(
+    (await app.request(`/v1/admin/sponsored-cards/${card.id}/moderate`, json({ decision: "approve" }, manager), env)).status,
+    200,
+  );
+  const visible = (await (await app.request("/v1/catalogue/sponsored?placement=home", {}, env)).json()) as {
+    items: { title: string; product_name: string; target_url: string }[];
+  };
+  assert.equal(visible.items[0]?.title, "Roofing special");
+  assert.equal(visible.items[0]?.product_name, "IBR roof sheet 0.5 mm x 6 m");
+  assert.equal(visible.items[0]?.target_url, "https://aggregated.besbpo.co.za/roofing");
+
+  assert.equal((await app.request(`/v1/admin/sponsored-cards/${card.id}/moderate`, json({ decision: "pause" }, manager), env)).status, 200);
+  assert.deepEqual(
+    ((await (await app.request("/v1/catalogue/sponsored?placement=home", {}, env)).json()) as { items: unknown[] }).items,
+    [],
+  );
+  assert.equal(
+    (await app.request(`/v1/admin/sponsored-cards/${card.id}/moderate`, json({ decision: "resume" }, manager), env)).status,
+    200,
+  );
+  assert.equal(
+    ((await (await app.request("/v1/catalogue/sponsored?placement=home", {}, env)).json()) as { items: unknown[] }).items.length,
+    1,
+  );
+  assert.equal(
+    (await app.request(`/v1/admin/sponsored-cards/${card.id}/moderate`, json({ decision: "reject" }, manager), env)).status,
+    409,
+  );
+});
+
+test("sponsored cards respect scheduling and reject unknown suppliers", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const future = await app.request(
+    "/v1/admin/sponsored-cards",
+    json(
+      {
+        title: "Spring roof event",
+        body: "Book a roof inspection before the spring rains arrive.",
+        targetUrl: "https://aggregated.besbpo.co.za/roofing",
+        startsAt: "2030-01-01T00:00:00.000Z",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(future.status, 201);
+  const futureCard = (await future.json()) as { id: string };
+  assert.equal(
+    (await app.request(`/v1/admin/sponsored-cards/${futureCard.id}/moderate`, json({ decision: "approve" }, manager), env)).status,
+    200,
+  );
+  assert.deepEqual(
+    ((await (await app.request("/v1/catalogue/sponsored?placement=home", {}, env)).json()) as { items: unknown[] }).items,
+    [],
+  );
+
+  const badRange = await app.request(
+    "/v1/admin/sponsored-cards",
+    json(
+      {
+        title: "Bad dates",
+        body: "The end date is before the start date.",
+        targetUrl: "https://aggregated.besbpo.co.za/roofing",
+        startsAt: "2030-02-01T00:00:00.000Z",
+        endsAt: "2030-01-01T00:00:00.000Z",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(badRange.status, 400);
+
+  const unknownSupplier = await app.request(
+    "/v1/admin/sponsored-cards",
+    json(
+      {
+        title: "Unknown supplier",
+        body: "A card must point at a supplier that exists.",
+        targetUrl: "https://aggregated.besbpo.co.za/roofing",
+        supplierId: "sup_missing",
+      },
+      manager,
+    ),
+    env,
+  );
+  assert.equal(unknownSupplier.status, 404);
 });
 
 test("delivery partner follows the basket and customers can report a delivery issue", async () => {

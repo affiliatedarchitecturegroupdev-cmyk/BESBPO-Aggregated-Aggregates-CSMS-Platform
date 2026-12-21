@@ -97,6 +97,7 @@ if (Astro.request.method === "POST") {
     try {
       await api(`/v1/orders/${ref}/transition`, { method: "POST", token, body: JSON.stringify({ to: "cancelled" }) });
       notice = t(lang, "order.cancelledNotice");
+      detail = await api<Detail>(`/v1/orders/${ref}`, { token }, 6000);
     } catch (cause) {
       error =
         cause instanceof ApiError ? `${cause.message}${cause.reference ? ` (${cause.reference})` : ""}` : t(lang, "order.cancelError");
