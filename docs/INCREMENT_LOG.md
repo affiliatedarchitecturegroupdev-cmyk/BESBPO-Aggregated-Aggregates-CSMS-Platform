@@ -67,6 +67,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 38 | 2026-12-21 | Legal policy CMS with fifteen pages and review gates | LEG-001 | 388 | 39,610 | +17 | +741 | 68 API + 15 db + full unit suite + 92 E2E pass | All fifteen legal and policy routes now render a published D1 version, with the checked-in master pack as the offline fallback. Management saves an append-only draft in the console; publishing requires an attorney review reference and writes an audit row. The public page stays on the last published copy until that happens. The footer links a legal index. Attorney sign-off, company registration, the Information Officer and the NCR number remain release gates. Migration `0031_legal_documents.sql`; rules in `docs/quality/legal-cms.md`. |
 
+| 39 | 2026-12-21 | Load test harness for feed and checkout | QA-003 | 391 | 39,768 | +3 | +158 | Unit suite pass; lint clean; live runs recorded | Adds `tools/load-test.mjs`, a dependency-free native-fetch harness with two scenarios. Feed holds 5 000 virtual users, each viewing the feed once a minute over a 60-second ramp; the local run made 5 006 requests at p95 18 ms with no errors. Checkout sends quote-pricing requests at 200 per hour; the 60-second sample held p95 69 ms. The harness fails the command when p95 or the error rate misses the documented budgets. A 5 000-request burst saturates the local `wrangler dev` worker, so the staging burst remains a release check. Results in `docs/quality/load-test-results.md`; method in `docs/quality/load-testing.md`. |
+
 ## How to add a row
 
 1. Finish and verify the task.
