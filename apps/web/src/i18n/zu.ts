@@ -35,6 +35,7 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "footer.creditNote": "Isikweletu sincike ekuhlolweni kweNedbank. I-CSMS ayithathi isinqumo sesikweletu.",
   "footer.group": "Iqembu",
   "footer.legal": "Ezomthetho",
+  "footer.allPolicies": "Zonke izinqubomgomo",
   "footer.language": "Ulimi",
   "footer.languageNote": "IsiZulu nesiBhunu kuyimibhalo yokuqala futhi kulindwe ukubuyekezwa umhumushi wangempela.",
   "footer.rights": "© {year} Besbpo Group Pty Ltd. Wonke amalungelo agciniwe.",
@@ -277,6 +278,7 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "legal.notice":
     "Lolu culo lomthetho lubopha ngesiNgisi. Leli khasi alihunyushwanga ngoba umbhalo wesiNgisi yiwo iNedbank ne-CSMS ezincike kuwo.",
   "legal.updated": "Kubuyekezwe okokugcina",
+  "legal.indexIntro": "Zonke izinqubomgomo ekhasini elilodwa. Imibhalo esalungiswa imakwa kuze kube yilapho ummeli eyiqinisekisa.",
   "legal.questions": "Imibuzo ngalolu culo?",
   "legal.contact": "Xhumana nedeski lokuthengisa",
   "nav.brands": "Imikhiqizo",

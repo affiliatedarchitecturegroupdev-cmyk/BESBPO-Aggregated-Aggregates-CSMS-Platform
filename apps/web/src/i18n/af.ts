@@ -35,6 +35,7 @@ export const af: Partial<Record<MessageKey, string>> = {
   "footer.creditNote": "Krediet is onderhewig aan Nedbank se beoordeling. CSMS neem nie die kredietbesluit nie.",
   "footer.group": "Die groep",
   "footer.legal": "Regtens",
+  "footer.allPolicies": "Alle beleide",
   "footer.language": "Taal",
   "footer.languageNote": "isiZulu en Afrikaans is konsepte en wag op ’n menslike vertaler se hersiening.",
   "footer.rights": "© {year} Besbpo Group Pty Ltd. Alle regte voorbehou.",
@@ -272,6 +273,7 @@ export const af: Partial<Record<MessageKey, string>> = {
   "legal.notice":
     "Hierdie regsdokument is in Engels bindend. Die bladsy is nie vertaal nie omdat die Engelse teks die weergawe is waarop Nedbank en CSMS staatmaak.",
   "legal.updated": "Laas opgedateer",
+  "legal.indexIntro": "Elke beleid op een bladsy. Konsepte is gemerk totdat ’n prokureur dit goedkeur.",
   "legal.questions": "Vrae oor hierdie dokument?",
   "legal.contact": "Kontak die verkoopstoonbank",
   "nav.brands": "Handelsmerke",

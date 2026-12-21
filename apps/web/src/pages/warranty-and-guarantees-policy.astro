@@ -1,0 +1,7 @@
+---
+import LegalDocView from "../components/LegalDoc.astro";
+import { getLegalDoc } from "../lib/legal.ts";
+
+const doc = await getLegalDoc("warranty-and-guarantees-policy");
+---
+<LegalDocView doc={doc} />

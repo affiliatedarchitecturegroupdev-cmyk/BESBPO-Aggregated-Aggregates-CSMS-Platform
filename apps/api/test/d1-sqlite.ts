@@ -93,7 +93,9 @@ export function freshD1(): D1Database {
   db.exec(read("../../../packages/db/migrations/0028_session_revocation.sql"));
   db.exec(read("../../../packages/db/migrations/0029_case_studies.sql"));
   db.exec(read("../../../packages/db/migrations/0030_catalogue_rankings_alerts.sql"));
+  db.exec(read("../../../packages/db/migrations/0031_legal_documents.sql"));
   db.exec(read("../../../packages/db/seed.sql"));
   db.exec(read("../../../packages/db/seed_reference.sql"));
+  db.exec(read("../../../packages/db/seed_legal.sql"));
   return new D1(db) as unknown as D1Database;
 }

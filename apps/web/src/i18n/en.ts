@@ -38,6 +38,7 @@ export const en = {
   "footer.creditNote": "Credit is subject to Nedbank assessment. CSMS does not make the credit decision.",
   "footer.group": "The group",
   "footer.legal": "Legal",
+  "footer.allPolicies": "All policies",
   "footer.language": "Language",
   "footer.languageNote": "isiZulu and Afrikaans are drafts and await a human translator's review.",
   "footer.rights": "© {year} Besbpo Group Pty Ltd. All rights reserved.",
@@ -283,6 +284,7 @@ export const en = {
   "legal.notice":
     "This legal document is binding in English. The page is not translated because the English text is the version Nedbank and CSMS rely on.",
   "legal.updated": "Last updated",
+  "legal.indexIntro": "Every policy on one page. Drafts are marked until an attorney signs them off.",
   "legal.questions": "Questions about this document?",
   "legal.contact": "Contact the sales desk",
   "nav.brands": "Brands",

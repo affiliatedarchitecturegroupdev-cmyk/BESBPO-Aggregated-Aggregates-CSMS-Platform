@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CSMS API
-  version: 0.9.3
+  version: 0.9.4
   description: "Contract-first. Money is integer cents. Errors use one envelope. Browser never computes money. Zod schemas are generated from this file by tools/generate-schemas.mjs."
 servers:
   - url: https://api.credit.aggregated.besbpo.co.za
@@ -362,6 +362,48 @@ components:
         currentPriceCents: { $ref: "#/components/schemas/Cents" }
         activeAlerts: { type: integer, minimum: 0 }
         lowestTargetCents: { type: [integer, "null"], minimum: 0 }
+    LegalSection:
+      type: object
+      required: [heading, body]
+      properties:
+        heading: { type: string, maxLength: 200 }
+        body:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, maxLength: 2000 }
+    LegalDoc:
+      type: object
+      required: [slug, title, intro, sections, version]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        intro: { type: string }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/LegalSection" }
+        version: { type: integer, minimum: 1 }
+        status: { type: string, enum: [draft, published] }
+        reviewReference: { type: [string, "null"] }
+        publishedAt: { type: [string, "null"], format: date-time }
+    LegalDocWrite:
+      type: object
+      required: [title, intro, sections]
+      properties:
+        title: { type: string, maxLength: 160 }
+        intro: { type: string, maxLength: 2000 }
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: "#/components/schemas/LegalSection" }
+        note: { type: string, maxLength: 500 }
+    LegalPublish:
+      type: object
+      required: [version, reviewReference]
+      properties:
+        version: { type: integer, minimum: 1 }
+        reviewReference: { type: string, minLength: 3, maxLength: 300 }
     ProductReview:
       type: object
       required: [id, rating, body, createdAt]
@@ -2759,3 +2801,66 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         "200": { description: unpublished }
+
+  /v1/legal:
+    get:
+      summary: Published legal documents
+      responses:
+        "200": { description: legal document list }
+  /v1/legal/{slug}:
+    get:
+      summary: Current published legal document
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: legal document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LegalDoc" }
+        "404": { description: not found or unpublished }
+  /v1/admin/legal:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Management only; every legal document with draft counts
+      responses:
+        "200": { description: legal document list }
+  /v1/admin/legal/{slug}:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: Management only; current document and all versions
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: document and versions }
+        "404": { description: not found }
+    put:
+      security: [{ staffJwt: [] }]
+      summary: Management only; create a new draft version
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegalDocWrite" }
+      responses:
+        "201": { description: draft created }
+        "400": { description: invalid request }
+        "404": { description: not found }
+  /v1/admin/legal/{slug}/publish:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Management only; publish a draft with an attorney review reference
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegalPublish" }
+      responses:
+        "200": { description: published }
+        "400": { description: review reference missing }
+        "404": { description: version not found }
+        "409": { description: already published }
