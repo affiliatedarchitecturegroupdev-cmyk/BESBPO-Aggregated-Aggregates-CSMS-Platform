@@ -267,7 +267,10 @@ export interface Headline {
 export async function getHeadlines(limit = 12): Promise<Headline[]> {
   try {
     const data = await api<{ items: (Omit<Headline, "product"> & { product: ApiProduct })[] }>("/v1/catalogue/headlines");
-    return data.items.slice(0, limit).map((item) => ({ ...item, product: toProduct(item.product) }));
+    return data.items
+      .filter((item) => item.rank === 1)
+      .slice(0, limit)
+      .map((item) => ({ ...item, product: toProduct(item.product) }));
   } catch {
     return [];
   }
