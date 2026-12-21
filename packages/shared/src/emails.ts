@@ -1,4 +1,4 @@
-/** Transactional email copy and layout. All 17 templates render in English, isiZulu and Afrikaans. */
+/** Transactional email copy and layout. All 18 templates render in English, isiZulu and Afrikaans. */
 export type EmailLocale = "en" | "zu" | "af";
 
 export type EmailTemplateKey =
@@ -13,6 +13,7 @@ export type EmailTemplateKey =
   | "order_delivered"
   | "order_cancelled"
   | "payment_reminder"
+  | "cart_reminder"
   | "creator_application_received"
   | "creator_approved"
   | "creator_earning_confirmed"
@@ -32,6 +33,7 @@ export const EMAIL_TEMPLATE_KEYS: readonly EmailTemplateKey[] = [
   "order_delivered",
   "order_cancelled",
   "payment_reminder",
+  "cart_reminder",
   "creator_application_received",
   "creator_approved",
   "creator_earning_confirmed",
@@ -212,6 +214,23 @@ const COPY: Record<EmailTemplateKey, Copy> = {
       ),
     ],
     cta: t("View payment", "Buka inkokhelo", "Bekyk betaling"),
+  },
+  cart_reminder: {
+    subject: t("Your basket is still waiting", "Ibhakede lakho lisalindile", "Jou mandjie wag nog"),
+    heading: t("Still deciding?", "Usanquma?", "Nog aan die besluit?"),
+    paragraphs: (input) => [
+      t(
+        `Hi ${data(input, "name", "there")}, you asked us to remind you about the ${data(input, "itemCount", "items")} items in your basket. Prices can change, so check the basket before you continue.`,
+        `Sawubona ${data(input, "name", "muntu")}, ucele ukuthi sikukhumbuze ngezinto ezingama-${data(input, "itemCount", "items")} ezisebhakedeni lakho. Amanani angashintsha, ngakho hlola ibhakede ngaphambi kokuqhubeka.`,
+        `Hallo ${data(input, "name", "daar")}, jy het gevra dat ons jou herinner aan die ${data(input, "itemCount", "items")} items in jou mandjie. Pryse kan verander, so kyk weer na die mandjie voordat jy voortgaan.`,
+      ),
+      t(
+        `This is the one reminder you asked for. Unsubscribe at any time: ${data(input, "unsubscribeUrl")}`,
+        `Lesi yisikhumbuzo esisodwa osicele sona. Ungayeka noma nini: ${data(input, "unsubscribeUrl")}`,
+        `Dit is die een herinnering waarvoor jy gevra het. Teken enige tyd uit: ${data(input, "unsubscribeUrl")}`,
+      ),
+    ],
+    cta: t("Return to basket", "Buyela ebhakedeni", "Gaan terug na mandjie"),
   },
   creator_application_received: {
     subject: t("We received your creator application", "Sithole isicelo sakho sokuba umdali", "Ons het jou skepper-aansoek ontvang"),

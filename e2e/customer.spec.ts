@@ -184,6 +184,33 @@ test("a customer cancels a quoted order from the order page", async ({ page, req
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
 });
 
+test("a guest finds an order with the reference and matching contact", async ({ page, request }) => {
+  const order = await createQuotedOrder(request, `lookup-${Date.now()}`);
+  await page.goto("/orders/lookup");
+  await page.getByLabel("Order reference").fill(order.orderRef);
+  await page.getByLabel("Email or mobile").fill(order.email);
+  await page.getByRole("button", { name: "Open the order" }).click();
+  await expect(page.getByRole("heading", { name: "Quoted" })).toBeVisible();
+  await expect(page.getByText(order.orderRef)).toBeVisible();
+  await expect(page.getByText("Financed total")).toHaveCount(0);
+
+  await page.goto("/orders/lookup");
+  await page.getByLabel("Order reference").fill(order.orderRef);
+  await page.getByLabel("Email or mobile").fill("wrong@example.com");
+  await page.getByRole("button", { name: "Open the order" }).click();
+  await expect(page.getByText("No order matches that reference and contact. Check both and try again.")).toBeVisible();
+});
+
+test("a shopper opts in to one basket reminder", async ({ page }) => {
+  await page.goto("/projects");
+  await page.locator("#b-roof button").click();
+  await expect(page).toHaveURL(/\/cart/);
+  await page.getByLabel("Email address").fill(`reminder-${Date.now()}@example.com`);
+  await page.getByLabel("I agree to one basket reminder email. I can unsubscribe at any time.").check();
+  await page.getByRole("button", { name: "Send one reminder" }).click();
+  await expect(page.getByText("Reminder saved. We will email you once in about two hours.")).toBeVisible();
+});
+
 test("finance prepares a supplier payment and a different manager approves it", async ({ page, request }) => {
   const order = await createQuotedOrder(request, `pay-${Date.now()}`);
   const customerAuth = { authorization: `Bearer ${order.token}` };

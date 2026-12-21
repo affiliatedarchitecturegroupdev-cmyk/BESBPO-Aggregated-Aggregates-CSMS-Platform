@@ -5,6 +5,7 @@ import { applyUplift, computeFees, DEFAULT_CONFIG } from "@csms/fee-engine";
 import { signSession } from "@csms/shared/auth";
 import type { Env } from "../src/env.ts";
 import { app } from "../src/index.ts";
+import { runCartReminders } from "../src/jobs/cart-reminders.ts";
 import { runPriceLockExpiry } from "../src/jobs/price-lock.ts";
 import { runPolling, runReconciliation } from "../src/jobs/reconcile.ts";
 import { queueWhatsApp } from "../src/notifications.ts";
@@ -2572,4 +2573,81 @@ test("delivery partner follows the basket and customers can report a delivery is
     await app.request(`/v1/orders/${pargo.order.orderRef}`, { headers: { authorization: `Bearer ${customer}` } }, env)
   ).json()) as { order: { deliveryPartner: string } };
   assert.equal(pargoDetail.order.deliveryPartner, "pargo");
+});
+
+test("guest order lookup needs the matching contact and never returns basket details", async () => {
+  const env = makeEnv();
+  const customer = await customerToken();
+  const { order } = await createOrder(env, customer);
+
+  const missing = await app.request("/v1/orders/lookup", json({ ref: order.orderRef, contact: "wrong@example.com" }, undefined), env);
+  assert.equal(missing.status, 404);
+
+  const found = await app.request("/v1/orders/lookup", json({ ref: order.orderRef, contact: "customer@example.com" }), env);
+  assert.equal(found.status, 200);
+  const body = (await found.json()) as {
+    order: { orderRef: string; state: string; totalCents?: number };
+    timeline: unknown[];
+    lines?: unknown[];
+  };
+  assert.equal(body.order.orderRef, order.orderRef);
+  assert.equal(body.order.state, "quoted");
+  assert.equal(body.order.totalCents, undefined);
+  assert.equal(body.lines, undefined);
+  assert.ok(Array.isArray(body.timeline));
+});
+
+test("cart reminders need explicit consent, send once and can be unsubscribed", async () => {
+  const env = makeEnv();
+  const lines = [{ productId: "ibr", quantity: 2, labourInLoan: true }];
+
+  const noConsent = await app.request("/v1/cart/reminders", json({ email: "shopper@example.com", lines, consent: false }), env);
+  assert.equal(noConsent.status, 400);
+
+  const unknownProduct = await app.request(
+    "/v1/cart/reminders",
+    json({ email: "shopper@example.com", lines: [{ productId: "missing", quantity: 1 }], consent: true }),
+    env,
+  );
+  assert.equal(unknownProduct.status, 400);
+
+  const created = await app.request("/v1/cart/reminders", json({ email: "shopper@example.com", lines, consent: true, locale: "af" }), env);
+  assert.equal(created.status, 202);
+  const reminder = (await created.json()) as { id: string; remindAt: string; consentVersion: string };
+  assert.equal(reminder.consentVersion, "2026-12-18");
+  assert.ok(Date.parse(reminder.remindAt) > Date.now());
+
+  const notDue = await runCartReminders(env);
+  assert.equal(notDue.sent, 0);
+
+  await env.DB.prepare("UPDATE cart_reminders SET remind_at=? WHERE id=?").bind("2026-01-01T00:00:00.000Z", reminder.id).run();
+  const first = await runCartReminders(env);
+  assert.equal(first.sent, 1);
+  const row = await env.DB.prepare("SELECT status, attempts, unsubscribe_token FROM cart_reminders WHERE id=?")
+    .bind(reminder.id)
+    .first<{ status: string; attempts: number; unsubscribe_token: string }>();
+  assert.equal(row?.status, "sent");
+  assert.equal(row?.attempts, 1);
+
+  const outbox = await env.DB.prepare("SELECT template, status FROM email_outbox WHERE to_email=? ORDER BY created_at DESC LIMIT 1")
+    .bind("shopper@example.com")
+    .first<{ template: string; status: string }>();
+  assert.equal(outbox?.template, "cart_reminder");
+
+  const again = await runCartReminders(env);
+  assert.equal(again.sent, 0);
+
+  const second = await app.request("/v1/cart/reminders", json({ email: "shopper@example.com", lines, consent: true }), env);
+  assert.equal(second.status, 202);
+  const secondId = ((await second.json()) as { id: string }).id;
+  const token = (
+    await env.DB.prepare("SELECT unsubscribe_token FROM cart_reminders WHERE id=?").bind(secondId).first<{
+      unsubscribe_token: string;
+    }>()
+  )?.unsubscribe_token;
+  assert.ok(token);
+  const unsubscribed = await app.request("/v1/cart/reminders/unsubscribe", json({ token }), env);
+  assert.equal(unsubscribed.status, 200);
+  const stopped = await env.DB.prepare("SELECT status FROM cart_reminders WHERE id=?").bind(secondId).first<{ status: string }>();
+  assert.equal(stopped?.status, "unsubscribed");
 });
