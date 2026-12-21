@@ -184,6 +184,24 @@ export const account = new Hono<AppBindings>()
       .run();
     return c.json({ id }, 201);
   })
+  .post("/sessions/revoke-all", async (c) => {
+    const claims = c.get("claims");
+    if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);
+    const at = nowIso();
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE users SET sessions_revoked_at=? WHERE id=?").bind(at, claims.sub),
+      c.env.DB.prepare("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL").bind(at, claims.sub),
+    ]);
+    await audit(c.env.DB, {
+      actorId: claims.sub,
+      actorRole: "customer",
+      action: "auth.sessions_revoked",
+      entity: "user",
+      entityId: claims.sub,
+      detail: { revokedAt: at },
+    });
+    return c.json({ revokedAt: at });
+  })
   .get("/export", async (c) => {
     const claims = c.get("claims");
     if (!claims) return c.json(errorEnvelope("unauthorised", "sign in to continue", c.get("requestId")), 401);

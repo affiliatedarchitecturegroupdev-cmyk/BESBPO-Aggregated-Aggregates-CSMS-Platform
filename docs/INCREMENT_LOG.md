@@ -60,6 +60,8 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 34 | 2026-12-21 | Loyalty points, closed-loop vouchers and referral tuning | GRW-003 | 354 | 36,641 | +5 | +1,065 | 62 API + 21 customer + 12 staff E2E + full unit suite pass | Delivered orders earn one point per R100 of materials and labour, once per order. Points redeem into vouchers (100 points = R50, minimum R5 000 spend, 12-month expiry) that apply as a discount at checkout and lock on order creation. Customers get a shareable referral code: 500 points to the referrer and 250 to a first-order buyer. Management issues and voids campaign vouchers in the console; the rewards page shows balance, vouchers, referral link and ledger. Migration `0027_loyalty_vouchers.sql`. |
 
+| 35 | 2026-12-21 | Threat-model closure and responsible disclosure | SEC-001 | 358 | 36,865 | +4 | +224 | 65 API + full unit suite + disclosure E2E pass | Every STRIDE row now has a closed control or a named accepted residual in `docs/quality/security-controls.md`. Signed-in traffic is limited per account as well as per IP. “Sign out everywhere” invalidates tokens minted before the revoke, and deleted accounts cannot reuse an unexpired token. The storefront publishes `/security` and `/.well-known/security.txt`. Migration `0028_session_revocation.sql`. |
+
 ## How to add a row
 
 1. Finish and verify the task.

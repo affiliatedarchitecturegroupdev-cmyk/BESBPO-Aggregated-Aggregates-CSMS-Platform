@@ -114,7 +114,8 @@ export const rateLimit: MiddlewareHandler<AppBindings> = async (c, next) => {
   const now = Date.now();
   const windowStart = Math.floor(now / WINDOW_MS) * WINDOW_MS;
   const resetAt = windowStart + WINDOW_MS;
-  const key = `${bucket}:${clientIp(c)}:${windowStart}`;
+  const account = c.get("claims")?.sub;
+  const key = `${bucket}:${account ? `account:${account}` : `ip:${clientIp(c)}`}:${windowStart}`;
   const state = stateFor(c.env);
 
   let count = 0;

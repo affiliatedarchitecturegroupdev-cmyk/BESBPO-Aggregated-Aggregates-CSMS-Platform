@@ -10,7 +10,17 @@ export const attachSession: MiddlewareHandler<AppBindings> = async (c, next) => 
   const secret = c.env.SESSION_SECRET ?? (c.env.ENVIRONMENT === "production" ? undefined : "dev-only-change-me");
   if (token && secret) {
     const result = await verifySession(token, secret);
-    if (result.ok) c.set("claims", result.claims);
+    if (result.ok) {
+      if (result.claims.role === "customer") {
+        const row = await c.env.DB.prepare("SELECT deleted_at, sessions_revoked_at FROM users WHERE id=?")
+          .bind(result.claims.sub)
+          .first<{ deleted_at: string | null; sessions_revoked_at: string | null }>();
+        const issuedAt = (result.claims.iat ?? 0) * 1000;
+        if (row?.deleted_at) return next();
+        if (row?.sessions_revoked_at && issuedAt <= Date.parse(row.sessions_revoked_at)) return next();
+      }
+      c.set("claims", result.claims);
+    }
   }
   await next();
 };

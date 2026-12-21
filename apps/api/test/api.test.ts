@@ -840,6 +840,55 @@ test("rate limits stop a request flood and advertise the retry window", async ()
   assert.equal(((await blocked.json()) as { error: { code: string } }).error.code, "rate_limited");
 });
 
+test("authenticated floods are limited per account even when the IP rotates", async () => {
+  const env = makeEnv();
+  const token = await signSession({ sub: "cust_rate", role: "customer", email: "rate@example.com" }, SECRET);
+  const body = JSON.stringify({ method: "email" });
+  const request = (ip: string) =>
+    app.request(
+      "/v1/account/sessions",
+      { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "cf-connecting-ip": ip }, body },
+      env,
+    );
+  let last = await request("198.51.100.1");
+  for (let i = 0; i < 59; i += 1) last = await request(`198.51.100.${i + 2}`);
+  assert.equal(last.status, 201);
+  const blocked = await request("203.0.113.77");
+  assert.equal(blocked.status, 429);
+});
+
+test("signing out everywhere invalidates tokens minted before the revoke", async () => {
+  const env = makeEnv();
+  const token = await signSession({ sub: "cust_revoke", role: "customer", email: "revoke@example.com" }, SECRET);
+  const at = new Date().toISOString();
+  await env.DB.prepare("INSERT INTO users (id, auth_id, email, created_at) VALUES (?,?,?,?)")
+    .bind("cust_revoke", "cust_revoke", "revoke@example.com", at)
+    .run();
+  const before = await app.request("/v1/account", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(before.status, 200);
+
+  const revoked = await app.request(
+    "/v1/account/sessions/revoke-all",
+    { method: "POST", headers: { authorization: `Bearer ${token}` } },
+    env,
+  );
+  assert.equal(revoked.status, 200);
+
+  const after = await app.request("/v1/account", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(after.status, 401);
+});
+
+test("deleted accounts cannot keep using an unexpired token", async () => {
+  const env = makeEnv();
+  const token = await signSession({ sub: "cust_deleted", role: "customer", email: "deleted@example.com" }, SECRET);
+  const at = new Date().toISOString();
+  await env.DB.prepare("INSERT INTO users (id, auth_id, email, created_at, deleted_at) VALUES (?,?,?,?,?)")
+    .bind("cust_deleted", "cust_deleted", "deleted+token@invalid.local", at, at)
+    .run();
+  const response = await app.request("/v1/account", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(response.status, 401);
+});
+
 test("decline and no-record scenarios drive the decision states", async () => {
   const declineEnv = makeEnv();
   declineEnv.LENDER_SCENARIO = "decline";
