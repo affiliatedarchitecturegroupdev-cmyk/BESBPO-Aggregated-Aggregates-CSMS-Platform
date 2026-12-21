@@ -3159,3 +3159,110 @@ test("legal pages publish only reviewed versions and keep the public page on the
   ).first<{ n: number }>();
   assert.equal(Number(auditRow?.n), 1);
 });
+
+test("support tickets are reference-tracked, complaint-prioritised and staff transitions are audited", async () => {
+  const env = makeEnv();
+  const manager = await staffToken("manager");
+  const agent = await staffToken("agent");
+
+  const created = await app.request(
+    "/v1/support/tickets",
+    json({
+      fullName: "Nomsa Dlamini",
+      email: "Nomsa@Example.com",
+      subject: "Short delivery and damaged bag",
+      message: "Two bags arrived torn and the order is three days late.",
+      category: "complaint",
+      orderReference: "CS-2026-0042",
+      complaint: true,
+    }),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const ticket = (await created.json()) as { reference: string; state: string };
+  assert.match(ticket.reference, /^SUP-\d{8}-[A-F0-9]{6}$/);
+  assert.equal(ticket.state, "open");
+
+  const wrongEmail = await app.request(
+    "/v1/support/tickets/lookup",
+    json({ reference: ticket.reference, email: "other@example.com" }),
+    env,
+  );
+  assert.equal(wrongEmail.status, 404);
+
+  const lookup = await app.request(
+    "/v1/support/tickets/lookup",
+    json({ reference: ticket.reference.toLowerCase(), email: "nomsa@example.com" }),
+    env,
+  );
+  assert.equal(lookup.status, 200);
+  const detail = (await lookup.json()) as {
+    complaint: boolean;
+    priority: string;
+    orderReference: string;
+    messages: { authorKind: string; body: string }[];
+  };
+  assert.equal(detail.complaint, true);
+  assert.equal(detail.priority, "high");
+  assert.equal(detail.orderReference, "CS-2026-0042");
+  assert.equal(detail.messages.length, 1);
+  assert.equal(detail.messages[0]?.authorKind, "customer");
+
+  const reply = await app.request(
+    `/v1/support/tickets/${ticket.reference}/reply`,
+    json({ reference: ticket.reference, email: "nomsa@example.com", body: "The photos are attached to this reply." }),
+    env,
+  );
+  assert.equal(reply.status, 201);
+
+  const queue = await app.request("/v1/admin/support", { headers: { authorization: `Bearer ${agent}` } }, env);
+  assert.equal(queue.status, 200);
+  const items = ((await queue.json()) as { items: { reference: string; complaint: boolean }[] }).items;
+  assert.equal(items.length, 1);
+  assert.equal(items[0]?.reference, ticket.reference);
+  assert.equal(items[0]?.complaint, true);
+
+  const forbiddenState = await app.request(`/v1/admin/support/${ticket.reference}/state`, json({ state: "in_progress" }, agent), env);
+  assert.equal(forbiddenState.status, 403);
+
+  const staffReply = await app.request(
+    `/v1/admin/support/${ticket.reference}/reply`,
+    json({ body: "We have asked the supplier to replace both bags.", state: "in_progress" }, manager),
+    env,
+  );
+  assert.equal(staffReply.status, 201);
+
+  const assigned = await app.request(
+    `/v1/admin/support/${ticket.reference}/assign`,
+    json({ assignee: "Nomsa's queue owner" }, manager),
+    env,
+  );
+  assert.equal(assigned.status, 200);
+
+  const closed = await app.request(`/v1/admin/support/${ticket.reference}/state`, json({ state: "closed" }, manager), env);
+  assert.equal(closed.status, 200);
+
+  const closedReply = await app.request(
+    `/v1/support/tickets/${ticket.reference}/reply`,
+    json({ reference: ticket.reference, email: "nomsa@example.com", body: "One more thing." }),
+    env,
+  );
+  assert.equal(closedReply.status, 409);
+
+  const finalDetail = (await (
+    await app.request(`/v1/admin/support/${ticket.reference}`, { headers: { authorization: `Bearer ${manager}` } }, env)
+  ).json()) as { state: string; assignedTo: string; closedAt: string | null; messages: { authorKind: string }[] };
+  assert.equal(finalDetail.state, "closed");
+  assert.equal(finalDetail.assignedTo, "Nomsa's queue owner");
+  assert.ok(finalDetail.closedAt);
+  assert.ok(finalDetail.messages.some((message) => message.authorKind === "staff"));
+  assert.ok(finalDetail.messages.filter((message) => message.authorKind === "system").length >= 2);
+
+  const audit = await env.DB.prepare("SELECT action, COUNT(*) AS n FROM audit_log WHERE entity_id=? GROUP BY action ORDER BY action")
+    .bind(ticket.reference)
+    .all<{ action: string; n: number }>();
+  const actions = audit.results.map((row) => row.action);
+  assert.ok(actions.includes("support.replied"));
+  assert.ok(actions.includes("support.assigned"));
+  assert.ok(actions.includes("support.state_changed"));
+});

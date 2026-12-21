@@ -10,16 +10,32 @@ import { cartCount, readCart } from "../lib/cart.ts";
 const lang = getLang(Astro.cookies, Astro.url.searchParams);
 const cart = readCart(Astro.cookies);
 const count = cartCount(cart);
+const cards = [
+  ["/support/new", "Submit a ticket", "Tell us what went wrong. You get a reference to track it."],
+  ["/support/track", "Track a ticket", "Use your reference and the email address you submitted."],
+  ["/faq", "Read the FAQ", "Delivery, credit, returns and account answers."],
+  ["/help", "Help centre", "Step-by-step guides for orders, payments and returns."],
+  ["/contact", "Contact us", "Send a message to the support team."],
+  ["/complaints", "Complaints", "Start a formal complaint and see how escalation works."],
+];
 ---
-<Base title={t(lang, "support.title")}>
+<Base title="Support centre">
   <Header cartCount={count} />
-  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
-    <h1 class="mt-5 font-display text-2xl">{t(lang, "support.title")}</h1>
-    <p class="small mt-2">{t(lang, "support.intro")}</p>
-    <div class="card mt-4 space-y-3 p-4">
-      <a href="/orders/lookup" class="btn-seam w-full">{t(lang, "support.orderLookup")}</a>
-      <a href="/coverage" class="btn-ghost w-full">{t(lang, "support.coverage")}</a>
-      <a href="https://aggregated.besbpo.co.za" target="_blank" rel="noopener" class="btn-ghost w-full">{t(lang, "support.contactGroup")}</a>
+  <main id="main" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Support centre</h1>
+    <p class="small mt-2">Help with an order, a payment, a delivery or your account. Every ticket gets a reference you can track.</p>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      {cards.map(([href, title, body]) => (
+        <a href={href} class="card block p-4 hover:border-accent">
+          <h2 class="font-display text-lg">{title}</h2>
+          <p class="small mt-1">{body}</p>
+        </a>
+      ))}
+    </div>
+    <div class="card mt-4 p-4">
+      <h2 class="font-display text-lg">Need an order lookup?</h2>
+      <p class="small mt-1">Check a delivery date or the status of an existing order without opening a ticket.</p>
+      <a href="/orders/lookup" class="btn-ghost mt-3 inline-block">Look up an order</a>
     </div>
     <p class="small mt-4">{t(lang, "support.neverSend")}</p>
   </main>

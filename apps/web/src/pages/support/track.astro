@@ -1,0 +1,33 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import Base from "../../layouts/Base.astro";
+import { cartCount, readCart } from "../../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base title="Track a support ticket">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Track a support ticket</h1>
+    <p class="small mt-2">Enter the reference from your confirmation and the email address you used. Both must match.</p>
+    <form method="POST" action="/api/support/lookup" class="card mt-4 space-y-3 p-4">
+      <label class="block text-sm">
+        <span class="mb-1 block font-medium">Ticket reference</span>
+        <input class="input w-full" name="reference" required maxlength="40" placeholder="SUP-20261221-ABC123" autocomplete="off" />
+      </label>
+      <label class="block text-sm">
+        <span class="mb-1 block font-medium">Email address</span>
+        <input class="input w-full" type="email" name="email" required maxlength="200" autocomplete="email" />
+      </label>
+      <button class="btn-seam w-full" type="submit">Open ticket</button>
+    </form>
+    <p class="small mt-3">Lost the reference? Search your email for “CSMS support”. If you still cannot find it, <a class="underline" href="/support/new">submit a new ticket</a> and mention the old one.</p>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>

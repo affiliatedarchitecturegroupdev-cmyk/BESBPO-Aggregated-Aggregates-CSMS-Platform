@@ -1,0 +1,222 @@
+{
+  "at": "2026-12-21T14:17:03.771Z",
+  "label": "SUP-005 support desk",
+  "commit": "59e8121",
+  "branch": "feat/sup-005-support-desk",
+  "totals": {
+    "files": 406,
+    "lines": 41250
+  },
+  "byArea": {
+    "API": {
+      "files": 64,
+      "lines": 13017,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 60,
+          "lines": 12947
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 152,
+      "lines": 10908,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".txt": {
+          "files": 1,
+          "lines": 6
+        },
+        ".astro": {
+          "files": 85,
+          "lines": 6528
+        },
+        ".ts": {
+          "files": 58,
+          "lines": 4171
+        },
+        ".js": {
+          "files": 1,
+          "lines": 25
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 40,
+      "lines": 4317,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 8,
+          "lines": 197
+        },
+        ".astro": {
+          "files": 25,
+          "lines": 4009
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 71,
+      "lines": 4797,
+      "byExt": {
+        ".sql": {
+          "files": 35,
+          "lines": 1228
+        },
+        ".json": {
+          "files": 12,
+          "lines": 407
+        },
+        ".ts": {
+          "files": 22,
+          "lines": 3128
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 14,
+      "lines": 1064,
+      "byExt": {
+        ".mjs": {
+          "files": 12,
+          "lines": 909
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 9,
+      "lines": 1299,
+      "byExt": {
+        ".ts": {
+          "files": 9,
+          "lines": 1299
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 279,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 190
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 46,
+      "lines": 5500,
+      "byExt": {
+        ".md": {
+          "files": 41,
+          "lines": 1997
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 313
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 3057
+        }
+      }
+    }
+  }
+}

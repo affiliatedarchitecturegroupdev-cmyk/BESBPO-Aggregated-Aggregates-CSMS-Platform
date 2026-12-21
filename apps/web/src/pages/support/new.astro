@@ -1,0 +1,25 @@
+---
+import BottomNav from "../../components/BottomNav.astro";
+import ChatBubble from "../../components/ChatBubble.astro";
+import EcosystemFooter from "../../components/EcosystemFooter.astro";
+import Header from "../../components/Header.astro";
+import SupportForm from "../../components/SupportForm.astro";
+import Base from "../../layouts/Base.astro";
+import { cartCount, readCart } from "../../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+const error = Astro.url.searchParams.get("error");
+---
+<Base title="Submit a support ticket">
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-2xl px-4 pb-10">
+    <h1 class="mt-5 font-display text-2xl">Submit a support ticket</h1>
+    <p class="small mt-2">We reply by email. You will get a reference on the next screen.</p>
+    {error && <p class="card mt-3 border-danger p-3 text-sm" role="alert">We could not submit the ticket ({error}). Check the fields and try again.</p>}
+    <div class="mt-4"><SupportForm /></div>
+  </main>
+  <EcosystemFooter />
+  <ChatBubble cartCount={count} />
+  <BottomNav cartCount={count} />
+</Base>
