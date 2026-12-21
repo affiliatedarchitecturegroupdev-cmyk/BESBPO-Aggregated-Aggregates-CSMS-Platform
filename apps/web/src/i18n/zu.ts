@@ -43,6 +43,7 @@ export const zu: Partial<Record<MessageKey, string>> = {
   "footer.terms": "Imigomo nemibandela",
   "footer.privacy": "Inqubomgomo yobumfihlo",
   "footer.popia": "Isaziso sokuhambisana ne-POPIA",
+  "footer.caseStudies": "Izifundo zamaphrojekthi",
   "footer.security": "Ukudalulwa okunesibopho",
   "footer.paia": "Incwadi ye-PAIA",
   "ecosystem.company": "Iwebhusayithi yenkampani",

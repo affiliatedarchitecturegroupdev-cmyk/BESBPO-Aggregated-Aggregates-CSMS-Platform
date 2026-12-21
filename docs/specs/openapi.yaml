@@ -1078,6 +1078,43 @@ components:
       required: [status]
       properties:
         status: { $ref: "#/components/schemas/CreatorStatus" }
+    CaseStudy:
+      type: object
+      required: [id, slug, title, summary, ownerName, consentStatus, publishedAt]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        challenge: { type: [string, "null"] }
+        solution: { type: [string, "null"] }
+        outcome: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        completedOn: { type: [string, "null"], format: date }
+        budgetCents: { type: [integer, "null"] }
+        ownerName: { type: string }
+        consentStatus: { type: string, enum: [pending, granted, withdrawn] }
+        publishedAt: { type: string, format: date-time }
+    CaseStudyWrite:
+      type: object
+      required: [title, summary, ownerName]
+      properties:
+        title: { type: string, minLength: 4, maxLength: 120 }
+        summary: { type: string, minLength: 20, maxLength: 600 }
+        ownerName: { type: string, minLength: 2, maxLength: 120 }
+        projectId: { type: string }
+        location: { type: string, maxLength: 120 }
+        completedOn: { type: string, format: date }
+        budgetCents: { type: integer, minimum: 0 }
+        challenge: { type: string, maxLength: 2000 }
+        solution: { type: string, maxLength: 2000 }
+        outcome: { type: string, maxLength: 2000 }
+    CaseStudyConsentWrite:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [granted, withdrawn] }
+        reference: { type: string, description: Required when status is granted }
 paths:
   /health:
     get:
@@ -2442,3 +2479,86 @@ paths:
       responses:
         "200": { description: confirmed }
         "409": { description: not pending }
+  /v1/case-studies:
+    get:
+      summary: Published case studies with recorded owner consent
+      responses:
+        "200":
+          description: published case studies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CaseStudy" }
+  /v1/case-studies/{slug}:
+    get:
+      summary: One published case study
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: case study
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseStudy" }
+        "404": { description: not found or consent withdrawn }
+  /v1/admin/case-studies:
+    get:
+      security: [{ staffJwt: [] }]
+      summary: All case studies for the consent queue
+      responses:
+        "200": { description: case studies }
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Create a draft case study
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CaseStudyWrite" }
+      responses:
+        "201": { description: created }
+        "400": { description: invalid request }
+  /v1/admin/case-studies/{id}:
+    patch:
+      security: [{ staffJwt: [] }]
+      summary: Edit a draft or unpublished case study
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: updated }
+        "409": { description: unpublish before editing }
+  /v1/admin/case-studies/{id}/consent:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Record or withdraw owner consent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CaseStudyConsentWrite" }
+      responses:
+        "200": { description: consent recorded }
+        "400": { description: reference missing }
+  /v1/admin/case-studies/{id}/publish:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Publish only when consent is granted
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: published }
+        "409": { description: consent missing }
+  /v1/admin/case-studies/{id}/unpublish:
+    post:
+      security: [{ staffJwt: [] }]
+      summary: Remove a case study from public pages
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: unpublished }

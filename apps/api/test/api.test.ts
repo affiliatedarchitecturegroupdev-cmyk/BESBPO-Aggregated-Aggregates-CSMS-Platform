@@ -2856,6 +2856,92 @@ test("a customer referral pays both sides once after the first delivered order",
   assert.equal(again.entries.filter((entry) => entry.kind === "referral").length, 1);
 });
 
+test("case studies publish only with recorded owner consent and disappear when consent is withdrawn", async () => {
+  const env = makeEnv();
+  const mgmt = await staffToken("mgmt");
+  const agent = await staffToken("agent");
+  const created = await app.request(
+    "/v1/admin/case-studies",
+    json(
+      {
+        title: "Umgeni Road family kitchen",
+        summary: "A full kitchen replacement delivered in four weeks without a cash deposit.",
+        ownerName: "N. Dlamini",
+        location: "Durban",
+        challenge: "The old kitchen had failed plumbing and no usable storage.",
+        solution: "One project plan, one supplier order and one delivery window.",
+        outcome: "The family moved back into the kitchen in 26 days.",
+        budgetCents: 18500000,
+      },
+      mgmt,
+    ),
+    env,
+  );
+  assert.equal(created.status, 201);
+  const { id, slug } = (await created.json()) as { id: string; slug: string };
+
+  const early = await app.request(
+    `/v1/admin/case-studies/${id}/publish`,
+    { method: "POST", headers: { authorization: `Bearer ${mgmt}` } },
+    env,
+  );
+  assert.equal(early.status, 409);
+  const noReference = await app.request(`/v1/admin/case-studies/${id}/consent`, json({ status: "granted" }, mgmt), env);
+  assert.equal(noReference.status, 400);
+  const consent = await app.request(
+    `/v1/admin/case-studies/${id}/consent`,
+    json({ status: "granted", reference: "CONSENT-2026-0042" }, mgmt),
+    env,
+  );
+  assert.equal(consent.status, 200);
+  const published = await app.request(
+    `/v1/admin/case-studies/${id}/publish`,
+    { method: "POST", headers: { authorization: `Bearer ${mgmt}` } },
+    env,
+  );
+  assert.equal(published.status, 200);
+
+  const publicList = await app.request("/v1/case-studies", {}, env);
+  const publicItems = ((await publicList.json()) as { items: { slug: string; ownerName: string }[] }).items;
+  assert.equal(
+    publicItems.some((item) => item.slug === slug),
+    true,
+  );
+  const detail = await app.request(`/v1/case-studies/${slug}`, {}, env);
+  assert.equal(detail.status, 200);
+  assert.equal(((await detail.json()) as { ownerName: string }).ownerName, "N. Dlamini");
+
+  const forbidden = await app.request(
+    `/v1/admin/case-studies/${id}/publish`,
+    { method: "POST", headers: { authorization: `Bearer ${agent}` } },
+    env,
+  );
+  assert.equal(forbidden.status, 403);
+  const editPublished = await app.request(
+    `/v1/admin/case-studies/${id}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: `Bearer ${mgmt}` },
+      body: JSON.stringify({ summary: "Changed after publication and long enough." }),
+    },
+    env,
+  );
+  assert.equal(editPublished.status, 409);
+
+  const withdrawn = await app.request(`/v1/admin/case-studies/${id}/consent`, json({ status: "withdrawn" }, mgmt), env);
+  assert.equal(withdrawn.status, 200);
+  const after = await app.request("/v1/case-studies", {}, env);
+  assert.equal(((await after.json()) as { items: unknown[] }).items.length, 0);
+  const hidden = await app.request(`/v1/case-studies/${slug}`, {}, env);
+  assert.equal(hidden.status, 404);
+  const adminList = await app.request("/v1/admin/case-studies", { headers: { authorization: `Bearer ${mgmt}` } }, env);
+  const row = ((await adminList.json()) as { items: { id: string; consent_status: string; status: string }[] }).items.find(
+    (item) => item.id === id,
+  );
+  assert.equal(row?.consent_status, "withdrawn");
+  assert.equal(row?.status, "draft");
+});
+
 test("management issues a campaign voucher and customers can spend it above its minimum", async () => {
   const env = makeEnv();
   const token = await customerToken();

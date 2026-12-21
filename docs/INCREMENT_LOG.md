@@ -62,6 +62,7 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 35 | 2026-12-21 | Threat-model closure and responsible disclosure | SEC-001 | 358 | 36,865 | +4 | +224 | 65 API + full unit suite + disclosure E2E pass | Every STRIDE row now has a closed control or a named accepted residual in `docs/quality/security-controls.md`. Signed-in traffic is limited per account as well as per IP. “Sign out everywhere” invalidates tokens minted before the revoke, and deleted accounts cannot reuse an unexpired token. The storefront publishes `/security` and `/.well-known/security.txt`. Migration `0028_session_revocation.sql`. |
 
+| 36 | 2026-12-21 | Consent-gated project case studies | GRW-007 | 366 | 37,807 | +8 | +942 | 66 API + 13 db + full unit suite + case-study E2E pass | Case studies are drafts until an owner consent reference is recorded. Publishing requires consent at the API and in a database check constraint; withdrawal unpublishes immediately and the public page returns 404. Management creates drafts and records consent in the console, with audit rows for every transition. Public `/case-studies` and `/case-studies/{slug}` are linked from services and the footer. Migration `0029_case_studies.sql`; consent process in `docs/quality/case-study-consent.md`. |
 ## How to add a row
 
 1. Finish and verify the task.

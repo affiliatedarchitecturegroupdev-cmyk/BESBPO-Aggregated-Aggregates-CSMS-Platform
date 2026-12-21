@@ -43,6 +43,7 @@ export const af: Partial<Record<MessageKey, string>> = {
   "footer.terms": "Bepalings en voorwaardes",
   "footer.privacy": "Privaatheidsbeleid",
   "footer.popia": "POPIA-voldoeningskennisgewing",
+  "footer.caseStudies": "Projekgevallestudies",
   "footer.security": "Verantwoordelike openbaarmaking",
   "footer.paia": "PAIA-handleiding",
   "ecosystem.company": "Maatskappywebwerf",
