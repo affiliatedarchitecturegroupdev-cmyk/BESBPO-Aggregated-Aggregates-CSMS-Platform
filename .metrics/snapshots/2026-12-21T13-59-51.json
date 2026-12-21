@@ -1,0 +1,222 @@
+{
+  "at": "2026-12-21T13:59:51.972Z",
+  "label": "QA-003 load test harness",
+  "commit": "c303d46",
+  "branch": "feat/qa-003-load-testing",
+  "totals": {
+    "files": 391,
+    "lines": 39768
+  },
+  "byArea": {
+    "API": {
+      "files": 63,
+      "lines": 12684,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 59,
+          "lines": 12614
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 141,
+      "lines": 10367,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".txt": {
+          "files": 1,
+          "lines": 6
+        },
+        ".astro": {
+          "files": 77,
+          "lines": 6057
+        },
+        ".ts": {
+          "files": 55,
+          "lines": 4101
+        },
+        ".js": {
+          "files": 1,
+          "lines": 25
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 39,
+      "lines": 4111,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 8,
+          "lines": 197
+        },
+        ".astro": {
+          "files": 24,
+          "lines": 3803
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 70,
+      "lines": 4676,
+      "byExt": {
+        ".sql": {
+          "files": 34,
+          "lines": 1206
+        },
+        ".json": {
+          "files": 12,
+          "lines": 407
+        },
+        ".ts": {
+          "files": 22,
+          "lines": 3029
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 14,
+      "lines": 1064,
+      "byExt": {
+        ".mjs": {
+          "files": 12,
+          "lines": 909
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 9,
+      "lines": 1240,
+      "byExt": {
+        ".ts": {
+          "files": 9,
+          "lines": 1240
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 279,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 190
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 45,
+      "lines": 5278,
+      "byExt": {
+        ".md": {
+          "files": 40,
+          "lines": 1969
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 313
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 2863
+        }
+      }
+    }
+  }
+}

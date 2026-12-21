@@ -46,8 +46,8 @@ Typecheck and tests pass; new behaviour has tests; screens match `design/wirefra
 ## Current state (2026-12-19)
 
 - `apps/api` serves catalogue, pricing, quotes, orders, loans, supplier payments, wishlists, services, projects, small works, maintenance plans, invoice imports, creator profiles and admin on Hono + D1. `pnpm test` covers the money path, transitions, permissions, invoice-import checks, creator commission and the two-person payment rule.
-- `apps/web` is a working storefront and checkout wired to the live API: feed, search, specs, cart, four checkout steps, order page and lookup, projects, templates, services (turnkey, quote builder, project portal, small works, maintenance), wishlist, coverage, rewards, creator profiles and dashboard, support, account and four draft legal pages. Referral links use `/c/{code}` and the `csms_ref` cookie feeds order attribution.
-- `apps/console` is a working staff console: login, dashboard, applications, invoice import, orders, payments, projects, creators and earnings, invoices, reports, settings and audit. The invoice reader proposes catalogue-matched lines; a person confirms them before a quoted application is created. PDF text extraction is simulated in the prototype (the sample invoice and pasted lines work); real extraction remains a production follow-up.
+- `apps/web` is a working storefront and checkout wired to the live API: feed, search, specs, cart, four checkout steps, order page and lookup, projects, templates, services (turnkey, quote builder, project portal, small works, maintenance), wishlist, coverage, rewards, creator profiles and dashboard, support, account and fifteen legal and policy pages. Legal text lives in `apps/web/src/data/legal.json` as the offline fallback; published versions come from `legal_documents`/`legal_document_versions`. Referral links use `/c/{code}` and the `csms_ref` cookie feeds order attribution.
+- `apps/console` is a working staff console: login, dashboard, applications, invoice import, orders, payments, projects, creators and earnings, invoices, reports, settings, legal page versions and audit. The invoice reader proposes catalogue-matched lines; a person confirms them before a quoted application is created. PDF text extraction is simulated in the prototype (the sample invoice and pasted lines work); real extraction remains a production follow-up.
 - Lender is the mock behind `LenderPort`. `LND-003` (Nedbank sandbox) is blocked on the bank contract and must stay fail-closed. `LND-004` adds the optional portal-link adapter (`LENDER=portal`, `NEDBANK_PORTAL_BASE_URL`, `PUBLIC_WEB_URL`); it returns a hosted application URL and stores it on the loan, but the query contract and status polling still need Nedbank confirmation.
 - Tracking: `docs/specs/backlog-status.csv`, `docs/PROGRESS.md`, `docs/DEVELOPMENT_METRICS.md`, `docs/INCREMENT_LOG.md`, `.metrics/`.
 - Operations: `docs/runbooks/` holds the launch runbooks for lender outage, missed funds, supplier failure and data requests. Keep them current when a guard, endpoint or escalation path changes.
@@ -62,10 +62,13 @@ pnpm dev:console       # 4322
 pnpm metrics "label"   # snapshot files/LoC, regenerates docs/DEVELOPMENT_METRICS.md
 pnpm progress          # regenerates docs/PROGRESS.md from the two CSVs
 pnpm action <action> <task> "note"   # append to .metrics/actions.jsonl
+pnpm loadtest:feed     # 5 000 paced feed users against a running API
+pnpm loadtest:checkout # checkout-pricing sample at 200 per hour
 ```
 
 - Run Wrangler through the workspace filter (`pnpm --filter @csms/api exec wrangler ...`) so the binary resolves; there is no root Wrangler dependency.
 - `SESSION_SECRET` must be a Wrangler secret in production. Development falls back to `dev-only-change-me` only when `ENVIRONMENT !== "production"`; keep the web and API fallbacks identical or orders will 401.
 - The storefront needs the API running for live prices; otherwise the home page uses the bundled catalogue and shows an offline note.
+- The load harness is `tools/load-test.mjs`. The default feed run paces 5 000 users over a 60-second ramp; a 5 000-request burst saturates local `wrangler dev`, so use staging for burst capacity. Results live in `docs/quality/load-test-results.md`.
 - `astro check` reports 0 errors for both apps. Cloudflare adapter warnings about the `SESSION` KV binding and `sharp` are expected locally.
 - Metrics exclude `prototypes/`, `design/`, generated `data/` and build output so the numbers track application code, not the master pack.

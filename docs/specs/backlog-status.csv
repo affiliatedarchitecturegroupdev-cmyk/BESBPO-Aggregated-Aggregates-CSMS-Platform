@@ -69,7 +69,7 @@ SEC-001,done,2026-12-18,2026-12-21,,358,36865,"All fourteen STRIDE rows are clos
 SEC-002,todo,,,,,,Penetration test pending
 QA-001,done,,2026-12-18,,,,Fee engine golden vectors and API integration tests
 QA-002,done,2026-12-21,2026-12-21,,0,106,"Playwright now covers self-service cancellation from the order page and the finance-prepares/manager-approves supplier payment journey, alongside the existing approve, decline, console, system, visual and accessibility suites"
-QA-003,todo,,,,,,Load test pending
+QA-003,done,2026-12-21,2026-12-21,40,3,158,"Dependency-free harness: 5 000 paced feed users (p95 18 ms, 0 errors) and 200 checkout-pricing requests per hour (p95 69 ms, 0 errors) on local wrangler dev. A 5 000-request burst saturates the local worker; staging burst remains a release check."Load test pending
 OPS-001,done,2026-12-19,2026-12-19,14,278,23295,"Four launch runbooks with roles, severity, detection, safe recovery, customer messages, closure criteria and evidence: lender outage, missed funds, supplier failure and POPIA data request/breach. Index links the common evidence and golden rules."
 GRW-001,done,2026-12-20,2026-12-20,,6,609,Verified buyers review products on delivered or closed orders; pending reviews are moderated by a manager; approved reviews show an average rating and review list without customer names
 GRW-002,done,2026-12-21,2026-12-21,,7,700,"Brand directory with counts, brand/price/department/sort filters on search, and a four-product compare tray with a side-by-side table; product cards add to compare through POST actions"
