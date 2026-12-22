@@ -1,7 +1,7 @@
 {
   "at": "2026-12-22T01:50:21.735Z",
   "label": "ENT-005 installable storefront and offline shell",
-  "commit": "7b697ed",
+  "commit": "1c9bb1c",
   "branch": "feat/ent-005-pwa",
   "totals": {
     "files": 415,
