@@ -522,6 +522,40 @@ test("only a manager or management records funds, and the audit trail records it
   assert.ok(auditBody.items.some((entry) => entry.action === "order.funds_received"));
 });
 
+test("analytics reports the funnel, daily series and a bounded forecast", async () => {
+  const env = makeEnv();
+  const token = await customerToken();
+  const manager = await staffToken("manager");
+  const { order } = await createOrder(env, token);
+  await fundOrder(env, token, order.orderRef);
+
+  const response = await app.request("/v1/admin/analytics?days=30", { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as {
+    window: { days: number };
+    kpis: { orders: number; gmvCents: number; approvalRatePct: number };
+    funnel: { key: string; count: number }[];
+    daily: unknown[];
+    forecast: { horizonDays: number; confidence: string; orders: { expected: number; low: number; high: number } };
+  };
+  assert.equal(body.window.days, 30);
+  assert.equal(body.daily.length, 30);
+  assert.ok(body.kpis.orders >= 1);
+  assert.ok(body.kpis.gmvCents >= order.totalCents);
+  assert.ok(body.kpis.approvalRatePct >= 0 && body.kpis.approvalRatePct <= 100);
+  assert.equal(body.funnel.find((step) => step.key === "orders")?.count, 1);
+  assert.equal(body.forecast.horizonDays, 7);
+  assert.ok(["low", "medium", "high"].includes(body.forecast.confidence));
+  assert.ok(body.forecast.orders.low <= body.forecast.orders.expected);
+  assert.ok(body.forecast.orders.expected <= body.forecast.orders.high);
+
+  const clamped = await app.request("/v1/admin/analytics?days=999", { headers: { authorization: `Bearer ${manager}` } }, env);
+  assert.equal(((await clamped.json()) as { window: { days: number } }).window.days, 180);
+
+  const customer = await app.request("/v1/admin/analytics", { headers: { authorization: `Bearer ${token}` } }, env);
+  assert.equal(customer.status, 401);
+});
+
 test("supplier payments need a different approver", async () => {
   const env = makeEnv();
   const token = await customerToken();

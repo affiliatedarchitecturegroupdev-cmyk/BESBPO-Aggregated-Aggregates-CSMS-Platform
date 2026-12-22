@@ -311,3 +311,17 @@ test("manager opens the support queue and sees ticket detail", async ({ page, re
   await expect(page.getByRole("status").filter({ hasText: "Reply added" })).toBeVisible();
   await expect(page.getByText("The queue can see the ticket and the conversation.")).toBeVisible();
 });
+
+test("manager opens analytics with funnel and forecast", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Work email").fill("manager@aggregated.besbpo.co.za");
+  await page.getByLabel("Role").selectOption("manager");
+  await page.getByRole("button", { name: "Enter the console" }).click();
+  await page.goto("/analytics");
+  await expect(page.getByRole("heading", { name: "Analytics and forecast" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next 7 days" })).toBeVisible();
+  await expect(page.getByText("Least-squares trend on daily orders and value.")).toBeVisible();
+  await page.getByRole("link", { name: "7 days" }).click();
+  await expect(page.getByRole("link", { name: "7 days" })).toHaveAttribute("aria-current", "page");
+});

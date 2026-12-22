@@ -71,6 +71,7 @@ One row per increment. Numbers come from `pnpm metrics` (files and non-blank LoC
 
 | 40 | 2026-12-21 | Support centre, ticket lifecycle and console queue | SUP-005 | 406 | 41,250 | +15 | +1,482 | 95 E2E pass; 69 API tests; 16 DB tests; lint/typecheck/build clean | Adds contact, FAQ, help, ticket submission, reference-and-email tracking, customer replies, formal complaints and a staff queue. Tickets store a `SUP-YYYYMMDD-XXXXXX` reference, category, priority and complaint flag. Public lookup requires both reference and email; the web app keeps the email in a 30-minute HttpOnly cookie. Staff replies, state changes and assignment are audited, and a closed ticket rejects customer replies. Docs: `docs/quality/support-desk.md`. |
 
+| 41 | 2026-12-22 | Analytics, forecasting and supplier performance | ENT-004 | 409 | 41,765 | +3 | +515 | 70 API tests; analytics console E2E added; typecheck and build clean | Adds `GET /v1/admin/analytics?days=7..180` and a console `/analytics` page. The response covers orders, order value, approval rate, funds, supplier payments, returns, support load and active suppliers, plus a quotes-to-delivery funnel, a zero-filled daily series, demand by department and supplier confirmation performance. The seven-day forecast uses a least-squares fit with a 95% residual range and a confidence label based on active trading days. Customers are denied; staff with `view` can read it. Method and limits in `docs/quality/analytics.md`. |
 ## How to add a row
 
 1. Finish and verify the task.

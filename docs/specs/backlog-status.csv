@@ -77,11 +77,11 @@ GRW-003,done,2026-12-21,2026-12-21,,5,1065,"Delivered-order points, closed-loop 
 GRW-004,done,2026-12-20,2026-12-20,,6,798,"Delivered customers request a return or exchange with a reference, reason and refund method; managers approve, receive and refund or exchange with a state machine; every step notifies the customer and the console tracks the queue"
 GRW-005,done,2026-12-21,2026-12-21,,3,350,"Supplier sponsored cards are submitted by management, approved or rejected by a moderator, can be paused or resumed, must use HTTPS links, and only approved cards in their active window appear on the storefront with a sponsored label"
 GRW-006,done,2026-12-18,2026-12-21,,7,567,"Guest lookup by reference plus email or mobile; consent-versioned, one-shot cart reminder with unsubscribe and 30-day data handling; 59 API tests, 85 E2E"
-GRW-007,in_progress,2026-12-21,,,,,"Migration 0029, admin consent queue, public pages and consent-gated API built. E2E publish/withdraw passes."
+GRW-007,done,2026-12-21,2026-12-21,37,8,942,"Consent-gated case studies, console consent queue, public pages; publish/withdraw E2E"
 GRW-008,todo,,,,,,Direct Desk integration documents pending
 GRW-009,todo,,,,,,Cash on Delivery and Escrow handoff pending
 ENT-001,todo,,,,,,Marketplace seller dashboard pending
 ENT-002,todo,,,,,,Second lender pending
 ENT-003,todo,,,,,,Wholesale flows pending
-ENT-004,todo,,,,,,Advanced analytics pending
+ENT-004,done,2026-12-22,2026-12-22,,3,515,"Aggregate KPIs, funnel, daily series, least-squares 7-day forecast, department and supplier performance; console /analytics"
 ENT-005,todo,,,,,,PWA and native shells pending
