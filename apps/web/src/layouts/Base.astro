@@ -2,6 +2,7 @@
 import "@csms/design-tokens/tokens.css";
 import "../styles/global.css";
 import CookieBanner from "../components/CookieBanner.astro";
+import InstallPrompt from "../components/InstallPrompt.astro";
 import { getLang, t } from "../i18n/index.ts";
 
 interface Props {
@@ -36,6 +37,13 @@ const alternate = (code: string): string => {
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDescription} />
     <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#1c1b1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AA Credit" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   </head>
   <body class="min-h-screen bg-limestone text-basalt antialiased">
     <a
@@ -44,6 +52,14 @@ const alternate = (code: string): string => {
       >{t(lang, "meta.skip")}</a
     >
     <slot />
+    <InstallPrompt />
     <CookieBanner />
+    <script is:inline>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>

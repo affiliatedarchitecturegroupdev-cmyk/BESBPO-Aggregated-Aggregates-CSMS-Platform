@@ -37,6 +37,7 @@ export default defineConfig({
   projects: [
     { name: "customer", testMatch: /customer\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: web } },
     { name: "supplier", testMatch: /supplier\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: web } },
+    { name: "pwa", testMatch: /pwa\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: web } },
     { name: "staff", testMatch: /staff\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: consoleApp } },
     {
       name: "system",

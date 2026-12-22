@@ -1,0 +1,43 @@
+---
+import Header from "../components/Header.astro";
+import Base from "../layouts/Base.astro";
+import { cartCount, readCart } from "../lib/cart.ts";
+
+const cart = readCart(Astro.cookies);
+const count = cartCount(cart);
+---
+<Base
+  title="You are offline — Aggregated Aggregates"
+  description="Some pages are still available while your connection returns."
+  noindex={true}
+>
+  <Header cartCount={count} />
+  <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 pb-12">
+    <section class="card mt-6 p-6">
+      <p class="mono text-xs uppercase tracking-wide text-seam">Connection lost</p>
+      <h1 class="font-display mt-1 text-2xl">You are offline</h1>
+      <p class="small mt-3">
+        We saved this page so you can keep your place. Prices and stock need a connection, so a quote or checkout will
+        wait until you are back online.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" class="btn-cta" id="retry">Try again</button>
+        <a href="/" class="btn-ghost">Go to the feed</a>
+        <a href="/account/orders" class="btn-ghost">My orders</a>
+        <a href="/support/new" class="btn-ghost">Get help</a>
+      </div>
+      <p class="small mt-4" id="status" role="status">Waiting for a connection.</p>
+    </section>
+  </main>
+  <script>
+    const retry = document.getElementById("retry");
+    const status = document.getElementById("status");
+    const update = () => {
+      if (!status) return;
+      status.textContent = navigator.onLine ? "You are back online. Reloading…" : "Still offline. We will keep this page open.";
+      if (navigator.onLine) window.location.reload();
+    };
+    retry?.addEventListener("click", update);
+    window.addEventListener("online", update);
+  </script>
+</Base>

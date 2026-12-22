@@ -1,0 +1,226 @@
+{
+  "at": "2026-12-22T01:50:21.735Z",
+  "label": "ENT-005 installable storefront and offline shell",
+  "commit": "7b697ed",
+  "branch": "feat/ent-005-pwa",
+  "totals": {
+    "files": 415,
+    "lines": 42050
+  },
+  "byArea": {
+    "API": {
+      "files": 65,
+      "lines": 13278,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 19
+        },
+        ".json": {
+          "files": 2,
+          "lines": 31
+        },
+        ".ts": {
+          "files": 61,
+          "lines": 13208
+        },
+        ".toml": {
+          "files": 1,
+          "lines": 20
+        }
+      }
+    },
+    "Storefront": {
+      "files": 156,
+      "lines": 11134,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 28
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".txt": {
+          "files": 1,
+          "lines": 6
+        },
+        ".webmanifest": {
+          "files": 1,
+          "lines": 56
+        },
+        ".js": {
+          "files": 2,
+          "lines": 78
+        },
+        ".astro": {
+          "files": 87,
+          "lines": 6645
+        },
+        ".ts": {
+          "files": 58,
+          "lines": 4171
+        },
+        ".css": {
+          "files": 1,
+          "lines": 118
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 11
+        }
+      }
+    },
+    "Console": {
+      "files": 41,
+      "lines": 4541,
+      "byExt": {
+        ".jsonc": {
+          "files": 1,
+          "lines": 9
+        },
+        ".mjs": {
+          "files": 1,
+          "lines": 11
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".assetsignore": {
+          "files": 1,
+          "lines": 1
+        },
+        ".ts": {
+          "files": 8,
+          "lines": 197
+        },
+        ".astro": {
+          "files": 26,
+          "lines": 4233
+        },
+        ".css": {
+          "files": 1,
+          "lines": 59
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 5
+        }
+      }
+    },
+    "Packages": {
+      "files": 71,
+      "lines": 4797,
+      "byExt": {
+        ".sql": {
+          "files": 35,
+          "lines": 1228
+        },
+        ".json": {
+          "files": 12,
+          "lines": 407
+        },
+        ".ts": {
+          "files": 22,
+          "lines": 3128
+        },
+        ".cjs": {
+          "files": 1,
+          "lines": 20
+        },
+        ".css": {
+          "files": 1,
+          "lines": 14
+        }
+      }
+    },
+    "Tools": {
+      "files": 14,
+      "lines": 1064,
+      "byExt": {
+        ".mjs": {
+          "files": 12,
+          "lines": 909
+        },
+        ".py": {
+          "files": 2,
+          "lines": 155
+        }
+      }
+    },
+    "E2E": {
+      "files": 10,
+      "lines": 1353,
+      "byExt": {
+        ".ts": {
+          "files": 10,
+          "lines": 1353
+        }
+      }
+    },
+    "Infra": {
+      "files": 8,
+      "lines": 279,
+      "byExt": {
+        ".md": {
+          "files": 1,
+          "lines": 26
+        },
+        ".mjs": {
+          "files": 2,
+          "lines": 190
+        },
+        ".json": {
+          "files": 2,
+          "lines": 26
+        },
+        ".jsonc": {
+          "files": 3,
+          "lines": 37
+        }
+      }
+    },
+    "CI": {
+      "files": 2,
+      "lines": 69,
+      "byExt": {
+        ".yml": {
+          "files": 2,
+          "lines": 69
+        }
+      }
+    },
+    "Docs": {
+      "files": 48,
+      "lines": 5535,
+      "byExt": {
+        ".md": {
+          "files": 43,
+          "lines": 2032
+        },
+        ".json": {
+          "files": 1,
+          "lines": 133
+        },
+        ".csv": {
+          "files": 3,
+          "lines": 313
+        },
+        ".yaml": {
+          "files": 1,
+          "lines": 3057
+        }
+      }
+    }
+  }
+}

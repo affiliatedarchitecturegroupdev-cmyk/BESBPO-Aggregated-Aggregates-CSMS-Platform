@@ -318,7 +318,7 @@ test("manager opens analytics with funnel and forecast", async ({ page }) => {
   await page.getByLabel("Role").selectOption("manager");
   await page.getByRole("button", { name: "Enter the console" }).click();
   await page.goto("/analytics");
-  await expect(page.getByRole("heading", { name: "Analytics and forecast" })).toBeVisible();
+  await expect(page.locator("#main").getByRole("heading", { name: "Analytics and forecast" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversion funnel" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Next 7 days" })).toBeVisible();
   await expect(page.getByText("Least-squares trend on daily orders and value.")).toBeVisible();

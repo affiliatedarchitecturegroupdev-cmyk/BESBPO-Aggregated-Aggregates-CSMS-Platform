@@ -1,0 +1,65 @@
+---
+---
+<aside
+  id="pwa-install"
+  class="mx-4 mb-4 hidden rounded-xl border border-line bg-white p-4 shadow-sm"
+  aria-label="Install the app"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="font-display text-base">Keep CSMS on your phone</p>
+      <p class="small mt-1">Open your feed and orders faster, and see the offline page when the signal drops.</p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" class="btn-cta" id="pwa-install-btn">Install app</button>
+      <button type="button" class="btn-ghost" id="pwa-dismiss">Not now</button>
+    </div>
+  </div>
+</aside>
+<script>
+  interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+  }
+
+  const DISMISS_KEY = "csms-pwa-dismissed";
+  const aside = document.getElementById("pwa-install");
+  const install = document.getElementById("pwa-install-btn");
+  const dismiss = document.getElementById("pwa-dismiss");
+  let deferred: BeforeInstallPromptEvent | null = null;
+
+  const dismissedRecently = () => {
+    const at = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
+    return Number.isFinite(at) && at > 0 && Date.now() - at < 30 * 24 * 60 * 60 * 1000;
+  };
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event as BeforeInstallPromptEvent;
+    if (!standalone && !dismissedRecently()) aside?.removeAttribute("hidden");
+  });
+
+  install?.addEventListener("click", async () => {
+    if (!deferred) return;
+    await deferred.prompt();
+    const choice = await deferred.userChoice;
+    deferred = null;
+    if (choice.outcome === "accepted") {
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
+      aside?.setAttribute("hidden", "");
+    }
+  });
+
+  dismiss?.addEventListener("click", () => {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    aside?.setAttribute("hidden", "");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    aside?.setAttribute("hidden", "");
+  });
+</script>

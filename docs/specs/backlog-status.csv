@@ -84,4 +84,4 @@ ENT-001,todo,,,,,,Marketplace seller dashboard pending
 ENT-002,todo,,,,,,Second lender pending
 ENT-003,todo,,,,,,Wholesale flows pending
 ENT-004,done,2026-12-22,2026-12-22,,3,515,"Aggregate KPIs, funnel, daily series, least-squares 7-day forecast, department and supplier performance; console /analytics"
-ENT-005,todo,,,,,,PWA and native shells pending
+ENT-005,done,2026-12-22,2026-12-22,,10,285,"Installable manifest, 192/512/maskable icons, service worker offline shell, install prompt, offline page and PWA E2E"
